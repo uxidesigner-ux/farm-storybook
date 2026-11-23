@@ -161,6 +161,7 @@ export function OperationsHomePage() {
           <AnchorLink id="ops-readiness" className="ops-stage-link">확정 · 대기 항목 확인<ArrowRight size={15} aria-hidden="true" /></AnchorLink>
         </aside>
       </section>
+      <section className="ops-launch" aria-labelledby="ops-launch-title"><h2 id="ops-launch-title">출시 실행</h2><ul>{[['ops-roadmap', '출시 로드맵', '브랜드 결정 후 첫 작업과 판정 지점'], ['ops-wbs', '역할별 WBS 티켓', '직군별 업무·일정과 Jira CSV'], ['ops-events', '운영 이벤트와 KPI', '출시 후 이벤트의 목적과 목표']].map(([id, label, note]) => <li key={id}><a href={`./?path=/docs/${id}--docs`} target="_top"><strong>{label}</strong><span>{note}</span></a></li>)}</ul></section>
 
       <section className="ops-status-overview" aria-labelledby="ops-status-title">
         <div className="ops-status-overview-label"><h2 id="ops-status-title">문서 상태</h2><p>출시 진행률을 뜻하지 않습니다.</p></div>

@@ -28,6 +28,23 @@
   },
   "operations": {
     "home": "ops-home--docs",
+    "launch": [
+      {
+        "id": "roadmap",
+        "storyId": "ops-roadmap--docs",
+        "title": "출시 실행/R01 출시 로드맵"
+      },
+      {
+        "id": "wbs",
+        "storyId": "ops-wbs--docs",
+        "title": "출시 실행/R02 역할별 WBS 티켓"
+      },
+      {
+        "id": "events",
+        "storyId": "ops-events--docs",
+        "title": "출시 실행/R03 운영 이벤트와 KPI"
+      }
+    ],
     "guides": [
       {
         "id": "brand-system",

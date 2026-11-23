@@ -1,0 +1,9 @@
+{
+  "projectKey": "FARM",
+  "startDate": "2026-11-30",
+  "issueTypes": { "epic": "Epic", "story": "Story", "subtask": "Sub-task" },
+  "linkType": "Blocks",
+  "fields": { "startDate": "", "timeTracking": true, "priority": true, "components": false },
+  "assignees": { "TAE": "", "BIZ": "", "OPS": "", "DEV": "", "DES": "", "CON": "", "MKT": "", "FARM": "", "ADV": "" },
+  "statusFromCategory": { "new": "todo", "indeterminate": "doing", "done": "done" }
+}

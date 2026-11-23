@@ -1,0 +1,3765 @@
+{
+ "version": "1.0",
+ "updatedAt": "2026-11-24",
+ "status": "운영 제안",
+ "note": "기존 WBS Excel의 49개 작업 번호를 이어받고 브랜드 결정 이후와 출시 후 운영 작업을 추가했습니다. 일정·공수는 계획 가정입니다.",
+ "assumedStart": "2026-11-30",
+ "hoursPerDay": 8,
+ "statuses": [
+  {
+   "key": "todo",
+   "name": "미착수"
+  },
+  {
+   "key": "doing",
+   "name": "진행 중"
+  },
+  {
+   "key": "blocked",
+   "name": "막힘"
+  },
+  {
+   "key": "done",
+   "name": "완료"
+  }
+ ],
+ "roles": [
+  {
+   "code": "TAE",
+   "name": "PM·UX·브랜드 총괄",
+   "capacity": 5
+  },
+  {
+   "code": "BIZ",
+   "name": "사업·상품 책임",
+   "capacity": 4
+  },
+  {
+   "code": "OPS",
+   "name": "이커머스 MD·CS 운영",
+   "capacity": 5
+  },
+  {
+   "code": "DEV",
+   "name": "커머스 구축 개발",
+   "capacity": 5
+  },
+  {
+   "code": "DES",
+   "name": "패키지·그래픽",
+   "capacity": 5
+  },
+  {
+   "code": "CON",
+   "name": "촬영·콘텐츠",
+   "capacity": 3
+  },
+  {
+   "code": "MKT",
+   "name": "퍼포먼스·CRM 마케팅",
+   "capacity": 3
+  },
+  {
+   "code": "FARM",
+   "name": "농가 품질·포장·출고",
+   "capacity": 5
+  },
+  {
+   "code": "ADV",
+   "name": "식품·표시·계약·세무 자문",
+   "capacity": 2
+  }
+ ],
+ "epics": [
+  {
+   "id": "0",
+   "name": "브랜드 결정·착수",
+   "stage": "prep"
+  },
+  {
+   "id": "1",
+   "name": "농가 협의·사업 범위",
+   "stage": "prep"
+  },
+  {
+   "id": "2",
+   "name": "상품·운영정책",
+   "stage": "prep"
+  },
+  {
+   "id": "3",
+   "name": "브랜드·패키지",
+   "stage": "build"
+  },
+  {
+   "id": "4",
+   "name": "브랜드 쇼핑몰",
+   "stage": "build"
+  },
+  {
+   "id": "5",
+   "name": "채널·주문 운영",
+   "stage": "build"
+  },
+  {
+   "id": "6",
+   "name": "출시 마케팅",
+   "stage": "build"
+  },
+  {
+   "id": "7",
+   "name": "검증·출시",
+   "stage": "launch"
+  },
+  {
+   "id": "9",
+   "name": "운영 안정화",
+   "stage": "operate"
+  },
+  {
+   "id": "8",
+   "name": "쿠팡 확장",
+   "stage": "grow"
+  },
+  {
+   "id": "10",
+   "name": "재구매 검증",
+   "stage": "operate"
+  },
+  {
+   "id": "11",
+   "name": "성장 검증",
+   "stage": "grow"
+  },
+  {
+   "id": "12",
+   "name": "2차년도 발판",
+   "stage": "grow"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "0.01",
+   "epic": "0",
+   "title": "주간 일정·이슈·변경 관리",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 20,
+   "deps": [],
+   "lag": 0,
+   "output": "주간 회의·변경 기록, 담당자·결정일 관리. 개별 산출물 검수 시간은 해당 작업에 배정",
+   "risk": "",
+   "features": [],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 5,
+     "work": "주간 회의 진행, 일정·이슈·변경 기록 갱신"
+    },
+    {
+     "role": "BIZ",
+     "effort": 1,
+     "work": "미결정 항목 결정과 우선순위 승인"
+    }
+   ],
+   "origin": "xlsx",
+   "span": [
+    "project",
+    "7.04"
+   ],
+   "status": "todo",
+   "changeNote": "고정 50일 대신 오픈일까지 이어지도록 바꿨습니다."
+  },
+  {
+   "id": "0.02",
+   "epic": "0",
+   "title": "브랜드 결정 기록과 사용 범위 확정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 1,
+   "deps": [],
+   "lag": 0,
+   "output": "선정 브랜드 1개, 결정 이유, 사용 범위(상호·상품·채널), 결정자와 결정일을 결정 기록에 등록",
+   "risk": "추천 투표 결과는 참고 자료이며 최종 결정을 대신하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "최종 브랜드와 사용 범위 결정"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "결정 이유·조건 기록과 공유"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "0.03",
+   "epic": "0",
+   "title": "상호·상표·도메인 사용 가능성 조사",
+   "owner": "ADV",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "0.02"
+   ],
+   "lag": 0,
+   "output": "동일·유사 상표, 상품류, 상호, 도메인, SNS 계정 조사 결과와 위험 등급",
+   "risk": "조사 결과가 높은 위험이면 2순위 브랜드로 0.02를 다시 진행",
+   "features": [],
+   "roles": [
+    {
+     "role": "ADV",
+     "effort": 1.5,
+     "work": "상표 동일·유사 검토와 지정상품 범위 의견"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "도메인·SNS 계정·검색 결과 조사"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "차순위 후보 포함 조사 의뢰"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "0.04",
+   "epic": "0",
+   "title": "브랜드 사용 확정 판정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 1,
+   "deps": [
+    "0.03"
+   ],
+   "lag": 0,
+   "output": "사용 확정·조건부·차순위 전환 중 하나로 판정",
+   "risk": "등록 완료를 뜻하지 않으며 출원 후 심사 위험이 남음",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.25,
+     "work": "사용 여부 판정"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.25,
+     "work": "판정 근거 정리"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.25,
+     "work": "잔여 위험 의견"
+    }
+   ],
+   "origin": "new",
+   "gate": "G0",
+   "status": "todo"
+  },
+  {
+   "id": "0.05",
+   "epic": "0",
+   "title": "상표 출원·도메인·계정 확보",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 5,
+   "deps": [
+    "0.04"
+   ],
+   "lag": 0,
+   "output": "출원 접수증, 사업 소유 도메인·SNS·메일 계정, 관리자 목록",
+   "risk": "상표 등록은 출시 전에 끝나지 않을 수 있어 접수 여부를 기준으로 관리",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "출원·계정 소유 명의 승인"
+    },
+    {
+     "role": "ADV",
+     "effort": 1,
+     "work": "출원 진행"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "도메인·DNS 설정"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.5,
+     "work": "SNS 계정 확보"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "0.06",
+   "epic": "0",
+   "title": "직군별 실명 담당·대체 담당 지정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [],
+   "lag": 0,
+   "output": "9개 직군의 담당, 대체 담당, 주간 가용일, 승인 권한 표",
+   "risk": "OPS·FARM 담당이 비면 출고와 CS 일정이 성립하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "담당자 지정과 외부 확보 승인"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "역할·가용일 정리"
+    }
+   ],
+   "origin": "new",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "0.07",
+   "epic": "0",
+   "title": "Jira 프로젝트 개설과 티켓 이관",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [
+    "0.06"
+   ],
+   "lag": 0,
+   "output": "프로젝트 키, 역할 담당자 연결, 티켓 가져오기 검수, 주간 보드",
+   "risk": "실제 계정 권한과 필드 설정을 확인한 뒤 적용",
+   "features": [],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "티켓·담당·일정 검수"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "연동 설정과 시험 이관"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "0.08",
+   "epic": "0",
+   "title": "미선정 3안 보존과 혼용 방지",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 1,
+   "deps": [
+    "0.04"
+   ],
+   "lag": 0,
+   "output": "미선정 자산 보관, 공개 범위 조정안, 선정 브랜드만 쓰는 자산 목록",
+   "risk": "공개 중인 포트폴리오와 추천 화면의 처리는 별도 승인",
+   "features": [],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 0.25,
+     "work": "보관·공개 범위안 작성"
+    },
+    {
+     "role": "DES",
+     "effort": 0.25,
+     "work": "자산 폴더 분리"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "1.01",
+   "epic": "1",
+   "title": "판매주체·역할·정산 구조 확정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [],
+   "lag": 0,
+   "output": "판매자 명의, 대금수령·환불·손실 부담, 농가 역할, 최종 승인자 문서화",
+   "risk": "사업자 서류 준비 상태 확인",
+   "features": [
+    "L01",
+    "O06"
+   ],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 1,
+     "work": "판매자 명의·대금 수령·환불·손실 부담 주체 결정"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "역할·승인 구조 문서화"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "주문부터 정산까지 흐름에서 책임 공백 점검"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.5,
+     "work": "판매주체 구조의 계약·세무 쟁점 검토"
+    }
+   ],
+   "origin": "xlsx",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "1.02",
+   "epic": "1",
+   "title": "농가 시설·품질·출고 역량 확인",
+   "owner": "FARM",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "1.07"
+   ],
+   "lag": 0,
+   "output": "보관·포장 시설, 출고 요일, 일일 처리량, 현장 담당·대체자 확인",
+   "risk": "농가 방문·현장 협조",
+   "features": [
+    "P03",
+    "P04",
+    "K02",
+    "O03"
+   ],
+   "roles": [
+    {
+     "role": "FARM",
+     "effort": 1.5,
+     "work": "시설·출고 요일·일일 처리량·대체 담당자 자료 제공"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "현장 방문 점검표로 처리량과 병목 확인"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "농가 역량 확인 결과 승인"
+    }
+   ],
+   "origin": "xlsx",
+   "changeNote": "농가 1차 협의(1.07)를 선행으로 추가했습니다.",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "1.03",
+   "epic": "1",
+   "title": "고객 니즈·프리미엄 가치 검증",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 4,
+   "deps": [],
+   "lag": 0,
+   "output": "주요 고객 가설과 구매 이유, 선택·장보기 시간 절감 가치, 초기 상품 가설 정리",
+   "risk": "고객 인터뷰 일정",
+   "features": [
+    "B01",
+    "P01"
+   ],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 2,
+     "work": "고객 인터뷰 설계와 구매 이유·가치 가설 정리"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "기존 구매·문의 자료와 경쟁 구매 조건 수집"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.5,
+     "work": "인터뷰 대상 모집과 메시지 반응 기록"
+    }
+   ],
+   "origin": "xlsx",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "1.04",
+   "epic": "1",
+   "title": "공정·상품유형·신고·표시 확인",
+   "owner": "ADV",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [
+    "1.01",
+    "1.02"
+   ],
+   "lag": 0,
+   "output": "원물/단순처리/즉석섭취 구분, 관할 확인, 필요한 신고·표시·서류 목록 확정",
+   "risk": "추가 시설·인허가 필요 시 일정 재산정",
+   "features": [
+    "L01",
+    "L02"
+   ],
+   "roles": [
+    {
+     "role": "ADV",
+     "effort": 1,
+     "work": "원물·단순처리·즉석섭취 구분과 관할 확인"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "실제 공정과 보유 인증·검사 자료 제출"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "필요 신고·표시·서류 목록화"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "상품 유형과 허용 공정 범위 결정"
+    }
+   ],
+   "origin": "xlsx",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "1.05",
+   "epic": "1",
+   "title": "몰·채널 솔루션 적합성 검증",
+   "owner": "DEV",
+   "approver": "TAE",
+   "days": 3,
+   "deps": [
+    "1.03",
+    "1.04"
+   ],
+   "lag": 0,
+   "output": "시험 SKU로 옵션·결제·재고·송장·취소 지원 확인. 기본/수동/추가개발 구분",
+   "risk": "솔루션 기능·계약 조건 확인",
+   "features": [
+    "W04",
+    "W05",
+    "W06",
+    "C03",
+    "O01",
+    "O02"
+   ],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 2.5,
+     "work": "시험 SKU로 옵션·결제·재고·송장·취소 지원 검증"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "기본 기능과 수동 처리 범위 구분"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "브랜드 표현 제약과 선택안 비교 정리"
+    }
+   ],
+   "origin": "xlsx",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "1.06",
+   "epic": "1",
+   "title": "사업·판매 관련 행정절차 이행",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 5,
+   "deps": [
+    "1.01",
+    "1.04"
+   ],
+   "lag": 0,
+   "output": "해당 사업·통신판매·실제 공정 관련 절차의 신청·완료 증빙 확인, 적용 제외는 근거 기록",
+   "risk": "기존 시설·사업서류 가정. 추가 허가·시설 필요 시 전체 일정 재산정",
+   "features": [
+    "L01"
+   ],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 1,
+     "work": "사업자·통신판매 등 해당 절차 신청과 증빙 확보"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.5,
+     "work": "적용·제외 근거 검토"
+    }
+   ],
+   "origin": "xlsx",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "1.07",
+   "epic": "1",
+   "title": "농가 1차 협의와 참여 의사 확인",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 1,
+   "deps": [],
+   "lag": 0,
+   "output": "사업 구상, 브랜드 후보, 기대 역할, 농가의 조건과 우려 기록",
+   "risk": "확정 물량·매출을 약속하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "사업 구상·역할 제안"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "조건·우려·가능 품목 공유"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.25,
+     "work": "협의록 작성"
+    }
+   ],
+   "origin": "new",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "1.08",
+   "epic": "1",
+   "title": "수확 달력과 월별 공급 가능량 확보",
+   "owner": "FARM",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "1.07"
+   ],
+   "lag": 0,
+   "output": "작물·품종별 12개월 수확 달력, 월별 예상량, 선별률, 기존 납품 우선순위",
+   "risk": "예상량과 확약량을 구분. 겨울·명절 공백 확인",
+   "features": [],
+   "roles": [
+    {
+     "role": "FARM",
+     "effort": 1.5,
+     "work": "재배·수확·납품 자료 제공"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "월별 판매 가능량으로 환산"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.25,
+     "work": "출시 품목 후보 승인"
+    }
+   ],
+   "origin": "new",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "2.01",
+   "epic": "2",
+   "title": "SKU·구성·품질·공급량 설계",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "1.02",
+    "1.03",
+    "1.04",
+    "1.08"
+   ],
+   "lag": 0,
+   "output": "3~5개 상품의 구성·중량·허용편차·품질 제외 기준·주간 공급 한도 승인",
+   "risk": "실물 샘플·단가 수령",
+   "features": [
+    "P01",
+    "P02",
+    "P03",
+    "P04"
+   ],
+   "roles": [
+    {
+     "role": "FARM",
+     "effort": 1.5,
+     "work": "샘플·선별률·주간 공급 가능량 제시"
+    },
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "SKU 구성·중량·편차·제외 기준 작성"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "브랜드 약속과 상품 구성 일치 검토"
+    }
+   ],
+   "origin": "xlsx",
+   "changeNote": "수확 달력(1.08)을 선행으로 추가했습니다.",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "2.02",
+   "epic": "2",
+   "title": "목표 원가·가격·공급 기본계약",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [
+    "2.01"
+   ],
+   "lag": 0,
+   "output": "가견적 기준 목표 판매가·단위 손익·공급 기본조건 합의. 포장시험 후 2.06에서 재승인",
+   "risk": "거래상대 계약 확인. 최종 자재·운임은 미확정",
+   "features": [
+    "P01",
+    "O06"
+   ],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 2,
+     "work": "공급 단가·정산 조건 협상과 목표 판매가 승인"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "주문당 원가표와 손익 초안 작성"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.5,
+     "work": "공급 기본계약 조항 검토"
+    }
+   ],
+   "origin": "xlsx",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "2.03",
+   "epic": "2",
+   "title": "출고한도·발주·농가 대응 약정",
+   "owner": "FARM",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [
+    "2.02"
+   ],
+   "lag": 0,
+   "output": "마감·출고 요일·일일 처리량·농가 확인 시점·이상 시 판매 중단 기준 합의",
+   "risk": "택배 집하·계약 조건 확인",
+   "features": [
+    "P03",
+    "O02",
+    "O03",
+    "O08"
+   ],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "공급 변동 시 책임과 판매 중단 권한 합의"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "마감·출고 요일·일일 상한 확약"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "발주·수신 확인·이상 대응 절차 작성"
+    }
+   ],
+   "origin": "xlsx",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "2.04",
+   "epic": "2",
+   "title": "배송·대체·환불·CS 정책",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "2.01"
+   ],
+   "lag": 0,
+   "output": "배송 범위·휴일·대체 동의·품질불량/오배송/단순변심 기준과 비용 부담 구분",
+   "risk": "신선식품 일괄 반품불가 문구 사용 금지",
+   "features": [
+    "P05",
+    "W08",
+    "W09",
+    "O05",
+    "O08",
+    "L02"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "배송·대체·환불·CS 정책 초안 작성"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "품질 불량 판정 기준 제공"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.5,
+     "work": "청약철회·표시 기준 검토"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "고객이 읽는 정책 문구와 흐름 정리"
+    }
+   ],
+   "origin": "xlsx",
+   "brandFree": true,
+   "status": "todo"
+  },
+  {
+   "id": "2.05",
+   "epic": "2",
+   "title": "상품 마스터·세트 구성표 작성",
+   "owner": "OPS",
+   "approver": "TAE",
+   "days": 2,
+   "deps": [
+    "2.03",
+    "2.04"
+   ],
+   "lag": 0,
+   "output": "공통 SKU, 채널 옵션, 구성품 필요수량, 세트 판매 한도 계산 기준 일치",
+   "risk": "",
+   "features": [
+    "P01",
+    "P02",
+    "C03",
+    "O01"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "공통 SKU와 채널 옵션 마스터 작성"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "구성품별 필요 수량과 한도 확인"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "몰 옵션·재고 구조와 일치 확인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "2.06",
+   "epic": "2",
+   "title": "최종 포장원가·판매가 재승인",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [
+    "2.02",
+    "2.04",
+    "3.06"
+   ],
+   "lag": 0,
+   "output": "확정 자재·작업시간·운임·수수료·할인·예상 손실 반영 후 판매가와 가격표 승인",
+   "risk": "파일럿 실비와 첫 실제 정산은 출시 후 다시 대조",
+   "features": [
+    "P01",
+    "O06"
+   ],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "최종 판매가와 가격표 승인"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "확정 자재·작업·운임·수수료 반영 손익 갱신"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.25,
+     "work": "포장 작업시간과 손실 실측값 제공"
+    }
+   ],
+   "origin": "xlsx",
+   "gate": "G2",
+   "status": "todo"
+  },
+  {
+   "id": "2.07",
+   "epic": "2",
+   "title": "농가 공급·정산 본계약 체결",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "2.02",
+    "2.03",
+    "2.04",
+    "1.04"
+   ],
+   "lag": 0,
+   "output": "공급량·품질·정산·사고 책임·브랜드 사용·해지 조건을 담은 계약",
+   "risk": "구두 합의로 포장재 발주와 판매를 시작하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 1,
+     "work": "조건 협상과 체결"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "이행 가능 조건 확인·체결"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.5,
+     "work": "계약 검토"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.25,
+     "work": "정산 절차 부속서 작성"
+    }
+   ],
+   "origin": "new",
+   "gate": "G1",
+   "status": "todo"
+  },
+  {
+   "id": "2.08",
+   "epic": "2",
+   "title": "보험·제품 사고 책임 준비",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "2.07"
+   ],
+   "lag": 0,
+   "output": "배상책임 보험 검토, 회수·판매중단 연락망",
+   "risk": "가입 조건과 필요성은 전문가 확인",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "가입 조건 결정"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.25,
+     "work": "책임 범위 검토"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.25,
+     "work": "사고 연락망 작성"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "3.01",
+   "epic": "3",
+   "title": "선정 브랜드 포지셔닝·핵심 메시지 확정",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 4,
+   "deps": [
+    "1.03",
+    "0.04"
+   ],
+   "lag": 0,
+   "output": "네이밍·톤·핵심 약속·생산지역 표현 결정, 사용 가능성 확인",
+   "risk": "명칭·도메인·상표 검토 범위 확인",
+   "features": [
+    "B01"
+   ],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 2,
+     "work": "선정 브랜드의 포지셔닝·핵심 약속·말투 확정"
+    },
+    {
+     "role": "DES",
+     "effort": 1,
+     "work": "이름·심볼 적용 범위와 금지 규칙 정리"
+    }
+   ],
+   "origin": "xlsx",
+   "changeNote": "이름은 네 후보 중 선정된 안을 사용합니다. 사용 확정 판정(0.04)을 선행으로 추가했습니다.",
+   "status": "todo"
+  },
+  {
+   "id": "3.02",
+   "epic": "3",
+   "title": "선정 브랜드 BI 기준·제작 원본 정리",
+   "owner": "TAE",
+   "approver": "TAE",
+   "days": 5,
+   "deps": [
+    "3.01"
+   ],
+   "lag": 0,
+   "output": "로고·컬러·타이포·사진 방향·채널 공통 템플릿 확정",
+   "risk": "",
+   "features": [
+    "B01",
+    "W01"
+   ],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 0.75,
+     "work": "BI 기준 검수와 채널 공통 원칙 승인"
+    },
+    {
+     "role": "DES",
+     "effort": 3.25,
+     "work": "로고·컬러·타이포·템플릿 원본과 규격 제작"
+    }
+   ],
+   "origin": "xlsx",
+   "changeNote": "후보 V15의 결과를 제작 가능한 기준과 원본으로 정리하는 작업으로 바꿨습니다.",
+   "status": "todo"
+  },
+  {
+   "id": "3.03",
+   "epic": "3",
+   "title": "농가 취재·사실 자료 확보",
+   "owner": "CON",
+   "approver": "TAE",
+   "days": 4,
+   "deps": [
+    "2.01",
+    "3.01"
+   ],
+   "lag": 0,
+   "output": "실제 농가·생산자·재배 정보·보유 인증 자료와 사용 동의 확보",
+   "risk": "농가 촬영 협조",
+   "features": [
+    "B02",
+    "M01"
+   ],
+   "roles": [
+    {
+     "role": "CON",
+     "effort": 2,
+     "work": "농가 취재, 인물·재배 사실 자료 확보"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "촬영 협조와 사실 확인·사용 동의"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "공개 가능한 사실과 이야기 구조 승인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "3.04",
+   "epic": "3",
+   "title": "포장 구조·소재·라벨 샘플",
+   "owner": "DES",
+   "approver": "TAE",
+   "days": 5,
+   "deps": [
+    "2.01",
+    "3.01"
+   ],
+   "lag": 0,
+   "output": "중량·체적·수분·압축·보관 조건 반영 구조 샘플과 표시 초안·견적",
+   "risk": "샘플 자재·제작사 기술지원",
+   "features": [
+    "K01",
+    "K02",
+    "L02"
+   ],
+   "roles": [
+    {
+     "role": "DES",
+     "effort": 2.5,
+     "work": "구조 샘플·라벨 초안 제작과 견적 비교"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "실물 수납·수분·압축 조건 확인"
+    },
+    {
+     "role": "TAE",
+     "effort": 1,
+     "work": "선정 브랜드 표현과 개봉 경험 검수"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.5,
+     "work": "원산지 등 표시 항목 검토"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "3.05",
+   "epic": "3",
+   "title": "실물 포장·택배 배송시험",
+   "owner": "FARM",
+   "approver": "BIZ",
+   "days": 5,
+   "deps": [
+    "3.04"
+   ],
+   "lag": 0,
+   "output": "도착 상태·파손·눌림·변색·중량·포장시간 기록, 품목별 출고 조건 승인",
+   "risk": "계절 조건 미검증 시 계절 변경 때 재시험",
+   "features": [
+    "K01",
+    "K02",
+    "P04",
+    "O08"
+   ],
+   "roles": [
+    {
+     "role": "FARM",
+     "effort": 1.5,
+     "work": "실물 포장 후 시험 발송과 작업시간 기록"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "도착 상태·파손·중량 편차 집계"
+    },
+    {
+     "role": "DES",
+     "effort": 0.5,
+     "work": "구조 보완점 도출"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "3.06",
+   "epic": "3",
+   "title": "포장 보완·인쇄 파일 승인",
+   "owner": "DES",
+   "approver": "TAE",
+   "days": 2,
+   "deps": [
+    "3.05",
+    "3.02"
+   ],
+   "lag": 0,
+   "output": "시험 결과 반영 최종 구조·표시·도면·인쇄 교정 승인",
+   "risk": "재시험 필요 시 후속 작업 이동",
+   "features": [
+    "K01",
+    "K02",
+    "L02"
+   ],
+   "roles": [
+    {
+     "role": "DES",
+     "effort": 1.5,
+     "work": "최종 도면·표시·인쇄 교정 완료"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "브랜드·표시 최종 승인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "3.07",
+   "epic": "3",
+   "title": "초기 포장재 생산·납품",
+   "owner": "DES",
+   "approver": "BIZ",
+   "days": 8,
+   "deps": [
+    "3.06",
+    "2.06",
+    "2.07"
+   ],
+   "lag": 0,
+   "output": "초기 수량·납기 확정, 자재 입고·품질 확인·보관 위치 확보",
+   "risk": "8근무일은 계획 슬롯. 제작사 납기 확인 필요",
+   "features": [
+    "K01",
+    "K02"
+   ],
+   "roles": [
+    {
+     "role": "DES",
+     "effort": 0.5,
+     "work": "제작사 발주와 감리"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "입고 검수와 보관 위치 확보"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "수량·납기·재발주점 관리"
+    }
+   ],
+   "origin": "xlsx",
+   "changeNote": "판매가 재승인(2.06)과 농가 본계약(2.07) 이후 발주하도록 선행을 추가했습니다.",
+   "status": "todo"
+  },
+  {
+   "id": "3.08",
+   "epic": "3",
+   "title": "실물 촬영·상품 상세 콘텐츠",
+   "owner": "CON",
+   "approver": "TAE",
+   "days": 5,
+   "deps": [
+    "3.06",
+    "3.03",
+    "2.05",
+    "3.09"
+   ],
+   "lag": 0,
+   "output": "실제 구성 사진·상품 사양·보관/조리·배송/환불·농가 정보 일치",
+   "risk": "촬영·샘플 구성 확정",
+   "features": [
+    "W03",
+    "M01",
+    "L02"
+   ],
+   "roles": [
+    {
+     "role": "CON",
+     "effort": 2,
+     "work": "실물 촬영과 상세 콘텐츠 제작"
+    },
+    {
+     "role": "DES",
+     "effort": 1.5,
+     "work": "상세페이지 그래픽 구성"
+    },
+    {
+     "role": "TAE",
+     "effort": 1,
+     "work": "상품 사양과 브랜드 표현 검수"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "중량·보관·배송·환불 정보 대조"
+    }
+   ],
+   "origin": "xlsx",
+   "changeNote": "AI 목업 교체 목록(3.09)을 선행으로 추가했습니다.",
+   "status": "todo"
+  },
+  {
+   "id": "3.09",
+   "epic": "3",
+   "title": "AI 목업 교체·사용권 점검",
+   "owner": "DES",
+   "approver": "TAE",
+   "days": 3,
+   "deps": [
+    "3.01"
+   ],
+   "lag": 0,
+   "output": "포트폴리오의 AI 연출 이미지 교체 목록, 서체·이미지·심볼 사용권 확인표",
+   "risk": "AI 목업을 실제 상품 사진으로 게시하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "DES",
+     "effort": 1,
+     "work": "서체·이미지·원본 사용권 확인"
+    },
+    {
+     "role": "CON",
+     "effort": 0.5,
+     "work": "실물 촬영 대체 목록 작성"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "게시 가능 범위 승인"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "4.01",
+   "epic": "4",
+   "title": "IA·기능·화면·정책 정의",
+   "owner": "TAE",
+   "approver": "TAE",
+   "days": 4,
+   "deps": [
+    "1.05",
+    "3.01"
+   ],
+   "lag": 0,
+   "output": "고객 구매·주문확인·클레임 흐름과 운영 관리화면 범위 확정",
+   "risk": "",
+   "features": [
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W07",
+    "W08",
+    "W09",
+    "W10",
+    "W11"
+   ],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 1.5,
+     "work": "IA·화면·구매 흐름 정의"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "솔루션 구현 범위와 제약 확인"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "운영 화면·클레임 흐름 요구 정의"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "4.02",
+   "epic": "4",
+   "title": "모바일 중심 UX/UI 설계",
+   "owner": "TAE",
+   "approver": "TAE",
+   "days": 5,
+   "deps": [
+    "4.01",
+    "3.02"
+   ],
+   "lag": 0,
+   "output": "홈·목록·상세·장바구니·결제·주문조회 반응형과 상태 화면 확정",
+   "risk": "SaaS 테마 표현 제약 검토",
+   "features": [
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W07",
+    "W09",
+    "W11"
+   ],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 2,
+     "work": "모바일 구매 흐름과 상태 화면 설계"
+    },
+    {
+     "role": "DES",
+     "effort": 2,
+     "work": "선정 브랜드 UI 시안과 컴포넌트 제작"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "테마 구현 가능성 검토"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "4.03",
+   "epic": "4",
+   "title": "몰 계정·심사용 기본페이지",
+   "owner": "DEV",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "1.05",
+    "2.01",
+    "0.05"
+   ],
+   "lag": 0,
+   "output": "사업 소유 계정·도메인·권한, 심사용 최소 상품/판매자 정보·기본 약관 준비",
+   "risk": "완성몰을 신청 조건으로 요구하면 심사 일정 이동",
+   "features": [
+    "W01",
+    "W05",
+    "O07"
+   ],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "사업 소유 계정·도메인·권한 확보"
+    },
+    {
+     "role": "DEV",
+     "effort": 1,
+     "work": "심사용 기본 페이지 구성"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "판매자 정보·기본 약관·최소 상품 등록"
+    }
+   ],
+   "origin": "xlsx",
+   "changeNote": "사업 소유 도메인·계정(0.05)을 선행으로 추가했습니다.",
+   "status": "todo"
+  },
+  {
+   "id": "4.04",
+   "epic": "4",
+   "title": "PG·Npay·스마트스토어 신청",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "4.03",
+    "2.02",
+    "2.04",
+    "1.06"
+   ],
+   "lag": 0,
+   "output": "사업서류·최소 판매페이지·확정 정책 등 서비스별 신청 요건 충족, 신청 접수",
+   "risk": "서류 보완·서비스별 가입 조건",
+   "features": [
+    "W06",
+    "C01",
+    "L01"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "PG·간편결제·스토어 신청 접수"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "사업 서류와 정산 계좌 제출"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "신청에 필요한 기술 정보 준비"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "4.05",
+   "epic": "4",
+   "title": "가입심사 보완·연동정보 확보",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 10,
+   "deps": [
+    "4.04"
+   ],
+   "lag": 0,
+   "output": "선택 PG·Npay·스마트스토어 가입심사 보완, 개발에 필요한 연동정보 확보",
+   "risk": "10근무일은 초기 심사 가정. 최종 결제검수는 4.09",
+   "features": [
+    "W06",
+    "C01"
+   ],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "연동 정보와 시험 환경 확보"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "심사 보완 요청 대응"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.25,
+     "work": "추가 서류와 조건 승인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "4.06",
+   "epic": "4",
+   "title": "브랜드몰 테마·쇼핑 기능 구축",
+   "owner": "DEV",
+   "approver": "TAE",
+   "days": 7,
+   "deps": [
+    "4.02",
+    "4.03"
+   ],
+   "lag": 0,
+   "output": "브랜드 콘텐츠, 상품·장바구니·주문조회·문의·기본 리뷰 기능 구현",
+   "risk": "기존 솔루션 지원 범위 기준",
+   "features": [
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W07",
+    "W09",
+    "W10",
+    "W11"
+   ],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 4,
+     "work": "테마·상품·장바구니·주문조회·리뷰 구현"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "화면 검수와 우선순위 조정"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "4.07",
+   "epic": "4",
+   "title": "결제·배송·취소/환불 설정",
+   "owner": "DEV",
+   "approver": "OPS",
+   "days": 3,
+   "deps": [
+    "4.06",
+    "4.05",
+    "2.04"
+   ],
+   "lag": 0,
+   "output": "선택 결제수단 주문·취소·부분/전체 환불, 배송비·배송제외 설정 검증",
+   "risk": "부분환불 지원 범위·환급 시점 확인",
+   "features": [
+    "W06",
+    "W08",
+    "O08"
+   ],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 2,
+     "work": "결제·취소·환불·배송비 설정과 시험"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "정책과 실제 동작 대조"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "4.08",
+   "epic": "4",
+   "title": "권한·개인정보·측정·성능 확인",
+   "owner": "DEV",
+   "approver": "TAE",
+   "days": 2,
+   "deps": [
+    "4.07"
+   ],
+   "lag": 0,
+   "output": "모바일 구매·이미지 속도, 권한·배송정보 전달, 유입/구매 이벤트 확인",
+   "risk": "플랫폼 밖 구매 측정 범위 차이 문서화",
+   "features": [
+    "W11",
+    "O07",
+    "M04"
+   ],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 1,
+     "work": "권한·개인정보·성능 점검"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "모바일 구매 여정 검수"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.5,
+     "work": "유입·구매 이벤트 검증"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "배송정보 전달·보관 절차 확인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "4.09",
+   "epic": "4",
+   "title": "결제 연동 검수·최종 승인",
+   "owner": "DEV",
+   "approver": "BIZ",
+   "days": 5,
+   "deps": [
+    "4.07"
+   ],
+   "lag": 0,
+   "output": "완성몰의 PG·Npay 최종 연동 검수·승인 확인, 판매 가능한 결제수단으로 실환경 확인",
+   "risk": "5근무일은 계획 슬롯. 검수·보완 지연 시 파일럿과 오픈 이동",
+   "features": [
+    "W06"
+   ],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "완성몰 결제 연동 검수 대응"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.25,
+     "work": "승인 결과 확인과 결제수단 확정"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.25,
+     "work": "실환경 결제·취소 확인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "4.10",
+   "epic": "4",
+   "title": "약관·개인정보·표시 정보 최종 검수",
+   "owner": "ADV",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "4.06",
+    "2.04"
+   ],
+   "lag": 0,
+   "output": "약관, 개인정보 처리방침, 사업자·통신판매·원산지 표시 확인 기록",
+   "risk": "플랫폼 기본 약관을 검토 없이 쓰지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "ADV",
+     "effort": 0.75,
+     "work": "법정 표시·약관 검토"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "정책과 화면 대조"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.25,
+     "work": "화면 반영"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "4.11",
+   "epic": "4",
+   "title": "브랜드몰 사용자 구매 시험",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [
+    "4.08",
+    "4.09",
+    "5.02"
+   ],
+   "lag": 0,
+   "output": "목표 고객 5명 내외의 모바일 구매 시험, 막힘 목록, 수정 확인",
+   "risk": "소수 시험이며 전환율 예측이 아님",
+   "features": [],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 1,
+     "work": "시험 설계·진행"
+    },
+    {
+     "role": "DES",
+     "effort": 0.5,
+     "work": "화면 보완"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "결함 수정"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.25,
+     "work": "정보 오류 정정"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "5.01",
+   "epic": "5",
+   "title": "스마트스토어 테마·판매 설정",
+   "owner": "OPS",
+   "approver": "TAE",
+   "days": 3,
+   "deps": [
+    "4.04",
+    "3.02"
+   ],
+   "lag": 0,
+   "output": "스토어 정보·브랜드 표현·배송/반품·문의·정산 기본 설정",
+   "risk": "승인 전 가능한 준비 작업부터 수행",
+   "features": [
+    "C01",
+    "W09"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "스토어 정보·배송·반품·정산 설정"
+    },
+    {
+     "role": "DES",
+     "effort": 0.5,
+     "work": "스토어 브랜드 그래픽 적용"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.25,
+     "work": "채널 간 브랜드 일관성 검수"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "5.02",
+   "epic": "5",
+   "title": "상품 등록·옵션·채널 매핑",
+   "owner": "OPS",
+   "approver": "TAE",
+   "days": 2,
+   "deps": [
+    "3.08",
+    "2.05",
+    "2.06",
+    "5.01"
+   ],
+   "lag": 0,
+   "output": "브랜드몰·스마트스토어 3~5개 SKU와 구성·중량·가격·품절 표시 일치",
+   "risk": "카테고리별 필수 항목 검수",
+   "features": [
+    "W02",
+    "W03",
+    "C01",
+    "C03"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "상품·옵션·가격·품절 표시 등록"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "채널 매핑과 동기화 점검"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "5.03",
+   "epic": "5",
+   "title": "주문 수집·재고·송장 연동",
+   "owner": "DEV",
+   "approver": "OPS",
+   "days": 3,
+   "deps": [
+    "5.02",
+    "4.07"
+   ],
+   "lag": 0,
+   "output": "중복·누락 주문 방지, 재고 차감/복원, 채널 할당·송장 반영 확인",
+   "risk": "세트 재고 미지원 시 수동 사전 할당으로 통제",
+   "features": [
+    "C03",
+    "O01",
+    "O02",
+    "O03"
+   ],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 1.5,
+     "work": "주문·재고·송장 연동과 오류 처리 구현"
+    },
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "중복·누락·취소 시나리오 검증"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "송장·출고 처리 확인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "5.04",
+   "epic": "5",
+   "title": "농가 발주서·배치·장애 대응",
+   "owner": "OPS",
+   "approver": "FARM",
+   "days": 2,
+   "deps": [
+    "5.03",
+    "2.03"
+   ],
+   "lag": 0,
+   "output": "발주 수신 확인, 배치-주문-송장 조회, 오류 알림·수동 처리 방법 확정",
+   "risk": "농가 작업자가 실제 사용하여 확인",
+   "features": [
+    "O02",
+    "O03",
+    "O04",
+    "O07"
+   ],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "발주 전달·알림·권한 구성"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "발주서와 수동 대체 절차 확정"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "실제 발주 수신과 배치 조회 시험"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "5.05",
+   "epic": "5",
+   "title": "CS·정산 SOP·현장 교육",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "2.04",
+    "3.07",
+    "5.02"
+   ],
+   "lag": 0,
+   "output": "환불·재발송 승인 기준, 상담 문안, 주문/수수료/농가 정산표·교육 완료",
+   "risk": "수취정보 최소 공유·보관/삭제 방법 포함",
+   "features": [
+    "O05",
+    "O06",
+    "K02"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "CS·정산 SOP와 상담 문안 작성"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "포장·출고 현장 교육 이수"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "환불·재발송 승인 한도 결정"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.25,
+     "work": "고객정보 처리와 정책 문구 확인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "5.06",
+   "epic": "5",
+   "title": "품절·취소·연동 예외 통합검증",
+   "owner": "OPS",
+   "approver": "TAE",
+   "days": 1,
+   "deps": [
+    "5.04",
+    "5.05",
+    "4.08",
+    "4.09"
+   ],
+   "lag": 0,
+   "output": "동시 주문·품절·취소·주소오류·누락·불량·환불과 예상 수수료/정산액 대조 증거 확보",
+   "risk": "미해결 필수 결함은 출시 차단",
+   "features": [
+    "P05",
+    "W08",
+    "C03",
+    "O01",
+    "O02",
+    "O03",
+    "O04",
+    "O05",
+    "O06"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "품절·취소·불량·환불 통합 시나리오 실행"
+    },
+    {
+     "role": "DEV",
+     "effort": 1,
+     "work": "결함 수정과 증거 기록"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "출시 차단 결함 판정"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "이상 출고와 판매 중단 절차 시험"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "6.01",
+   "epic": "6",
+   "title": "AI 도구·제작·검수 체계",
+   "owner": "MKT",
+   "approver": "TAE",
+   "days": 3,
+   "deps": [
+    "3.02",
+    "2.04"
+   ],
+   "lag": 0,
+   "output": "브랜드 톤·사실 자료·승인 담당·게시 절차, AI 서비스 기능/비용 비교 확정",
+   "risk": "실제 상품·농가·인증·리뷰·효능 사실 검수",
+   "features": [
+    "M02"
+   ],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 1,
+     "work": "AI 도구·제작·게시 승인 절차 수립"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "브랜드 톤과 사실 검수 기준 승인"
+    },
+    {
+     "role": "CON",
+     "effort": 0.5,
+     "work": "실물 자료 기반 제작 템플릿 준비"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "6.02",
+   "epic": "6",
+   "title": "론칭 콘텐츠·광고 소재",
+   "owner": "MKT",
+   "approver": "TAE",
+   "days": 5,
+   "deps": [
+    "6.01",
+    "3.08"
+   ],
+   "lag": 0,
+   "output": "상품별 메시지·실물 이미지·소재 변형·게시 일정·검수 완료",
+   "risk": "광고 집행은 출시 승인 후",
+   "features": [
+    "M01",
+    "M02",
+    "M03"
+   ],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 1.5,
+     "work": "론칭 메시지·소재 변형·게시 일정 작성"
+    },
+    {
+     "role": "CON",
+     "effort": 1,
+     "work": "영상·이미지·카피 제작"
+    },
+    {
+     "role": "DES",
+     "effort": 0.5,
+     "work": "광고 규격 그래픽 제작"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "사실·브랜드 검수"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "6.03",
+   "epic": "6",
+   "title": "전환 측정·CRM·예산 규칙",
+   "owner": "MKT",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [
+    "4.08",
+    "6.02"
+   ],
+   "lag": 0,
+   "output": "채널별 주문 지표·추적링크·예산 상한·중단 기준·동의/채널 정책 내 CRM 설정",
+   "risk": "광고비는 프로젝트 인일에 포함하지 않음",
+   "features": [
+    "M03",
+    "M04",
+    "M05"
+   ],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 1.5,
+     "work": "지표·예산 상한·중단 기준·CRM 규칙 설정"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "추적 링크와 구매 이벤트 설정"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "채널 주문 지표 집계 방식 확정"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "6.04",
+   "epic": "6",
+   "title": "출시 알림 명단과 수신 동의 확보",
+   "owner": "MKT",
+   "approver": "BIZ",
+   "days": 10,
+   "deps": [
+    "3.02",
+    "4.03"
+   ],
+   "lag": 0,
+   "output": "알림 신청 화면, 동의 문구, 채널별 신청자 수",
+   "risk": "동의 범위를 넘어 발송하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 1,
+     "work": "모집 메시지와 채널 운영"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "신청 화면·저장 설정"
+    },
+    {
+     "role": "CON",
+     "effort": 0.5,
+     "work": "출시 전 이야기 제작"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "6.05",
+   "epic": "6",
+   "title": "창립 수확 예약 이벤트 설계·검수",
+   "owner": "MKT",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "6.02",
+    "6.03",
+    "2.06"
+   ],
+   "lag": 0,
+   "output": "대상·혜택·수량·예산·중단 기준·고지 문구 승인",
+   "risk": "혜택 조건과 후기 대가 표시 문구 검토",
+   "features": [],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 1,
+     "work": "이벤트 조건·소재 작성"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "수량·출고·CS 시나리오 작성"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.25,
+     "work": "고지·표시 검토"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.25,
+     "work": "예산·손실 한도 승인"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "7.01",
+   "epic": "7",
+   "title": "최종 출고·구매 준비 검수",
+   "owner": "OPS",
+   "approver": "TAE",
+   "days": 1,
+   "deps": [
+    "5.06",
+    "3.07",
+    "6.03",
+    "1.06",
+    "4.09",
+    "2.08"
+   ],
+   "lag": 0,
+   "output": "행정절차·결제 최종승인과 포장·송장·문의·환불 준비 완료, 판매 상한 적용",
+   "risk": "시험 경로·배송 가능 지역 재확인",
+   "features": [],
+   "roles": [
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "포장재·출고 인력·배치 준비 확인"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "출고·문의·환불 준비 점검"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.25,
+     "work": "구매 여정 최종 검수"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.25,
+     "work": "결제·측정·장애 대응 준비 확인"
+    }
+   ],
+   "origin": "xlsx",
+   "changeNote": "사고 책임 준비(2.08)를 선행으로 추가했습니다.",
+   "gate": "G3",
+   "status": "todo"
+  },
+  {
+   "id": "7.02",
+   "epic": "7",
+   "title": "제한 유료 파일럿 운영",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "7.01"
+   ],
+   "lag": 0,
+   "output": "제안 20~30주문·2회 출고로 처리시간·도착상태·불만·실제 비용 기록",
+   "risk": "표본 목표는 농가 수용량에 따라 조정",
+   "features": [],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "파일럿 주문 접수·출고·CS 운영"
+    },
+    {
+     "role": "FARM",
+     "effort": 1.5,
+     "work": "실제 선별·포장·출고와 시간 기록"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "고객 사용 관찰과 개선점 기록"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.5,
+     "work": "대상 모집과 유입·전환 기록"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "장애 대응과 로그 점검"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "7.03",
+   "epic": "7",
+   "title": "파일럿 품질·손익·결함 보완",
+   "owner": "OPS",
+   "approver": "TAE",
+   "days": 1,
+   "deps": [
+    "7.02"
+   ],
+   "lag": 0,
+   "output": "치명적 결함 해결, 품질·출고·비용 재검토, 보완 필요하면 일정 이동",
+   "risk": "1일로 해결 불가한 결함은 후속 출시 연기",
+   "features": [
+    "O05",
+    "O06",
+    "M04"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "품질·비용·처리시간 결과 정리"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "필수 결함 수정"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "선별·포장 기준 보완"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "출시 영향 판단"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.25,
+     "work": "메시지·소재 보완"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "7.04",
+   "epic": "7",
+   "title": "브랜드몰·스마트스토어 오픈",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 1,
+   "deps": [
+    "7.05"
+   ],
+   "lag": 0,
+   "output": "필수 게이트 충족, 감당 가능한 일일 판매 상한·CS 대응시간으로 공개",
+   "risk": "광고 확대는 초기 품질·손익 점검 후",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "출시 승인과 일일 판매 상한 결정"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.25,
+     "work": "오픈 당일 상황 관리"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "판매 개시와 주문·문의 대응"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.25,
+     "work": "오픈 안내와 초기 유입 집행"
+    }
+   ],
+   "origin": "xlsx",
+   "milestone": true,
+   "changeNote": "출시 판정(7.05)을 통과해야 오픈합니다.",
+   "status": "todo"
+  },
+  {
+   "id": "7.05",
+   "epic": "7",
+   "title": "출시 Go / Hold 판정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 1,
+   "deps": [
+    "7.03",
+    "4.10",
+    "4.11",
+    "2.07",
+    "6.05",
+    "0.05"
+   ],
+   "lag": 0,
+   "output": "필수 게이트 통과 증거와 출시·보류 결정, 첫 4주 판매 상한",
+   "risk": "일정 압박으로 필수 결함을 예외 처리하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "출시 여부 결정"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "게이트 증거 취합"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.25,
+     "work": "출고·CS 준비 보고"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.25,
+     "work": "공급 상한 확약"
+    }
+   ],
+   "origin": "new",
+   "gate": "G4",
+   "status": "todo"
+  },
+  {
+   "id": "8.01",
+   "epic": "8",
+   "title": "쿠팡 입점 서류·신청 준비",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 5,
+   "deps": [
+    "2.02",
+    "4.04"
+   ],
+   "lag": 0,
+   "output": "판매자 등록·사업자 인증·필요 서류 접수. 실제 판매는 선행 출시 검증 후",
+   "risk": "쿠팡 계정·카테고리·판매 조건 확인",
+   "features": [
+    "C02",
+    "L01"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "입점 서류 준비와 신청"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.25,
+     "work": "사업 서류 승인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "8.02",
+   "epic": "8",
+   "title": "쿠팡 심사·반품/배송 조건 확인",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 10,
+   "deps": [
+    "8.01"
+   ],
+   "lag": 0,
+   "output": "입점 승인, 배송·반품·정산 조건, 연동 권한 확보",
+   "risk": "10근무일은 계획 대기 슬롯. 실제 심사에 따라 이동",
+   "features": [
+    "C02"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "심사 대응과 배송·반품 조건 확인"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.25,
+     "work": "정산·수수료 조건 승인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "8.03",
+   "epic": "8",
+   "title": "쿠팡 상품·재고·가격 등록",
+   "owner": "OPS",
+   "approver": "TAE",
+   "days": 2,
+   "deps": [
+    "9.08",
+    "8.02"
+   ],
+   "lag": 0,
+   "output": "초기 검증 SKU만 등록, 채널 가격·옵션·재고 할당 매핑 확인",
+   "risk": "기존 채널 품질 문제 남으면 확대 보류",
+   "features": [
+    "C02",
+    "C03",
+    "O01"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "검증된 SKU만 등록하고 재고 할당"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "가격·옵션·재고 매핑 검증"
+    },
+    {
+     "role": "DES",
+     "effort": 0.5,
+     "work": "채널 규격 이미지 제작"
+    }
+   ],
+   "origin": "xlsx",
+   "changeNote": "출시 직후가 아니라 운영 안정화 판정(9.08) 이후로 옮겼습니다.",
+   "status": "todo"
+  },
+  {
+   "id": "8.04",
+   "epic": "8",
+   "title": "쿠팡 주문·출고·클레임 검증",
+   "owner": "DEV",
+   "approver": "OPS",
+   "days": 3,
+   "deps": [
+    "8.03"
+   ],
+   "lag": 0,
+   "output": "정책에 맞는 제한 주문으로 수집·송장·취소/환불·정산 흐름 확인",
+   "risk": "별도 테스트 환경 여부·실거래 처리 범위 확인",
+   "features": [
+    "C02",
+    "C03",
+    "O02",
+    "O03",
+    "O05"
+   ],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 1,
+     "work": "주문·송장·취소·정산 흐름 검증"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "제한 주문과 클레임 처리"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "채널 주문 출고 시험"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.25,
+     "work": "채널 유입·구매 측정 확인"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "8.05",
+   "epic": "8",
+   "title": "다채널 제한 판매·운영 안정화",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "8.04"
+   ],
+   "lag": 0,
+   "output": "채널별 재고·문의·출고·기여이익 검토 후 판매량·광고 확대 여부 판단",
+   "risk": "확대 기준 미충족 시 제한 수량 유지",
+   "features": [
+    "C02",
+    "O01",
+    "O05",
+    "O06",
+    "M03",
+    "M04"
+   ],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "채널별 재고·문의·손익 운영"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "다채널 물량 출고"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "확대·유지·중단안 정리"
+    },
+    {
+     "role": "MKT",
+     "effort": 1,
+     "work": "채널별 유입·광고 효율 비교"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "연동 안정화"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "8.06",
+   "epic": "8",
+   "title": "인수인계·운영계획·후속 우선순위",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [
+    "8.05"
+   ],
+   "lag": 0,
+   "output": "운영 담당·계정 소유·유지보수·주간 지표 확정. 첫 실제 정산은 채널 지급일에 대조할 담당·기한 기록",
+   "risk": "정산 미도래와 30일 재구매는 후속 관찰. 구독·다농가·가공상품 별도 산정",
+   "features": [],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 1,
+     "work": "운영 계획과 후속 우선순위 정리"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "운영 매뉴얼·담당 인수인계"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "운영 책임과 예산 승인"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "계정·유지보수 인계"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.5,
+     "work": "주간 지표 보고 체계 인계"
+    }
+   ],
+   "origin": "xlsx",
+   "status": "todo"
+  },
+  {
+   "id": "9.01",
+   "epic": "9",
+   "title": "첫 4주 일일 출고·품질 점검",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 20,
+   "deps": [
+    "7.04"
+   ],
+   "lag": 0,
+   "output": "일일 주문·출고·품절·불량 기록과 당일 조치",
+   "risk": "농가 상한을 넘으면 즉시 품절 처리",
+   "features": [],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 4,
+     "work": "일일 점검과 예외 처리"
+    },
+    {
+     "role": "FARM",
+     "effort": 4,
+     "work": "선별·포장·배치 기록"
+    },
+    {
+     "role": "DEV",
+     "effort": 1,
+     "work": "연동 오류 대응"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "9.02",
+   "epic": "9",
+   "title": "고객 문의·품질 불만 원인 분석",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 20,
+   "deps": [
+    "7.04"
+   ],
+   "lag": 0,
+   "output": "문의 유형, 원인, 보상 비용, 재발 방지 목록",
+   "risk": "불만을 리뷰 관리로 덮지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 3,
+     "work": "문의 처리와 유형 집계"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "품질 원인 확인"
+    },
+    {
+     "role": "TAE",
+     "effort": 1,
+     "work": "구매·안내 경험 개선안"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "9.03",
+   "epic": "9",
+   "title": "첫 정산 대조와 실제 손익 확정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 5,
+   "deps": [
+    "7.04"
+   ],
+   "lag": 15,
+   "output": "채널 정산액·농가 정산액·실비 대조표, 주문당 기여이익",
+   "risk": "채널 지급일이 늦으면 예상치로 표시하고 뒤에 확정",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 1,
+     "work": "손익과 농가 정산 승인"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "채널 자료 대조"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "정산 내역 확인"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.25,
+     "work": "증빙·세무 확인"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "9.04",
+   "epic": "9",
+   "title": "주간 성과 보고와 의사결정",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 20,
+   "deps": [
+    "7.04"
+   ],
+   "lag": 0,
+   "output": "주간 KPI 1쪽, 결정 1~3개, 담당과 기한",
+   "risk": "지표 목록 보고로 끝내지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 2,
+     "work": "보고와 결정 기록"
+    },
+    {
+     "role": "MKT",
+     "effort": 1,
+     "work": "유입·전환 집계"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "품질·출고·CS 집계"
+    },
+    {
+     "role": "BIZ",
+     "effort": 1,
+     "work": "판매 상한·예산 결정"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "9.05",
+   "epic": "9",
+   "title": "창립 수확 예약 운영",
+   "owner": "MKT",
+   "approver": "BIZ",
+   "days": 10,
+   "deps": [
+    "7.04",
+    "6.05"
+   ],
+   "lag": 0,
+   "output": "예약·결제·출고 결과와 정상가 구매 이유",
+   "risk": "농가 판매 상한의 70% 안에서 모집",
+   "features": [],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 2,
+     "work": "모집·안내·결과 집계"
+    },
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "예약·출고·변경 처리"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "수확·출고 이행"
+    },
+    {
+     "role": "CON",
+     "effort": 0.5,
+     "work": "수확 기록 콘텐츠"
+    }
+   ],
+   "origin": "new",
+   "event": "E1",
+   "status": "todo"
+  },
+  {
+   "id": "9.06",
+   "epic": "9",
+   "title": "첫 상자 사용 기록",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 10,
+   "deps": [
+    "9.05"
+   ],
+   "lag": 0,
+   "output": "개봉 상태, 첫 사용일, 잔량, 만족·불만, 개선 의견",
+   "risk": "후기 내용을 유도하거나 만점 조건의 혜택을 주지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 1.5,
+     "work": "질문 설계와 사용 분석"
+    },
+    {
+     "role": "MKT",
+     "effort": 1,
+     "work": "참여 안내와 동의"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "불만 연결 처리"
+    },
+    {
+     "role": "CON",
+     "effort": 0.5,
+     "work": "동의받은 사례 편집"
+    }
+   ],
+   "origin": "new",
+   "event": "E2",
+   "status": "todo"
+  },
+  {
+   "id": "9.07",
+   "epic": "9",
+   "title": "포장·상품·안내 1차 개선",
+   "owner": "DES",
+   "approver": "TAE",
+   "days": 5,
+   "deps": [
+    "9.06"
+   ],
+   "lag": 0,
+   "output": "개선 전후 비교, 재발주 사양, 상품 페이지 수정",
+   "risk": "기존 포장재 소진 계획 포함",
+   "features": [],
+   "roles": [
+    {
+     "role": "DES",
+     "effort": 1.5,
+     "work": "포장·안내 개선"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "작업성 확인"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "재발주·페이지 반영"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "우선순위 승인"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "9.08",
+   "epic": "9",
+   "title": "운영 안정화 판정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 1,
+   "deps": [
+    "9.01",
+    "9.02",
+    "9.03",
+    "9.04",
+    "9.06"
+   ],
+   "lag": 0,
+   "output": "판매 상한 확대·유지·축소 결정",
+   "risk": "한 지표라도 중단선이면 광고와 채널 확대 보류",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "확대 여부 결정"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "증거 취합"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.25,
+     "work": "운영 여력 보고"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.25,
+     "work": "공급 여력 보고"
+    }
+   ],
+   "origin": "new",
+   "gate": "G5",
+   "status": "todo"
+  },
+  {
+   "id": "10.01",
+   "epic": "10",
+   "title": "두 번째 식탁",
+   "owner": "MKT",
+   "approver": "BIZ",
+   "days": 20,
+   "deps": [
+    "9.08"
+   ],
+   "lag": 0,
+   "output": "첫 구매 사용 시점 안내, 정상가 재구매, 이탈 이유",
+   "risk": "무차별 할인 대신 사용 안내와 배송 혜택을 비교",
+   "features": [],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 2,
+     "work": "대상 분류·안내·실험"
+    },
+    {
+     "role": "CON",
+     "effort": 1,
+     "work": "활용 안내 제작"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "재구매 주문 처리"
+    },
+    {
+     "role": "DEV",
+     "effort": 0.5,
+     "work": "대상·효과 측정"
+    }
+   ],
+   "origin": "new",
+   "event": "E3",
+   "status": "todo"
+  },
+  {
+   "id": "10.02",
+   "epic": "10",
+   "title": "재구매 코호트와 이탈 이유 분석",
+   "owner": "MKT",
+   "approver": "BIZ",
+   "days": 10,
+   "deps": [
+    "10.01"
+   ],
+   "lag": 0,
+   "output": "첫 구매 주차별 30·60일 재구매율, 이탈 인터뷰",
+   "risk": "관찰 기간이 끝나지 않은 고객은 분모에서 제외",
+   "features": [],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 1.5,
+     "work": "코호트 집계"
+    },
+    {
+     "role": "TAE",
+     "effort": 1,
+     "work": "이탈 고객 인터뷰"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "주문·문의 이력 연결"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "10.03",
+   "epic": "10",
+   "title": "상품 상세·구매 흐름 전환 실험",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 20,
+   "deps": [
+    "9.08"
+   ],
+   "lag": 0,
+   "output": "가설 2개 이상의 실험 기록과 채택 여부",
+   "risk": "가격·메시지·구성을 동시에 바꾸지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 1.5,
+     "work": "가설과 화면 설계"
+    },
+    {
+     "role": "DES",
+     "effort": 1,
+     "work": "시안 제작"
+    },
+    {
+     "role": "DEV",
+     "effort": 1.5,
+     "work": "실험 구현·계측"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.5,
+     "work": "결과 해석"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "10.04",
+   "epic": "10",
+   "title": "농가 여는 날",
+   "owner": "CON",
+   "approver": "BIZ",
+   "days": 15,
+   "deps": [
+    "9.08"
+   ],
+   "lag": 0,
+   "output": "산지 공개 콘텐츠 또는 소규모 방문, 질문과 답변 기록",
+   "risk": "농가 안전·위생·작업 부담을 먼저 확인",
+   "features": [],
+   "roles": [
+    {
+     "role": "CON",
+     "effort": 2,
+     "work": "현장 기록과 콘텐츠"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "현장 공개와 안전 관리"
+    },
+    {
+     "role": "MKT",
+     "effort": 1,
+     "work": "모집과 확산"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.25,
+     "work": "비용·보험 승인"
+    }
+   ],
+   "origin": "new",
+   "event": "E4",
+   "status": "todo"
+  },
+  {
+   "id": "10.05",
+   "epic": "10",
+   "title": "정상가·배송비·용량 실험",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 15,
+   "deps": [
+    "9.08"
+   ],
+   "lag": 0,
+   "output": "가격·배송비·용량 조건별 결제율과 기여이익",
+   "risk": "한 번에 한 조건만 변경",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 1,
+     "work": "조건 승인과 판단"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "조건 운영·손익 집계"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.5,
+     "work": "대상 노출 관리"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "10.06",
+   "epic": "10",
+   "title": "다음 계절 공급·배송 재시험",
+   "owner": "FARM",
+   "approver": "BIZ",
+   "days": 10,
+   "deps": [
+    "9.08"
+   ],
+   "lag": 0,
+   "output": "다음 분기 수확 확약량, 계절 배송 시험, 대체 품목안",
+   "risk": "겨울 시험 결과를 여름에 적용하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "FARM",
+     "effort": 1.5,
+     "work": "다음 계절 수확·공급 확약"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "계절 배송 조건 시험"
+    },
+    {
+     "role": "DES",
+     "effort": 0.5,
+     "work": "보냉·포장 보완"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "공급 조건 갱신"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "10.07",
+   "epic": "10",
+   "title": "재구매 가능성 판정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 1,
+   "deps": [
+    "10.02",
+    "10.03",
+    "10.05",
+    "10.06"
+   ],
+   "lag": 0,
+   "output": "성장 투자·상품 재정의·축소 결정",
+   "risk": "할인 주문을 빼고 판단",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "투자 여부 결정"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "증거 취합"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.25,
+     "work": "재구매·획득비용 보고"
+    }
+   ],
+   "origin": "new",
+   "gate": "G6",
+   "status": "todo"
+  },
+  {
+   "id": "11.01",
+   "epic": "11",
+   "title": "제철 한정 수확전",
+   "owner": "MKT",
+   "approver": "BIZ",
+   "days": 15,
+   "deps": [
+    "10.07"
+   ],
+   "lag": 0,
+   "output": "한정 수량, 판매 기간, 정상가 판매율, 품질 결과",
+   "risk": "수량·기한 근거를 공개하고 임의 연장하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 2,
+     "work": "캠페인 운영"
+    },
+    {
+     "role": "FARM",
+     "effort": 1.5,
+     "work": "수확·한정량 확약"
+    },
+    {
+     "role": "CON",
+     "effort": 1,
+     "work": "제철 기록 제작"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "예약·출고 운영"
+    }
+   ],
+   "origin": "new",
+   "event": "E5",
+   "status": "todo"
+  },
+  {
+   "id": "11.02",
+   "epic": "11",
+   "title": "선물 상자",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 20,
+   "deps": [
+    "10.07"
+   ],
+   "lag": 0,
+   "output": "선물 구성, 수신자 안내, 명절 전 출고 마감, 선물→직접 구매 전환",
+   "risk": "명절 택배 집중 기간의 도착을 약속하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 2,
+     "work": "선물 주문·배송 운영"
+    },
+    {
+     "role": "DES",
+     "effort": 1.5,
+     "work": "선물 포장 제작"
+    },
+    {
+     "role": "MKT",
+     "effort": 1,
+     "work": "선물 수요 캠페인"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "추가 선별·포장"
+    }
+   ],
+   "origin": "new",
+   "event": "E6",
+   "status": "todo"
+  },
+  {
+   "id": "11.03",
+   "epic": "11",
+   "title": "이웃 추천",
+   "owner": "MKT",
+   "approver": "BIZ",
+   "days": 20,
+   "deps": [
+    "10.07"
+   ],
+   "lag": 0,
+   "output": "추천 링크, 추천 신규 구매, 추천자·신규 고객의 손익",
+   "risk": "자기 추천·부정 사용 기준과 대가 고지",
+   "features": [],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 1.5,
+     "work": "추천 운영"
+    },
+    {
+     "role": "DEV",
+     "effort": 1,
+     "work": "추천 코드·부정 사용 방지"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "보상 처리"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.25,
+     "work": "고지·약관 검토"
+    }
+   ],
+   "origin": "new",
+   "event": "E7",
+   "status": "todo"
+  },
+  {
+   "id": "11.04",
+   "epic": "11",
+   "title": "획득비용 기준 광고 확대",
+   "owner": "MKT",
+   "approver": "BIZ",
+   "days": 30,
+   "deps": [
+    "10.07"
+   ],
+   "lag": 0,
+   "output": "채널별 예산, 신규 획득비용, 누적 기여이익 회수 기간",
+   "risk": "획득비용 상한을 2주 연속 넘으면 감액",
+   "features": [],
+   "roles": [
+    {
+     "role": "MKT",
+     "effort": 3,
+     "work": "예산 배분과 소재 실험"
+    },
+    {
+     "role": "CON",
+     "effort": 1,
+     "work": "소재 제작"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "예산 승인"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "11.05",
+   "epic": "11",
+   "title": "두 번째 상품·예비 농가 검토",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 20,
+   "deps": [
+    "10.07"
+   ],
+   "lag": 0,
+   "output": "추가 SKU 또는 예비 농가의 품질·공급·손익 비교",
+   "risk": "첫 상품의 품질이 흔들리면 보류",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 1.5,
+     "work": "농가·조건 협의"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "품질 기준 비교"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "운영 복잡도 산정"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "브랜드 구조 적합성 검토"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "11.06",
+   "epic": "11",
+   "title": "운영 자동화·채널 연동 개선",
+   "owner": "DEV",
+   "approver": "TAE",
+   "days": 20,
+   "deps": [
+    "10.07"
+   ],
+   "lag": 0,
+   "output": "반복 수작업 상위 3개 개선, 처리시간 전후 비교",
+   "risk": "수작업 절감 근거가 있는 항목만 개발",
+   "features": [],
+   "roles": [
+    {
+     "role": "DEV",
+     "effort": 4,
+     "work": "자동화 구현"
+    },
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "업무 측정과 검수"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "11.07",
+   "epic": "11",
+   "title": "성장 투자 판정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 1,
+   "deps": [
+    "11.01",
+    "11.02",
+    "11.03",
+    "11.04",
+    "11.05"
+   ],
+   "lag": 0,
+   "output": "채널·상품·농가 확대 순서와 예산 결정",
+   "risk": "매출 증가만으로 확대하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "투자 결정"
+    },
+    {
+     "role": "TAE",
+     "effort": 0.5,
+     "work": "증거 취합"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.25,
+     "work": "성장 효율 보고"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.25,
+     "work": "공급 확대 가능성 보고"
+    }
+   ],
+   "origin": "new",
+   "gate": "G7",
+   "status": "todo"
+  },
+  {
+   "id": "12.01",
+   "epic": "12",
+   "title": "정기 수확 예약 시범",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 60,
+   "deps": [
+    "11.07"
+   ],
+   "lag": 0,
+   "output": "소규모 예약 고객의 유지·건너뛰기·해지, 공급 이행률",
+   "risk": "자동결제 개발 전 수동 시범으로 수요 확인",
+   "features": [],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 3,
+     "work": "예약·변경 운영"
+    },
+    {
+     "role": "MKT",
+     "effort": 1.5,
+     "work": "대상 모집·유지 안내"
+    },
+    {
+     "role": "FARM",
+     "effort": 1.5,
+     "work": "예약 물량 확약"
+    },
+    {
+     "role": "DEV",
+     "effort": 1,
+     "work": "예약 관리 보조 도구"
+    }
+   ],
+   "origin": "new",
+   "event": "E8",
+   "status": "todo"
+  },
+  {
+   "id": "12.02",
+   "epic": "12",
+   "title": "식당·클래스 시식 협업",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 30,
+   "deps": [
+    "11.07"
+   ],
+   "lag": 0,
+   "output": "협업처 시식 결과, 대량 구매 조건, 브랜드 노출 효과",
+   "risk": "협업처의 이름·후기 사용 동의 확보",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 2,
+     "work": "협업처 발굴·조건 협의"
+    },
+    {
+     "role": "CON",
+     "effort": 1,
+     "work": "협업 기록"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "시식 물량·규격"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.5,
+     "work": "성과 추적"
+    }
+   ],
+   "origin": "new",
+   "event": "E9",
+   "status": "todo"
+  },
+  {
+   "id": "12.03",
+   "epic": "12",
+   "title": "첫해 수확 보고와 재예약",
+   "owner": "TAE",
+   "approver": "BIZ",
+   "days": 15,
+   "deps": [
+    "12.01",
+    "12.02"
+   ],
+   "lag": 60,
+   "output": "첫해 품질·개선·농가 정산 이야기 공개, 기존 고객 재예약",
+   "risk": "공개 수치의 정의와 기간을 함께 표시",
+   "features": [],
+   "roles": [
+    {
+     "role": "TAE",
+     "effort": 1.5,
+     "work": "첫해 보고 구성"
+    },
+    {
+     "role": "CON",
+     "effort": 1.5,
+     "work": "연간 기록 제작"
+    },
+    {
+     "role": "MKT",
+     "effort": 1,
+     "work": "기존 고객 재예약 운영"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "사실 확인"
+    }
+   ],
+   "origin": "new",
+   "event": "E10",
+   "status": "todo"
+  },
+  {
+   "id": "12.04",
+   "epic": "12",
+   "title": "연간 농가 정산·재계약 협의",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 10,
+   "deps": [
+    "12.01"
+   ],
+   "lag": 0,
+   "output": "연간 공급·품질·정산 평가와 다음 해 조건",
+   "risk": "농가 소득과 작업 부담을 함께 평가",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 1.5,
+     "work": "평가와 재계약 협상"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "이행 결과와 희망 조건 제시"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "연간 이행 자료 작성"
+    },
+    {
+     "role": "ADV",
+     "effort": 0.25,
+     "work": "계약 갱신 검토"
+    }
+   ],
+   "origin": "new",
+   "status": "todo"
+  },
+  {
+   "id": "12.05",
+   "epic": "12",
+   "title": "2차년도 확대 판정",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 2,
+   "deps": [
+    "12.03",
+    "12.04"
+   ],
+   "lag": 0,
+   "output": "2차년도 상품·채널·농가·인력·예산 계획",
+   "risk": "발판 조건 미달이면 규모보다 상품과 운영 개선",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 1,
+     "work": "2차년도 투자 결정"
+    },
+    {
+     "role": "TAE",
+     "effort": 1,
+     "work": "연간 성과와 선택안 정리"
+    },
+    {
+     "role": "MKT",
+     "effort": 0.5,
+     "work": "고객 자산 평가"
+    },
+    {
+     "role": "OPS",
+     "effort": 0.5,
+     "work": "운영 역량 평가"
+    }
+   ],
+   "origin": "new",
+   "gate": "G8",
+   "status": "todo"
+  }
+ ]
+}

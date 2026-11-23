@@ -382,3 +382,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ops-page *, .ops-page *::before, .ops-page *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+.ops-launch{padding:8px 0 56px}.ops-launch h2{font-size:24px;font-weight:700;margin-bottom:14px}.ops-launch ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 28px}.ops-launch a{display:grid;padding:16px 0;border-top:2px solid var(--ops-green)}.ops-launch a:hover strong{text-decoration:underline;text-underline-offset:4px}.ops-launch strong{font-size:18px}.ops-launch span{color:var(--ops-muted);font-size:15px}

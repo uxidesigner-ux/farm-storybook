@@ -72,7 +72,7 @@ const journalIds = [portalIndex.journal.worklog, portalIndex.journal.decisions, 
 for (const id of journalIds) if (entries[id]?.type !== 'docs') fail(`작업 기록 빌드에 ${id}가 없습니다`);
 
 const operationsEntries = JSON.parse(fs.readFileSync(path.join(operationsDist, 'index.json'), 'utf8')).entries;
-const operationIds = [portalIndex.operations.home, ...portalIndex.operations.guides.map((item) => item.storyId), ...portalIndex.operations.portfolios.map((item) => item.id)];
+const operationIds = [portalIndex.operations.home, ...portalIndex.operations.launch.map((item) => item.storyId), ...portalIndex.operations.guides.map((item) => item.storyId), ...portalIndex.operations.portfolios.map((item) => item.id)];
 for (const id of operationIds) if (operationsEntries[id]?.type !== 'docs') fail(`운영 기준 빌드에 ${id}가 없습니다`);
 for (const id of Object.keys(operationsEntries)) if (!operationIds.includes(id)) fail(`운영 기준에 허용되지 않은 Storybook 엔트리 ${id}가 있습니다`);
 for (const guide of portalIndex.operations.guides) if (operationsEntries[guide.storyId]?.title !== guide.title) fail(`운영 문서 ${guide.id}의 제목이 원본과 다릅니다`);
@@ -85,8 +85,8 @@ const identical = (source, target, label) => {
   if (!fs.existsSync(target) || !fs.existsSync(source) || !fs.readFileSync(target).equals(fs.readFileSync(source))) fail(`${label}이 원본과 다릅니다`);
 };
 for (const name of ['journal-records', 'operations-data', 'portfolio-data']) identical(path.join(root, 'content', `${name}.json`), path.join(dist, 'downloads', `${name}.json`), `작업 기록 다운로드 ${name}.json`);
-for (const name of ['operations-data', 'portfolio-data']) identical(path.join(root, 'content', `${name}.json`), path.join(operationsDist, 'downloads', `${name}.json`), `운영 다운로드 ${name}.json`);
-const allowedOperationDownloads = new Set(['operations-data.json', 'portfolio-data.json', ...operations.guides.map((guide) => `operations/${guide.id}.md`)]);
+for (const name of ['operations-data', 'portfolio-data', 'wbs-data', 'launch-plan']) identical(path.join(root, 'content', `${name}.json`), path.join(operationsDist, 'downloads', `${name}.json`), `운영 다운로드 ${name}.json`);
+const allowedOperationDownloads = new Set(['operations-data.json', 'portfolio-data.json', 'wbs-data.json', 'launch-plan.json', 'jira-wbs.csv', ...operations.guides.map((guide) => `operations/${guide.id}.md`)]);
 const actualOperationDownloads = listFiles(path.join(operationsDist, 'downloads'));
 for (const file of actualOperationDownloads) if (!allowedOperationDownloads.has(file)) fail(`운영판에 허용되지 않은 다운로드 ${file}이 있습니다`);
 for (const file of allowedOperationDownloads) {
