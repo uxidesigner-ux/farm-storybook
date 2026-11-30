@@ -18,6 +18,7 @@
     "check": "npm run typecheck && node scripts/validate-content.mjs && node scripts/validate-portals.mjs && node scripts/validate-launch.mjs && node services/voting/verify.mjs",
     "jira": "node scripts/jira-sync.mjs",
     "jira:check": "node scripts/jira-sync.mjs --check",
+    "jira:token": "node scripts/jira-token.mjs",
     "verify:build": "node scripts/verify-build.mjs"
   },
   "dependencies": {
