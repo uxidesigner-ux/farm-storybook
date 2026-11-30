@@ -147,8 +147,9 @@ npm run verify:build   # 실제 빌드 ID·자료 분리·다운로드·자산·
    키체인 대신 `JIRA_API_TOKEN` 환경 변수도 쓸 수 있습니다. 토큰을 파일·채팅·커밋에 남기지 않습니다.
 4. `npm run jira:check`로 로그인·프로젝트·이슈 유형·권한·시작일 필드·연결 유형을 읽기만 해서 점검합니다. 아무것도 만들지 않습니다.
 5. `npm run jira`로 보낼 내용을 확인한 뒤 `npm run jira -- --apply`로 만듭니다. 처음에는 **시험 프로젝트**에서 실행하세요.
-6. `npm run jira -- --pull`은 Jira의 작업(스토리) 상태를 `wbs-data.json`으로 가져옵니다.
-7. 토큰을 폐기하려면 Atlassian 계정 설정에서 토큰을 지우고 `security delete-generic-password -s farm-storybook-jira -a <email>`을 실행합니다.
+6. 담당자는 `config/jira.json`의 `assignees`에 역할별 accountId를 적고 `npm run jira -- --assign`으로 넣습니다. 담당자가 비어 있는 이슈에만 넣고 다른 필드는 바꾸지 않습니다.
+7. `npm run jira -- --pull`은 Jira의 작업(스토리) 상태를 `wbs-data.json`으로 가져옵니다.
+8. 토큰을 폐기하려면 Atlassian 계정 설정에서 토큰을 지우고 `security delete-generic-password -s farm-storybook-jira -a <email>`을 실행합니다.
 
 - 라벨(`wbs-3.04`, `wbs-3.04-DES`)로 이슈를 찾으므로 라벨을 지우면 중복 생성됩니다.
 - `--apply`는 제목·설명·라벨·마감일·담당자를 원본 값으로 덮어씁니다. Jira에서 일정을 직접 조정하기 시작한 뒤에는 실행하지 않습니다.
