@@ -10,14 +10,14 @@ const write = (file, value) => { fs.mkdirSync(path.dirname(at(file)), { recursiv
 const wbs = read('content/wbs-data.json');
 const launchPlan = read('content/launch-plan.json');
 /** 출시 실행 화면. id는 공유 주소로 쓰이므로 바꾸지 않는다. */
-const launchPages = [['roadmap', 'R01 출시 로드맵', 'LaunchRoadmapPage'], ['wbs', 'R02 역할별 WBS 티켓', 'LaunchWbsPage'], ['events', 'R03 운영 이벤트와 KPI', 'LaunchEventsPage']];
+const launchPages = [['roadmap', 'R01 출시 로드맵', 'LaunchRoadmapPage'], ['wbs', 'R02 역할별 WBS 티켓', 'LaunchWbsPage'], ['events', 'R03 운영 이벤트와 KPI', 'LaunchEventsPage'], ['gantt', 'R04 간트차트', 'GanttPage']];
 const operations = read('content/operations-data.json');
 const journal = read('content/journal-records.json');
 const portfolio = read('content/portfolio-data.json');
 
 const mdx = (id, title, component, props = '') => `{/* 자동 생성: scripts/generate-portals.mjs */}
 import { Meta } from '@storybook/addon-docs/blocks';
-import { ${component} } from '../../portals/${component.startsWith('Launch') ? 'Launch' : component.startsWith('Operations') ? 'Operations' : component === 'PortfolioPage' ? 'Portfolio' : 'Journal'}';
+import { ${component} } from '../../portals/${component.startsWith('Launch') ? 'Launch' : component === 'GanttPage' ? 'Gantt' : component.startsWith('Operations') ? 'Operations' : component === 'PortfolioPage' ? 'Portfolio' : 'Journal'}';
 
 <Meta id=${JSON.stringify(id)} title=${JSON.stringify(title)} />
 

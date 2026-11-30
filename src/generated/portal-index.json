@@ -43,6 +43,11 @@
         "id": "events",
         "storyId": "ops-events--docs",
         "title": "출시 실행/R03 운영 이벤트와 KPI"
+      },
+      {
+        "id": "gantt",
+        "storyId": "ops-gantt--docs",
+        "title": "출시 실행/R04 간트차트"
       }
     ],
     "guides": [

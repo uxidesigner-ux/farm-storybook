@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { AlertTriangle, ArrowRight, CalendarDays, ChevronDown, Download, Flag, Search, Target } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarDays, ChevronDown, Download, Flag, GanttChart, Search, Target } from 'lucide-react';
 import wbsSource from '../../content/wbs-data.json';
 import planSource from '../../content/launch-plan.json';
 import portfolioSource from '../../content/portfolio-data.json';
 import { PEAKS, addCalendar, criticalChain, diffDays, isValidDate, mondayOf, schedule, ticketId, roleTicketId, weeklyLoad } from '../roadmap/schedule.mjs';
 import type { Span, WbsTask } from '../roadmap/schedule.mjs';
 import { buildIssues, toCsv } from '../roadmap/jira.mjs';
+import { ganttHref } from './Gantt';
 import { VoteBadge, VoteSummary, useVoteCounts } from './VoteCounts';
 import './operations.css';
 import './launch.css';
@@ -93,7 +94,7 @@ export function LaunchWbsPage() {
   const download = () => save(`jira-wbs-${start}.csv`, toCsv(buildIssues(wbs, plan, start), wbs.hoursPerDay));
   return <Shell code="R02 / 출시 실행" title="역할별 WBS 티켓" lead={`작업 ${wbs.tasks.length}개를 ${wbs.roles.length}개 직군의 업무 티켓 ${ticketCount}개로 나눴습니다. 기존 WBS Excel의 작업 번호를 그대로 씁니다.`} current="ops-wbs">
     <StartControl start={start} setStart={setStart} dates={dates} />
-    <section className="ln-export" aria-labelledby="export"><div><h2 id="export">Jira로 옮기기</h2><p>에픽 → 스토리(작업) → 하위 작업(역할 티켓) 구조입니다. CSV에는 위 결정일로 계산한 일정이 들어가며, 선행 관계 연결과 상태 동기화는 저장소의 <code>scripts/jira-sync.mjs</code>가 맡습니다. 아직 실제 Jira에는 연결하지 않았습니다.</p></div><button type="button" className="ln-button" onClick={download}><Download size={17} aria-hidden="true" />Jira CSV 내려받기</button></section>
+    <section className="ln-export" aria-labelledby="export"><div><h2 id="export">Jira로 옮기기</h2><p>에픽 → 스토리(작업) → 하위 작업(역할 티켓) 구조입니다. CSV에는 위 결정일로 계산한 일정이 들어가며, 선행 관계 연결과 상태 동기화는 저장소의 <code>scripts/jira-sync.mjs</code>가 맡습니다. 아직 실제 Jira에는 연결하지 않았습니다.</p></div><div className="ln-export-actions"><a className="ln-button" href={ganttHref(start)} target="_blank" rel="noopener"><GanttChart size={17} aria-hidden="true" />간트차트<span className="ops-sr-only"> (새 탭에서 열림)</span></a><button type="button" className="ln-button" onClick={download}><Download size={17} aria-hidden="true" />Jira CSV 내려받기</button></div></section>
     <section aria-label="티켓 찾기" className="ln-filters">
       <div className="ln-field ln-wide"><label htmlFor="q">검색</label><div className="ln-search"><Search size={17} aria-hidden="true" /><input id="q" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="번호·작업·업무 (예: 3.04, 농가, 환불)" /></div></div>
       <div className="ln-field"><label htmlFor="f-role">역할</label><select id="f-role" value={role} onChange={(event) => setRole(event.target.value)}><option value="">전체 역할</option>{wbs.roles.map((item) => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}</select></div>
