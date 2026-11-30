@@ -3,6 +3,7 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, CheckCircle2, ChevronRight, ClipboardCheck, Download, Search, X } from 'lucide-react';
 import operationsSource from '../../content/operations-data.json';
 import portfolioSource from '../../content/portfolio-data.json';
+import { VoteBadge, VoteSummary, useVoteCounts } from './VoteCounts';
 import './operations.css';
 
 type GuideStatus = '확정 기준' | '운영 제안' | '결정 대기';
@@ -189,11 +190,17 @@ export function OperationsHomePage() {
 
       <section className="ops-brand-section" aria-labelledby="ops-brand-title">
         <div className="ops-section-heading"><div><p className="ops-eyebrow">BRAND REFERENCE</p><h2 id="ops-brand-title">브랜드의 기준을 함께 봅니다.</h2><p>네 후보의 최종 디자인을 확인합니다. 실제 운영 브랜드는 선정 대기 상태입니다.</p></div><span className="ops-section-index">03 / BRANDS</span></div>
-        <div className="ops-brand-grid">{brands.map((brand) => <StoryLink key={brand.slug} id={`portfolio-${brand.slug}`} className="ops-brand-card"><span className="ops-brand-image" style={{ '--ops-brand-paper': brand.paper } as CSSProperties}><img src={brand.hero} alt={`${brand.name} FINAL 포트폴리오 표지`} loading="lazy" /></span><span className="ops-brand-card-title"><strong>{brand.name}</strong><ArrowUpRight size={18} aria-hidden="true" /></span><span className="ops-brand-one-line">{brand.oneLine}</span><span className="ops-brand-detail">FINAL V15 · {brand.boardCount}개 장표</span></StoryLink>)}</div>
+        <VoteSummary />
+        <BrandGrid />
       </section>
     </main>
     <PageFooter />
   </div>;
+}
+
+function BrandGrid() {
+  const votes = useVoteCounts();
+  return <div className="ops-brand-grid">{brands.map((brand) => <StoryLink key={brand.slug} id={`portfolio-${brand.slug}`} className="ops-brand-card"><span className="ops-brand-image" style={{ '--ops-brand-paper': brand.paper } as CSSProperties}><img src={brand.hero} alt={`${brand.name} FINAL 포트폴리오 표지`} loading="lazy" /></span><span className="ops-brand-card-title"><strong>{brand.name}</strong><ArrowUpRight size={18} aria-hidden="true" /></span><span className="ops-brand-one-line">{brand.oneLine}</span><span className="ops-brand-detail">FINAL V15 · {brand.boardCount}개 장표</span><VoteBadge slug={brand.slug} counts={votes.counts} status={votes.status} /></StoryLink>)}</div>;
 }
 
 type ChecklistState = { guideId: string; values: Record<string, boolean>; available: boolean };

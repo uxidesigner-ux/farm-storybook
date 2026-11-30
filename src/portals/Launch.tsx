@@ -7,6 +7,7 @@ import portfolioSource from '../../content/portfolio-data.json';
 import { PEAKS, addCalendar, criticalChain, diffDays, isValidDate, mondayOf, schedule, ticketId, roleTicketId, weeklyLoad } from '../roadmap/schedule.mjs';
 import type { Span, WbsTask } from '../roadmap/schedule.mjs';
 import { buildIssues, toCsv } from '../roadmap/jira.mjs';
+import { VoteBadge, VoteSummary, useVoteCounts } from './VoteCounts';
 import './operations.css';
 import './launch.css';
 
@@ -59,6 +60,7 @@ function Ticket({ id, dates }: { id: string; dates: Map<string, Span> }) {
 export function LaunchRoadmapPage() {
   const { start, setStart, dates } = useStart();
   const [brand, setBrand] = useState(plan.brands[0].slug);
+  const votes = useVoteCounts();
   const chain = useMemo(() => [...criticalChain(wbs.tasks, dates, '7.04')].reverse(), [dates]);
   const picked = plan.brands.find((item) => item.slug === brand)!;
   return <Shell code="R01 / 출시 실행" title="브랜드 결정부터 첫해 운영까지" lead="브랜드가 정해지면 무엇을 먼저 하고, 어떤 조건을 통과해야 다음 단계로 가는지 한 흐름으로 정리했습니다." current="ops-roadmap">
@@ -66,7 +68,8 @@ export function LaunchRoadmapPage() {
     <section aria-labelledby="first"><h2 id="first">브랜드가 결정되면 이 순서로 시작합니다</h2><p className="ln-sub">농가 협의는 브랜드 결정을 기다릴 필요가 없습니다. 반대로 포장 발주와 계정 공개는 이름 사용 확정(G0) 전에는 하지 않습니다. 날짜는 위 결정일 기준이며, 결정 전 작업은 더 일찍 시작할 수 있습니다.</p>
       <ol className="ln-first">{plan.firstActions.map((action) => <li key={action.title}><p className="ln-when">{action.when}</p><div><h3>{action.title}</h3><p>{action.detail}</p><ul>{action.tickets.map((id) => <Ticket key={id} id={id} dates={dates} />)}</ul></div></li>)}</ol></section>
     <section aria-labelledby="brand"><h2 id="brand">어느 브랜드가 선정되는지에 따라 달라지는 일</h2><p className="ln-sub">전체 일정은 같고, 먼저 확보할 증거와 중심 이벤트가 달라집니다.</p>
-      <div className="ln-tabs" role="group" aria-label="브랜드 후보">{plan.brands.map((item) => <button key={item.slug} type="button" aria-pressed={brand === item.slug} onClick={() => setBrand(item.slug)}>{brandName[item.slug]}</button>)}</div>
+      <VoteSummary />
+      <div className="ln-tabs" role="group" aria-label="브랜드 후보">{plan.brands.map((item) => <button key={item.slug} type="button" aria-pressed={brand === item.slug} onClick={() => setBrand(item.slug)}>{brandName[item.slug]}<VoteBadge slug={item.slug} counts={votes.counts} status={votes.status} /></button>)}</div>
       <dl className="ln-brand" aria-live="polite">{[['핵심 약속 가설', picked.promise], ['필요한 증거', picked.proof], ['가장 먼저 할 일', picked.firstWork], ['중심 이벤트', picked.eventFocus], ['주의할 점', picked.watch]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
     <section aria-labelledby="gates"><h2 id="gates">아홉 개의 판정 지점</h2><p className="ln-sub">날짜가 되어도 조건을 채우지 못하면 넘어가지 않습니다.</p>
       <ol className="ln-gates">{[...plan.gates].sort((a, b) => dates.get(gateTask(a.id).id)!.start.localeCompare(dates.get(gateTask(b.id).id)!.start)).map((gate) => <li key={gate.id}><div className="ln-gate-id"><strong>{gate.id}</strong><time dateTime={dates.get(gateTask(gate.id).id)!.end}>{fmt(dates.get(gateTask(gate.id).id)!.end)}</time></div><div><h3>{gate.name}</h3><p className="ln-question">{gate.question}</p><ul className="ln-bullets">{gate.pass.map((item) => <li key={item}>{item}</li>)}</ul><p className="ln-fail"><strong>통과하지 못하면</strong> {gate.fail}</p></div></li>)}</ol></section>

@@ -1,0 +1,17 @@
+.vc-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.78);color:#20382d;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.6;white-space:nowrap}
+.vc-summary{margin:0 0 28px;padding:22px 24px;border:1px solid #d8ded3;border-radius:10px;background:#fff;color:#20382d;font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+.vc-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px}
+.vc-summary h3{margin:0;font-size:17px;font-weight:700}
+.vc-head p{margin:0;font-size:13px;color:#5b685e}
+.vc-head button{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid #7f8c82;border-radius:6px;background:#fff;color:#20382d;font:600 14px inherit;cursor:pointer}
+.vc-head button:hover{background:#eef1e8}
+.vc-summary ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.vc-summary li{display:grid;grid-template-columns:72px 1fr 44px;gap:12px;align-items:center;font-size:15px}
+.vc-name{font-weight:600}
+.vc-track{height:10px;border-radius:5px;background:#eef1e8;overflow:hidden}
+.vc-track i{display:block;height:100%;border-radius:5px;transition:width .3s ease}
+.vc-summary strong{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.vc-note{margin:14px 0 0;font-size:13px;line-height:1.65;color:#5b685e}
+.vc-note a{color:#284f3a;text-decoration:underline;text-underline-offset:3px}
+.vc-summary :focus-visible{outline:3px solid #326e50;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.vc-track i{transition:none}}

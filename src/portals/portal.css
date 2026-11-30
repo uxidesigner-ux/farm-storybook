@@ -17,3 +17,4 @@
 .pf-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
 .pf-page a:focus-visible { outline:3px solid #b88937; outline-offset:4px; }
 @media(max-width:700px) { .pf-header { flex-direction:column; align-items:flex-start; padding:28px 22px; gap:20px; } .pf-actions { flex-direction:row; flex-wrap:wrap; } }
+.pf-header .pf-votes{margin:14px 0 0;letter-spacing:0;font-size:inherit}
