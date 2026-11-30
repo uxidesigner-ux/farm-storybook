@@ -8,9 +8,9 @@ FIELDNOTES는 문서 공간의 이름입니다. 실제 운영할 브랜드 1개,
 
 | 경로 | 대상과 목적 | 포함되는 내용 |
 | --- | --- | --- |
-| `/` | 처음 방문하는 사람 | 세 공간으로 이동하는 인덱스, 기존 공유 주소 연결 |
+| `/` | 처음 방문하는 사람 | 포트폴리오와 운영 기준으로 가는 공개 입구. 작업 기록은 연결하지 않음 |
 | `/showcase/` | 브랜드를 감상하고 추천하는 사람 | 네 프로젝트의 FINAL, 프로젝트별 추천 수, 현재 화면에서 누르는 추천·취소 버튼 |
-| `/journal/` | 기획·디자인·개발 과정에 참여하는 사람 | 요청과 변경 과정, 결정 이유, 포트폴리오, 기존 리서치와 후보안, 원본 산출물, 컴포넌트 |
+| `/<비공개 경로>/` | 주소를 직접 받은 사람만 |  요청과 변경 과정, 결정 이유, 포트폴리오, 기존 리서치와 후보안, 원본 산출물, 컴포넌트 |
 | `/operations/` | 실제 서비스 운영을 준비하는 담당자 | 브랜드·디자인·콘텐츠·개발·마케팅·운영 기준, 확인할 사항, 브랜드별 최종 포트폴리오 |
 
 감상과 추천 모두 로그인 없이 가능합니다. **추천 버튼을 누르면 한 표가 반영되고, 한 번 더 누르면 취소됩니다.** 네 프로젝트는 각각 선택할 수 있습니다. 추천 수는 의견 수집 자료이며 최종 운영 브랜드의 승인 결과를 뜻하지 않습니다.
@@ -132,24 +132,35 @@ npm run verify:build   # 실제 빌드 ID·자료 분리·다운로드·자산·
 - 운영 문서에 조사용 레퍼런스의 이름·URL을 넣지 않습니다. 상세한 제작 근거는 작업 기록판에 남깁니다.
 - FINAL 장표와 포트폴리오 소개는 순수한 해당 브랜드 내용으로 구성합니다. 새 자산을 등록하면 세 공간의 링크와 배포 결과를 함께 확인합니다.
 
+## 작업 기록의 비공개 경로
+
+전체 작업 기록은 공개 입구(`/`), 포트폴리오, 운영 기준 어디에도 연결하지 않습니다. 주소를 아는 사람만 엽니다.
+
+- 경로는 저장소 비밀값 `JOURNAL_PATH`에 두고 배포할 때만 넣습니다. 공개 저장소의 코드·README·커밋에는 적지 않습니다.
+- 로컬에서 같은 경로로 빌드하려면 커밋하지 않는 `.journal-path` 파일에 값을 한 줄로 적습니다. 없으면 개발용 `journal`을 씁니다.
+- 작업 기록 화면에는 검색 제외(`noindex`)를 표시하고, 배포에 쓴 파일 묶음은 배포 직후 실행 기록에서 지웁니다.
+- 빌드 검사는 공개 파일에 작업 기록 경로나 이름이 들어가면 실패합니다.
+- **인증이 아닙니다.** 주소가 전달되면 누구나 열 수 있습니다. 주소가 퍼지면 `JOURNAL_PATH`를 새 값으로 바꿔 다시 배포하면 이전 주소는 닫힙니다.
+- 예전에 공유된 `…/farm-storybook/?path=…` 주소는 더 이상 작업 기록으로 넘어가지 않고 공개 입구를 보여줍니다.
+
 ## 공유 주소
 
 | 대상 | 주소 형식 |
 | --- | --- |
-| 기존 문서 | `…/journal/?path=/docs/doc-<id>--docs` |
-| 전체 작업 기록 | `…/journal/?path=/docs/journal-worklog--docs` |
-| 결정과 변경 이유 | `…/journal/?path=/docs/journal-decisions--docs` |
+| 기존 문서 | `…/<비공개 경로>/?path=/docs/doc-<id>--docs` |
+| 전체 작업 기록 | `…/<비공개 경로>/?path=/docs/journal-worklog--docs` |
+| 결정과 변경 이유 | `…/<비공개 경로>/?path=/docs/journal-decisions--docs` |
 | 운영 홈 | `…/operations/?path=/docs/ops-home--docs` |
 | 운영 문서 | `…/operations/?path=/docs/ops-<id>--docs` |
-| 브랜드 포트폴리오 문서 | `…/journal/?path=/docs/portfolio-<slug>--docs` 또는 `…/operations/?path=/docs/portfolio-<slug>--docs` |
+| 브랜드 포트폴리오 문서 | `…/<비공개 경로>/?path=/docs/portfolio-<slug>--docs` 또는 `…/operations/?path=/docs/portfolio-<slug>--docs` |
 | 전체 화면 포트폴리오 | `…/showcase/` |
 | Sites 포트폴리오와 추천·취소 | `https://farm-bx-showcase.james8101.chatgpt.site/#/<slug>` |
 
-기존 `…/?path=/docs/…` 또는 `…/?id=…` 주소는 query와 hash를 그대로 보존해 `journal/`로 이동합니다. 제목·순서·분야를 바꿔도 ID를 바꾸지 않습니다. 기존 색인 ID `home`, `explore`, `benchmarks`, `plusx`, `tokens`, `archive`도 유지합니다.
+제목·순서·분야를 바꿔도 ID를 바꾸지 않습니다. 기존 색인 ID `home`, `explore`, `benchmarks`, `plusx`, `tokens`, `archive`도 유지합니다.
 
 ## 빌드 결과
 
-`dist/index.html`이 세 공간의 입구입니다. `dist/journal/`, `dist/operations/`, `dist/showcase/`는 각각 독립적으로 열리는 정적 사이트입니다. 모든 정적 자산은 상대 경로를 사용하여 `https://<계정>.github.io/<저장소>/`의 하위 경로에서도 동작합니다.
+`dist/index.html`은 포트폴리오와 운영 기준의 공개 입구입니다. `dist/<비공개 경로>/`, `dist/operations/`, `dist/showcase/`는 각각 독립적으로 열리는 정적 사이트입니다. 모든 정적 자산은 상대 경로를 사용하여 `https://<계정>.github.io/<저장소>/`의 하위 경로에서도 동작합니다.
 
 이 정적 빌드는 추천 API와 D1 저장소를 포함하지 않습니다. GitHub Pages 화면은 허용된 CORS 경로로 같은 추천 API를 호출하며 추천을 위해 화면을 이동하지 않습니다. 정적 빌드 성공만으로 브라우저 상태 저장·추천/취소·공유 집계 검증이 완료됐다고 선언하지 않습니다.
 

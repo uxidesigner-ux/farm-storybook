@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { journalPath } from './lib/private-path.mjs';
 
 const root = process.cwd();
 const run = (file, args) => {
@@ -12,7 +13,8 @@ const run = (file, args) => {
 run('scripts/generate-content.mjs', []);
 run('scripts/generate-portals.mjs', []);
 fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });
-for (const [edition, config] of [['journal', '.storybook'], ['operations', '.storybook-operations']]) {
+const journal = journalPath(root);
+for (const [edition, config] of [[journal, '.storybook'], ['operations', '.storybook-operations']]) {
   run('node_modules/storybook/dist/bin/dispatcher.js', ['build', '--config-dir', config, '--output-dir', `dist/${edition}`, '--disable-telemetry']);
 }
 run('node_modules/vite/bin/vite.js', ['build', '--config', 'vite.showcase.config.ts']);

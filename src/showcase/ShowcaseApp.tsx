@@ -441,7 +441,7 @@ export function ShowcaseApp({ apiBase = defaultApi }: { apiBase?: string }) {
         </a>)}</div>
       </section>
       <div className="sc-vote-info"><ThumbsUp size={20} aria-hidden="true" /><div><strong>마음에 드는 프로젝트를 추천하고, 다시 눌러 해제하세요.</strong><p>로그인 없이 네 프로젝트에 각각 추천할 수 있어요. 추천 기록은 접속한 사이트와 브라우저별로 저장됩니다.<br />다른 브라우저를 사용하거나 사이트 데이터를 지우면 새 기록으로 시작합니다.</p>{(countError || storageError) && <p className="sc-connection-message">{storageError || (counts ? '최신 추천 상태를 확인하지 못했습니다.' : '추천 수를 불러오지 못했습니다.')} <button type="button" onClick={() => { setMessage(''); void refreshCounts(); }}>다시 확인하기</button></p>}</div></div>
-      <footer className="sc-index-footer"><span>FOUR PERSPECTIVES<br /><small>BRAND EXPERIENCE COLLECTION</small></span><div><a href="https://uxidesigner-ux.github.io/farm-storybook/journal/" target="_blank" rel="noreferrer">작업 기록 <ArrowUpRight size={14} /></a><a href="https://uxidesigner-ux.github.io/farm-storybook/operations/" target="_blank" rel="noreferrer">운영 기준 <ArrowUpRight size={14} /></a></div><small>실사 응용 이미지는 AI 연출 목업입니다.</small></footer>
+      <footer className="sc-index-footer"><span>FOUR PERSPECTIVES<br /><small>BRAND EXPERIENCE COLLECTION</small></span><div><a href="https://uxidesigner-ux.github.io/farm-storybook/operations/" target="_blank" rel="noreferrer">운영 기준 <ArrowUpRight size={14} /></a></div><small>실사 응용 이미지는 AI 연출 목업입니다.</small></footer>
     </main> : <>
       <main tabIndex={-1} id="sc-main" className="sc-canvas" aria-label={`${brand.name} 브랜드 포트폴리오`}>
         {brand.boards.map((board, index) => <figure className="sc-board" key={board.index} style={{ aspectRatio: `${board.width} / ${board.height}` }}>

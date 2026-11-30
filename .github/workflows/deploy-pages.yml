@@ -2,6 +2,7 @@ name: Deploy Storybook (manual)
 
 # 수동 실행 전용. 승인된 dev 브랜치만 GitHub Pages에 게시한다.
 # GitHub Pages 사이트는 저장소가 비공개여도 주소를 아는 누구나 볼 수 있다(Enterprise 비공개 Pages 제외).
+# 작업 기록은 저장소 비밀값 JOURNAL_PATH의 경로에만 게시하며 공개 입구에는 연결하지 않는다.
 on:
   workflow_dispatch:
     inputs:
@@ -30,13 +31,21 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: 빌드 (작업 기록은 비공개 경로에)
+        run: npm run build
+        env:
+          JOURNAL_PATH: ${{ secrets.JOURNAL_PATH }}
+          REQUIRE_PRIVATE_JOURNAL: '1'
       - run: npm run check
       - run: npm run verify:build
+        env:
+          JOURNAL_PATH: ${{ secrets.JOURNAL_PATH }}
+          REQUIRE_PRIVATE_JOURNAL: '1'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+          retention-days: 1
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -46,3 +55,19 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # 배포 파일 묶음에는 작업 기록 경로가 들어 있으므로 공개 저장소의 실행 기록에서 바로 지운다.
+  cleanup:
+    needs: [build, deploy]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: 배포 파일 묶음 삭제
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
+          done

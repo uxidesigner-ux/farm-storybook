@@ -1,14 +1,16 @@
 // 두 Storybook과 포트폴리오의 실제 ID, 자료 분리, 다운로드, 하위 경로 배포를 검사한다.
 import fs from 'node:fs';
 import path from 'node:path';
+import { DEV_JOURNAL_PATH, journalPath } from './lib/private-path.mjs';
 import { ASSETS, PAGES, docMarkdownPath, docStoryId, pageStoryId, readJson, root } from './lib/content.mjs';
 
 const output = path.join(root, 'dist');
-const dist = path.join(output, 'journal');
+const journal = journalPath(root);
+const dist = path.join(output, journal);
 const operationsDist = path.join(output, 'operations');
 const errors = [];
 const fail = (message) => errors.push(message);
-if (!fs.existsSync(path.join(dist, 'index.json')) || !fs.existsSync(path.join(operationsDist, 'index.json'))) { console.error('두 Storybook의 dist/journal/index.json, dist/operations/index.json이 필요합니다. npm run build를 먼저 실행하세요.'); process.exit(1); }
+if (!fs.existsSync(path.join(dist, 'index.json')) || !fs.existsSync(path.join(operationsDist, 'index.json'))) { console.error('두 Storybook의 dist/<작업 기록 경로>/index.json, dist/operations/index.json이 필요합니다. npm run build를 먼저 실행하세요.'); process.exit(1); }
 
 const { entries } = JSON.parse(fs.readFileSync(path.join(dist, 'index.json'), 'utf8'));
 const { documents } = readJson('content/guide-data.json');
@@ -63,7 +65,7 @@ for (const [assetId, original] of [['guide-data', 'content/guide-data.json'], ['
   else if (!fs.existsSync(target) || !fs.readFileSync(target).equals(fs.readFileSync(source))) fail(`다운로드 dist/${asset.path}가 ${original}과 다릅니다. 콘텐츠 생성 후 다시 빌드하세요`);
   if (generated.assets?.[assetId]?.href !== `./${asset.path}`) fail(`구조화 자료 ${assetId}의 생성 경로가 ASSETS와 다릅니다`);
 }
-for (const file of ['favicon.svg', 'brand-lockup.svg', 'iframe.html', 'index.html']) if (!fs.existsSync(path.join(dist, file))) fail(`dist/journal/${file}이 없습니다`);
+for (const file of ['favicon.svg', 'brand-lockup.svg', 'iframe.html', 'index.html']) if (!fs.existsSync(path.join(dist, file))) fail(`dist/<작업 기록>/${file}이 없습니다`);
 
 // 신규 작업 기록·결정·포트폴리오도 실제 빌드된 Storybook ID로 확인한다.
 const journalIds = [portalIndex.journal.worklog, portalIndex.journal.decisions, ...portalIndex.journal.portfolios.map((item) => item.id)];
@@ -92,7 +94,7 @@ for (const file of allowedOperationDownloads) {
   else identical(path.join(root, '.cache/operations-public/downloads', file), path.join(operationsDist, 'downloads', file), `운영 다운로드 ${file}`);
 }
 
-for (const edition of ['journal', 'operations', 'showcase']) {
+for (const edition of [journal, 'operations', 'showcase']) {
   const editionDist = path.join(output, edition);
   for (const brand of portfolio.brands) for (const asset of [brand.hero, ...brand.boards.map((board) => board.src)]) {
     const relative = asset.replace(/^\.\//, '');
@@ -110,13 +112,21 @@ if (fs.existsSync(path.join(output, 'showcase/downloads'))) fail('최종 포트�
 
 const gatewayPath = path.join(output, 'index.html');
 const gateway = fs.existsSync(gatewayPath) ? fs.readFileSync(gatewayPath, 'utf8') : '';
-for (const href of ['./showcase/', './journal/?path=/docs/home--docs', './operations/?path=/docs/ops-home--docs']) if (!gateway.includes(`href="${href}"`)) fail(`게이트웨이에 ${href} 링크가 없습니다`);
-if (!gateway.includes("window.location.replace('./journal/' + window.location.search + window.location.hash)")) fail('기존 Storybook 주소의 query/hash 보존 전환이 없습니다');
+for (const href of ['./showcase/', './operations/?path=/docs/ops-home--docs']) if (!gateway.includes(`href="${href}"`)) fail(`게이트웨이에 ${href} 링크가 없습니다`);
+// 작업 기록은 주소를 아는 사람만 연다. 공개 공간 어디에도 경로·이름이 나오면 안 된다.
+const publicFiles = ['index.html', ...listFiles(path.join(output, 'operations')).map((file) => `operations/${file}`), ...listFiles(path.join(output, 'showcase')).map((file) => `showcase/${file}`)];
+const leak = new RegExp(`${journal}|/journal/|journal-worklog|journal-decisions|journal-records`);
+for (const file of publicFiles) if (/\.(?:html|js|json|md|csv|svg|txt)$/.test(file) && leak.test(fs.readFileSync(path.join(output, file), 'utf8'))) fail(`공개 파일 ${file}에 작업 기록 경로가 있습니다`);
+if (/location\.replace/.test(gateway)) fail('입구에 다른 공간으로 넘기는 전환 코드가 있습니다');
+const topLevel = fs.readdirSync(output).filter((name) => fs.statSync(path.join(output, name)).isDirectory());
+for (const name of topLevel) if (![journal, 'operations', 'showcase'].includes(name)) fail(`dist/${name}은 허용되지 않은 공간입니다`);
+if (journal !== DEV_JOURNAL_PATH && fs.existsSync(path.join(output, DEV_JOURNAL_PATH))) fail('예전 작업 기록 경로가 남아 있습니다');
+for (const file of ['index.html', 'iframe.html']) if (!fs.readFileSync(path.join(dist, file), 'utf8').includes('noindex')) fail(`작업 기록 ${file}에 검색 제외 표시가 없습니다`);
 if (!fs.existsSync(path.join(output, '.nojekyll'))) fail('GitHub Pages용 dist/.nojekyll이 없습니다');
 if (!fs.existsSync(path.join(output, 'showcase/index.html'))) fail('전체 화면 포트폴리오 dist/showcase/index.html이 없습니다');
 
 // GitHub Pages의 /저장소명/ 하위 경로에서 깨지는 루트 절대 경로(/assets/…)를 찾는다.
-for (const file of ['index.html', 'journal/index.html', 'journal/iframe.html', 'operations/index.html', 'operations/iframe.html', 'showcase/index.html']) {
+for (const file of ['index.html', `${journal}/index.html`, `${journal}/iframe.html`, 'operations/index.html', 'operations/iframe.html', 'showcase/index.html']) {
   const html = fs.existsSync(path.join(output, file)) ? fs.readFileSync(path.join(output, file), 'utf8') : '';
   const absolute = [...html.matchAll(/(?:src|href)=["'](\/(?!\/)[^"']*)["']/g)].map((match) => match[1]);
   if (absolute.length) fail(`${file}: 루트 절대 경로 ${[...new Set(absolute)].slice(0, 5).join(', ')}`);
