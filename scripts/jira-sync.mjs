@@ -76,7 +76,7 @@ if (args.has('--check')) {
   const lines = []; let ok = true;
   const note = (pass, text) => { lines.push(`${pass ? '✓' : '✗'} ${text}`); if (!pass) ok = false; };
   try { const me = await api('GET', '/rest/api/3/myself'); note(true, `로그인: ${me.displayName}`); }
-  catch (error) { console.error(`✗ 로그인 실패: ${String(error.message).includes('401') ? '이메일 또는 API 토큰이 맞지 않습니다' : error.message}`); process.exit(1); }
+  catch (error) { console.error(`✗ 로그인 실패: ${String(error.message).includes('401') ? `이메일 또는 API 토큰이 맞지 않습니다${JIRA_API_TOKEN.length === 128 ? ' (토큰이 128자에서 잘렸습니다. README의 클립보드 등록 방법으로 다시 넣으세요)' : ''}` : error.message}`); process.exit(1); }
   let project = null;
   try { project = await api('GET', `/rest/api/3/project/${encodeURIComponent(config.projectKey)}`); note(true, `프로젝트: ${project.key} ${project.name} (${project.style === 'next-gen' ? '팀 관리형' : '회사 관리형'})`); }
   catch { note(false, `프로젝트 ${config.projectKey}를 찾지 못했거나 권한이 없습니다. Jira에서 프로젝트를 만들고 키를 config/jira.json에 적으세요.`); }

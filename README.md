@@ -144,7 +144,9 @@ npm run verify:build   # 실제 빌드 ID·자료 분리·다운로드·자산·
 1. Jira Cloud에 프로젝트를 만듭니다(예: 키 `FARM`). 에픽·스토리·하위 작업 유형을 쓸 수 있어야 합니다.
 2. `config/jira.example.json`을 `config/jira.json`으로 복사해 `baseUrl`(`https://<사이트>.atlassian.net`), `email`, `projectKey`, 결정일(`startDate`), 역할별 accountId를 채웁니다. `config/jira.json`은 커밋하지 않습니다.
 3. https://id.atlassian.com/manage-profile/security/api-tokens 에서 API 토큰을 만들고, **직접** 터미널에서 macOS 키체인에 넣습니다. 명령이 토큰을 물어보면 붙여 넣습니다(화면에 표시되지 않음).
-   `security add-generic-password -s farm-storybook-jira -a <email> -U -w`
+   토큰을 복사한 상태에서 실행합니다. `security`의 입력 칸은 128자까지만 받아 긴 토큰이 잘리므로, 붙여 넣지 말고 클립보드에서 읽게 합니다.
+   `security add-generic-password -s farm-storybook-jira -a <email> -U -w "$(pbpaste)" && pbcopy < /dev/null`
+   API 토큰은 범위 없는 일반 토큰(Create API token)을 씁니다. 범위 지정 토큰은 사이트 주소로 로그인되지 않습니다.
    키체인 대신 `JIRA_API_TOKEN` 환경 변수도 쓸 수 있습니다. 토큰을 파일·채팅·커밋에 남기지 않습니다.
 4. `npm run jira:check`로 로그인·프로젝트·이슈 유형·권한·시작일 필드·연결 유형을 읽기만 해서 점검합니다. 아무것도 만들지 않습니다.
 5. `npm run jira`로 보낼 내용을 확인한 뒤 `npm run jira -- --apply`로 만듭니다. 처음에는 **시험 프로젝트**에서 실행하세요.
