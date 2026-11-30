@@ -2,17 +2,20 @@
 //   node scripts/jira-sync.mjs                     보낼 내용 미리보기 (네트워크 사용 안 함)
 //   node scripts/jira-sync.mjs --apply             이슈 생성·갱신, 선행 관계(Blocks) 연결
 //   node scripts/jira-sync.mjs --pull              Jira 상태를 content/wbs-data.json으로 가져오기
-// 환경 변수: JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN. 값은 커밋하지 않는다. 설정: config/jira.json (없으면 example)
+//   node scripts/jira-sync.mjs --check             연결·권한·이슈 유형·필드를 읽기만 해서 점검 (아무것도 만들지 않음)
+// 접속 정보: config/jira.json의 baseUrl·email(커밋 안 함) 또는 JIRA_BASE_URL·JIRA_EMAIL.
+// API 토큰: JIRA_API_TOKEN 환경 변수, 없으면 macOS 키체인 항목(서비스 farm-storybook-jira, 계정 = email). 토큰은 출력하지 않는다.
 // 라벨(wbs-1.01 등)로 기존 이슈를 찾으므로 여러 번 실행해도 중복 생성하지 않는다.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { buildIssues } from '../src/roadmap/jira.mjs';
 import { isValidDate } from '../src/roadmap/schedule.mjs';
 
 const root = process.cwd();
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const args = new Set(process.argv.slice(2));
-for (const arg of args) if (!['--apply', '--pull'].includes(arg)) { console.error(`알 수 없는 옵션: ${arg}`); process.exit(1); }
+for (const arg of args) if (!['--apply', '--pull', '--check'].includes(arg)) { console.error(`알 수 없는 옵션: ${arg}`); process.exit(1); }
 const config = read(fs.existsSync(path.join(root, 'config/jira.json')) ? 'config/jira.json' : 'config/jira.example.json');
 if (!isValidDate(config.startDate)) { console.error('config의 startDate는 YYYY-MM-DD 형식입니다.'); process.exit(1); }
 const wbs = read('content/wbs-data.json');
@@ -26,8 +29,18 @@ if (!args.size) {
   console.log('  … 변경하려면 환경 변수를 설정하고 --apply를 붙이세요.');
   process.exit(0);
 }
-const { JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN } = process.env;
-if (!JIRA_BASE_URL || !JIRA_EMAIL || !JIRA_API_TOKEN) { console.error('JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN 환경 변수가 필요합니다.'); process.exit(1); }
+const KEYCHAIN_SERVICE = 'farm-storybook-jira';
+const JIRA_BASE_URL = process.env.JIRA_BASE_URL || config.baseUrl;
+const JIRA_EMAIL = process.env.JIRA_EMAIL || config.email;
+function keychainToken(email) {
+  if (process.platform !== 'darwin' || !email) return '';
+  try { return execFileSync('security', ['find-generic-password', '-s', KEYCHAIN_SERVICE, '-a', email, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; }
+}
+const JIRA_API_TOKEN = process.env.JIRA_API_TOKEN || keychainToken(JIRA_EMAIL);
+const missing = [!JIRA_BASE_URL && 'Jira 주소(baseUrl)', !JIRA_EMAIL && 'Atlassian 계정 이메일(email)', !JIRA_API_TOKEN && `API 토큰(키체인 ${KEYCHAIN_SERVICE} 또는 JIRA_API_TOKEN)`].filter(Boolean);
+if (missing.length) { console.error(`접속 정보가 없습니다: ${missing.join(', ')}. README의 Jira 연동 절차를 따르세요.`); process.exit(1); }
+const localTest = process.env.JIRA_ALLOW_LOCAL === '1' && /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(JIRA_BASE_URL); // 모의 서버 시험 전용
+if (!localTest && !/^https:\/\/[a-z0-9-]+\.atlassian\.net\/?$/i.test(JIRA_BASE_URL)) { console.error('Jira 주소는 https://<사이트>.atlassian.net 형식이어야 합니다.'); process.exit(1); }
 const auth = `Basic ${Buffer.from(`${JIRA_EMAIL}:${JIRA_API_TOKEN}`).toString('base64')}`;
 async function api(method, url, body) {
   for (let attempt = 0; ; attempt += 1) {
@@ -58,6 +71,31 @@ function fieldsFor(issue) {
   if (config.fields.timeTracking && issue.type === 'subtask') fields.timetracking = { originalEstimate: `${Math.round(issue.effort * wbs.hoursPerDay * 60)}m` };
   if (config.assignees[issue.role]) fields.assignee = { accountId: config.assignees[issue.role] };
   return fields;
+}
+if (args.has('--check')) {
+  const lines = []; let ok = true;
+  const note = (pass, text) => { lines.push(`${pass ? '✓' : '✗'} ${text}`); if (!pass) ok = false; };
+  try { const me = await api('GET', '/rest/api/3/myself'); note(true, `로그인: ${me.displayName}`); }
+  catch (error) { console.error(`✗ 로그인 실패: ${String(error.message).includes('401') ? '이메일 또는 API 토큰이 맞지 않습니다' : error.message}`); process.exit(1); }
+  let project = null;
+  try { project = await api('GET', `/rest/api/3/project/${encodeURIComponent(config.projectKey)}`); note(true, `프로젝트: ${project.key} ${project.name} (${project.style === 'next-gen' ? '팀 관리형' : '회사 관리형'})`); }
+  catch { note(false, `프로젝트 ${config.projectKey}를 찾지 못했거나 권한이 없습니다. Jira에서 프로젝트를 만들고 키를 config/jira.json에 적으세요.`); }
+  if (project) {
+    const types = (project.issueTypes ?? []).map((type) => `${type.name}${type.subtask ? '(하위)' : ''}`);
+    for (const [key, name] of Object.entries(config.issueTypes)) note(types.some((type) => type.replace('(하위)', '') === name), `이슈 유형 ${key} → "${name}" ${types.length ? `(프로젝트 유형: ${types.join(', ')})` : ''}`);
+    try { const perms = await api('GET', `/rest/api/3/mypermissions?projectKey=${project.key}&permissions=CREATE_ISSUES,EDIT_ISSUES,LINK_ISSUES,BROWSE_PROJECTS`); for (const [name, value] of Object.entries(perms.permissions)) note(value.havePermission, `권한 ${name}`); } catch (error) { note(false, `권한 확인 실패: ${error.message}`); }
+  }
+  const fields = await api('GET', '/rest/api/3/field');
+  const start = fields.filter((field) => /^(start date|시작 날짜|시작일)$/i.test(field.name));
+  if (config.fields.startDate) note(fields.some((field) => field.id === config.fields.startDate), `시작일 필드 ${config.fields.startDate}`);
+  else lines.push(`• 시작일 필드: ${start.length ? start.map((field) => `${field.name} = ${field.id}`).join(', ') + ' → config/jira.json fields.startDate에 적으면 시작일도 보냅니다' : '찾지 못함(마감일만 보냄)'}`);
+  const links = await api('GET', '/rest/api/3/issueLinkType');
+  note(links.issueLinkTypes.some((type) => type.name === config.linkType), `연결 유형 "${config.linkType}"`);
+  const already = project ? (await existing()).size : 0;
+  lines.push(`• 이미 만들어진 WBS 이슈: ${already}개 / 보낼 이슈 ${issues.length}개`);
+  console.log(lines.join('\n'));
+  console.log(ok ? '점검 통과: --apply로 만들 수 있습니다.' : '점검 실패 항목을 고친 뒤 다시 점검하세요.');
+  process.exit(ok ? 0 : 1);
 }
 const found = await existing();
 

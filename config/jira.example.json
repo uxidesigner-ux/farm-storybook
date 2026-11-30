@@ -1,9 +1,34 @@
 {
+  "baseUrl": "https://<사이트>.atlassian.net",
+  "email": "<Atlassian 계정 이메일>",
   "projectKey": "FARM",
   "startDate": "2026-11-30",
-  "issueTypes": { "epic": "Epic", "story": "Story", "subtask": "Sub-task" },
+  "issueTypes": {
+    "epic": "Epic",
+    "story": "Story",
+    "subtask": "Sub-task"
+  },
   "linkType": "Blocks",
-  "fields": { "startDate": "", "timeTracking": true, "priority": true, "components": false },
-  "assignees": { "TAE": "", "BIZ": "", "OPS": "", "DEV": "", "DES": "", "CON": "", "MKT": "", "FARM": "", "ADV": "" },
-  "statusFromCategory": { "new": "todo", "indeterminate": "doing", "done": "done" }
+  "fields": {
+    "startDate": "",
+    "timeTracking": true,
+    "priority": true,
+    "components": false
+  },
+  "assignees": {
+    "TAE": "",
+    "BIZ": "",
+    "OPS": "",
+    "DEV": "",
+    "DES": "",
+    "CON": "",
+    "MKT": "",
+    "FARM": "",
+    "ADV": ""
+  },
+  "statusFromCategory": {
+    "new": "todo",
+    "indeterminate": "doing",
+    "done": "done"
+  }
 }
