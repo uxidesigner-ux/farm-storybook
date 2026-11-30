@@ -63,6 +63,17 @@ async function existing() {
   return found;
 }
 const paragraph = (text) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+/** 이슈 유형별로 만들기 화면에 있는 필드만 보낸다. 없는 필드를 보내면 Jira가 생성을 거부한다. */
+const allowed = new Map();
+async function loadAllowed() {
+  const project = await api('GET', `/rest/api/3/project/${encodeURIComponent(config.projectKey)}`);
+  for (const [kind, name] of Object.entries(config.issueTypes)) {
+    const type = project.issueTypes.find((item) => item.name === name);
+    if (!type) throw new Error(`프로젝트 ${config.projectKey}에 이슈 유형 "${name}"이 없습니다. npm run jira:check로 확인하세요.`);
+    const meta = await api('GET', `/rest/api/3/issue/createmeta/${encodeURIComponent(config.projectKey)}/issuetypes/${type.id}?maxResults=200`);
+    allowed.set(kind, new Set((meta.fields ?? meta.values ?? []).map((field) => field.fieldId)));
+  }
+}
 function fieldsFor(issue) {
   const fields = { summary: issue.summary, description: { type: 'doc', version: 1, content: issue.description.map(paragraph) }, labels: issue.labels, duedate: issue.due };
   if (config.fields.startDate) fields[config.fields.startDate] = issue.start;
@@ -70,6 +81,8 @@ function fieldsFor(issue) {
   if (config.fields.components && issue.role) fields.components = [{ name: issue.role }];
   if (config.fields.timeTracking && issue.type === 'subtask') fields.timetracking = { originalEstimate: `${Math.round(issue.effort * wbs.hoursPerDay * 60)}m` };
   if (config.assignees[issue.role]) fields.assignee = { accountId: config.assignees[issue.role] };
+  const ok = allowed.get(issue.type);
+  if (ok) for (const key of Object.keys(fields)) if (!['summary', 'description'].includes(key) && !ok.has(key)) delete fields[key];
   return fields;
 }
 if (args.has('--check')) {
@@ -110,6 +123,7 @@ if (args.has('--pull')) {
   console.log(`상태 ${changed}건을 가져왔습니다. npm run content로 화면을 갱신하세요.`);
 }
 if (args.has('--apply')) {
+  await loadAllowed();
   const keys = new Map();
   let created = 0; let updated = 0; let linked = 0;
   for (const issue of issues) {
