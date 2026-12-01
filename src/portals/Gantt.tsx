@@ -37,7 +37,7 @@ function readView(): View {
   const raw = window.location.hash.replace(/^#/, '');
   const query = new URLSearchParams(raw.includes('?') ? raw.slice(raw.indexOf('?') + 1) : raw);
   let saved = '';
-  try { saved = window.localStorage.getItem('fieldnotes:launch-start') ?? ''; } catch { saved = ''; }
+  try { saved = window.localStorage.getItem('fieldnotes:launch-start:v2') ?? ''; } catch { saved = ''; }
   const gstart = isValidDate(query.get('gstart') ?? '') ? query.get('gstart')! : isValidDate(saved) ? saved : wbs.assumedStart;
   const zoom = query.get('gzoom');
   const gzoom: Zoom = zoom === 'month' || zoom === 'all' ? zoom : 'week';
@@ -79,7 +79,7 @@ export function GanttPage() {
   const update = useCallback((patch: Partial<View>) => setView((current) => ({ ...current, ...patch })), []);
   useEffect(() => writeView(view), [view]);
   useEffect(() => { const onHash = () => setView(readView()); window.addEventListener('hashchange', onHash); return () => window.removeEventListener('hashchange', onHash); }, []);
-  useEffect(() => { try { window.localStorage.setItem('fieldnotes:launch-start', view.gstart); } catch { /* 이 탭에서만 유지 */ } }, [view.gstart]);
+  useEffect(() => { try { window.localStorage.setItem('fieldnotes:launch-start:v2', view.gstart); } catch { /* 이 탭에서만 유지 */ } }, [view.gstart]);
 
   const dates = useMemo(() => schedule(wbs.tasks, view.gstart), [view.gstart]);
   const chain = useMemo(() => criticalChain(wbs.tasks, dates, '7.04'), [dates]);

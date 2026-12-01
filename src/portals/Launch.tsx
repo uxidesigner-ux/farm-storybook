@@ -30,7 +30,7 @@ const eff = (value: number) => Number(value.toFixed(2)).toLocaleString('ko-KR');
 const fmt = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}.${m}.${d}`; };
 const short = (iso: string) => { const [, m, d] = iso.split('-').map(Number); return `${m}/${d}`; };
 
-const KEY = 'fieldnotes:launch-start';
+const KEY = 'fieldnotes:launch-start:v2';
 function useStart() {
   const [start, setStart] = useState(() => { try { const saved = window.localStorage.getItem(KEY) ?? ''; return isValidDate(saved) ? saved : wbs.assumedStart; } catch { return wbs.assumedStart; } });
   useEffect(() => { try { window.localStorage.setItem(KEY, start); } catch { /* 저장이 막힌 환경에서는 이 화면에서만 유지된다 */ } }, [start]);

@@ -3,7 +3,7 @@
  "updatedAt": "2026-11-24",
  "status": "운영 제안",
  "note": "기존 WBS Excel의 49개 작업 번호를 이어받고 브랜드 결정 이후와 출시 후 운영 작업을 추가했습니다. 일정·공수는 계획 가정입니다.",
- "assumedStart": "2026-11-30",
+ "assumedStart": "2026-12-01",
  "hoursPerDay": 8,
  "statuses": [
   {

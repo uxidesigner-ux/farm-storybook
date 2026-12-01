@@ -22,7 +22,7 @@ for (const task of wbs.tasks) for (const dep of task.deps) if (!ids.has(dep)) fa
 // 기존 Excel 49개 작업 번호는 사라지면 안 된다.
 if (wbs.tasks.filter((task) => task.origin === 'xlsx').length !== 49) fail('WBS', '기존 작업 49개가 유지돼야 합니다');
 if (!errors.length) {
-  for (const start of ['2026-11-30', '2026-12-25', '2027-02-06']) {
+  for (const start of ['2026-12-01', '2026-12-25', '2027-02-06']) {
     const dates = schedule(wbs.tasks, start);
     for (const task of wbs.tasks) {
       const span = dates.get(task.id);

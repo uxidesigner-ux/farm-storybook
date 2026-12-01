@@ -2,7 +2,7 @@
   "baseUrl": "https://<사이트>.atlassian.net",
   "email": "<Atlassian 계정 이메일>",
   "projectKey": "FARM",
-  "startDate": "2026-11-30",
+  "startDate": "2026-12-01",
   "issueTypes": {
     "epic": "Epic",
     "story": "Story",

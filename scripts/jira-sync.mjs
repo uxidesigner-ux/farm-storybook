@@ -3,6 +3,7 @@
 //   node scripts/jira-sync.mjs --apply             이슈 생성·갱신, 선행 관계(Blocks) 연결
 //   node scripts/jira-sync.mjs --pull              Jira 상태를 content/wbs-data.json으로 가져오기
 //   node scripts/jira-sync.mjs --assign            담당자가 비어 있는 이슈에만 config의 역할별 담당자를 넣기 (다른 필드는 건드리지 않음)
+//   node scripts/jira-sync.mjs --dates             결정일(startDate) 기준으로 시작 날짜·기한만 다시 맞추기 (담당자·제목 등은 그대로)
 //   node scripts/jira-sync.mjs --check             연결·권한·이슈 유형·필드를 읽기만 해서 점검 (아무것도 만들지 않음)
 // 접속 정보: config/jira.json의 baseUrl·email(커밋 안 함) 또는 JIRA_BASE_URL·JIRA_EMAIL.
 // API 토큰: JIRA_API_TOKEN 환경 변수, 없으면 macOS 키체인 항목(서비스 farm-storybook-jira, 계정 = email). 토큰은 출력하지 않는다.
@@ -16,7 +17,7 @@ import { isValidDate } from '../src/roadmap/schedule.mjs';
 const root = process.cwd();
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const args = new Set(process.argv.slice(2));
-for (const arg of args) if (!['--apply', '--pull', '--check', '--assign'].includes(arg)) { console.error(`알 수 없는 옵션: ${arg}`); process.exit(1); }
+for (const arg of args) if (!['--apply', '--pull', '--check', '--assign', '--dates'].includes(arg)) { console.error(`알 수 없는 옵션: ${arg}`); process.exit(1); }
 const config = read(fs.existsSync(path.join(root, 'config/jira.json')) ? 'config/jira.json' : 'config/jira.example.json');
 if (!isValidDate(config.startDate)) { console.error('config의 startDate는 YYYY-MM-DD 형식입니다.'); process.exit(1); }
 const wbs = read('content/wbs-data.json');
@@ -57,7 +58,7 @@ async function existing() {
   const found = new Map();
   let token;
   do {
-    const page = await api('POST', '/rest/api/3/search/jql', { jql: `project = "${config.projectKey}" AND labels is not EMPTY ORDER BY created ASC`, fields: ['labels', 'status', 'issuelinks', 'assignee'], maxResults: 100, ...(token ? { nextPageToken: token } : {}) });
+    const page = await api('POST', '/rest/api/3/search/jql', { jql: `project = "${config.projectKey}" AND labels is not EMPTY ORDER BY created ASC`, fields: ['labels', 'status', 'issuelinks', 'assignee', 'duedate', ...(config.fields.startDate ? [config.fields.startDate] : [])], maxResults: 100, ...(token ? { nextPageToken: token } : {}) });
     for (const item of page.issues) for (const label of item.fields.labels) if (wanted.has(label)) { if (found.has(label)) throw new Error(`라벨 ${label}이 ${found.get(label).key}와 ${item.key}에 중복됩니다. 하나를 정리한 뒤 다시 실행하세요.`); found.set(label, item); }
     token = page.nextPageToken;
   } while (token);
@@ -112,6 +113,22 @@ if (args.has('--check')) {
   process.exit(ok ? 0 : 1);
 }
 const found = await existing();
+
+if (args.has('--dates')) {
+  await loadAllowed();
+  let changed = 0; let same = 0; let missing = 0;
+  for (const issue of issues) {
+    const match = found.get(idLabel(issue));
+    if (!match) { missing += 1; continue; }
+    const ok = allowed.get(issue.type);
+    const fields = { duedate: issue.due };
+    if (config.fields.startDate && ok?.has(config.fields.startDate)) fields[config.fields.startDate] = issue.start;
+    if (match.fields.duedate === fields.duedate && (!config.fields.startDate || match.fields[config.fields.startDate] === fields[config.fields.startDate])) { same += 1; continue; }
+    await api('PUT', `/rest/api/3/issue/${match.key}`, { fields });
+    changed += 1;
+  }
+  console.log(`일정 갱신: ${changed}건 · 이미 같음 ${same}건 · Jira에 없는 이슈 ${missing}건 · 결정일 ${config.startDate}`);
+}
 
 if (args.has('--assign')) {
   const roles = Object.entries(config.assignees).filter(([, id]) => id);
