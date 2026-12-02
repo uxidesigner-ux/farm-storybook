@@ -356,7 +356,7 @@ export function productStory(p, selectionNote) {
   const pack = experience(),
     r = profile.recipe;
   return `<article class="pd-article" aria-label="${esc(p.name)} 상품설명">
-  <header class="pd-opening"><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(profile.title)}</h2><p>${esc(profile.intro)}</p></div><figure>${p.id === "tablebox" ? productPhoto(p, { big: true }) : photo(profile.image[0], profile.image[1] + " 참고 사진", true)}</figure></header>
+  <header class="pd-opening"><figure>${p.id === "tablebox" ? productPhoto(p, { big: true }) : photo(profile.image[0], profile.image[1] + " 참고 사진", true)}</figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(profile.title)}</h2><p>${esc(profile.intro)}</p></div></header>
   <nav class="pd-links" aria-label="상품설명 바로가기"><button type="button" data-jump="insidePack">구성·분량</button><button type="button" data-jump="keeping">손질·보관</button><button type="button" data-jump="recipe">레시피</button></nav>
   <section class="pd-points"><h2>고를 때 살펴볼 점</h2><dl>${profile.points.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>
   ${contentsTable(p, rows)}

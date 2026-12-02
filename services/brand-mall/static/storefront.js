@@ -19,13 +19,16 @@ import {
   packDescription,
   purchaseLine,
   purchaseHeading,
+  purchaseAllowance,
   customPack,
   sku,
   brand,
   theme,
   qty,
   statusbox,
+  storageKey,
 } from "./shared.js";
+import { whyBrand, sampleReviews, sampleInquiries } from "./item-community.js";
 import { experience, signatureHero, brandGuide, recorded } from "./brands.js";
 export { storeDirectory } from "./brands.js";
 export function shell(page) {
@@ -338,6 +341,8 @@ function conditions(p) {
         "</dl>",
       true,
     ) +
+    whyBrand() +
+    '<div id="shippingFacts">' +
     fold(
       "배송 지역과 출고 일정",
       "<dl>" +
@@ -356,6 +361,7 @@ function conditions(p) {
         ) +
         "</dl>",
     ) +
+    "</div>" +
     fold(
       "교환·반품과 구성 변경",
       "<dl>" +
@@ -406,8 +412,52 @@ function detailNavigation(variant) {
     ["feedbackBlock", "후기"],
     ["inquiryBlock", "문의"],
   ];
-  return `<nav class="detailnav ${variant}" aria-label="상품 정보 이동">${sections.map(([id, label]) => `<button type="button" data-jump="${id}">${label}</button>`).join("")}</nav>`;
+  return `<nav class="detailnav ${variant}" aria-label="상품 정보 이동">${sections.map(([id, label]) => `<button type="button" data-jump="${id}"${id === "record" ? ' aria-current="location"' : ""}>${label}${id === "feedbackBlock" ? " <small>(샘플 3)</small>" : ""}</button>`).join("")}</nav>`;
 }
+function purchasePanel(p) {
+  const c = db.catalog.config;
+  const unit = saleUnit(p.id);
+  const label = `${esc(p.name)} ${esc(p.weight)}`;
+  const shipping = `${date(db.catalog.ship)} 예상 출고 <small>예시 일정 · 영업일 ${esc(c.cutoff)} 예약 마감</small>`;
+  const rows = [
+    ["배송", shipping],
+    ["배송비", money(c.shipping) + " · " + money(c.free) + " 이상 무료"],
+    ["판매 상점", esc(theme()[0])],
+    ["단위당 가격", esc(per100(p)) || "구성 중량 기준"],
+    [
+      "포장",
+      (p.id === "tablebox"
+        ? '<span class="boxparts">' + esc(p.composition) + "</span>"
+        : esc(p.composition)) +
+        "<small>표시된 사진은 브랜드 포장 시안입니다.</small>",
+    ],
+    ["판매 단위", "1" + unit],
+    ["중량·용량", esc(p.weight)],
+    ["보관 안내", esc(p.storage)],
+    ["중량 편차", esc(p.tolerance)],
+  ];
+  if (c.blocked.length)
+    rows.push([
+      "배송 제외",
+      "우편번호 " + esc(c.blocked.join(", ")) + "로 시작하는 지역",
+    ]);
+  const { limit, reason } = purchaseAllowance(p);
+  const favoriteKey = storageKey("favorite-" + p.id);
+  const origin = p.verified && p.origin ? p.origin : "농가 확인 전";
+  return `<section class="buybox" id="buy" aria-labelledby="buyTitle">
+    <div class="product-kicker"><span>${esc(p.id === "tablebox" ? "채소 구성 상자" : p.id === "tomato" ? "열매채소" : "잎채소")}</span><button type="button" class="textlink" data-jump="feedbackBlock">샘플 후기 3건</button></div>
+    <p class="sale-method">수확 예약</p>
+    <div class="product-title"><h1 id="buyTitle">${esc(p.name)} <span>${esc(p.weight)}</span></h1><button class="share-item" type="button" aria-label="상품 링크 공유" data-share-item>${icon("share")}</button></div>
+    <p class="itemreason">${esc(p.use)} · ${esc(p.criterion)}</p><p class="item-origin">원산지 · ${esc(origin)}</p>
+    <div class="bigprice">${money(p.price)}</div>
+    <button class="delivery-benefit" type="button" data-shipping-info>${icon("truck", 19)}<span>${money(c.free)} 이상 구매 시 <b>무료배송</b></span>${icon("next", 15)}</button>
+    <dl class="sale-facts">${rows.map(([k, v]) => pair(k, v)).join("")}${themeDetails(p)}</dl>
+    <div class="purchase-option"><span>상품 선택</span><div class="choice"><div class="option-caption"><b>${label}</b><small>${limit ? "이번 주문에 추가 가능 " + limit + unit : esc(reason)}</small></div><div class="option-controls"><span>${money(p.price)}</span>${qty(db.qty, limit)}</div></div></div>
+    <div class="buyactions"><div class="buy-total"><span>총 상품금액</span><strong aria-live="polite">${money(p.price * db.qty)}</strong></div><div class="purchase-buttons"><button class="favorite-item" type="button" data-favorite aria-label="상품 찜" aria-pressed="${localStorage.getItem(favoriteKey) === "1"}">${icon("heart")}</button><button class="btn primary" data-detail="1" ${limit ? `data-add="${esc(p.id)}"` : p.stock ? "data-sheet-cart" : "disabled"}>${limit ? "장바구니 담기" : p.stock ? "장바구니 보기" : "예약 마감"}</button></div></div>
+    <p class="sample">${esc(proof(p))} · 실결제 준비 중</p>
+  </section>`;
+}
+
 export function item(p, productStory) {
   const c = db.catalog.config,
     available = p.stock > 0;
@@ -417,84 +467,28 @@ export function item(p, productStory) {
     detailNavigation("mobilenav") +
     '<div class="detailgrid"><div class="gallery">' +
     gallery(p) +
-    '</div><section class="buybox" id="buy"><span class="itemuse">' +
-    esc(p.use) +
-    "</span><h1>" +
-    esc(p.name) +
-    '</h1><p class="itemreason">' +
-    esc(p.criterion) +
-    '</p><div class="bigprice">' +
-    money(p.price) +
-    " <small>/ " +
-    esc(p.weight) +
-    "</small><span class=unitprice>" +
-    esc(per100(p)) +
-    "</span></div>" +
-    (p.id === "tablebox"
-      ? '<p class="boxparts">' + esc(p.composition) + "</p>"
-      : "") +
-    "<dl>" +
-    pair(
-      "판매 단위",
-      esc(p.weight) +
-        " · " +
-        (p.id === "tablebox" ? p.componentCount + "품목 1상자" : "1팩"),
-    ) +
-    themeDetails(p) +
-    pair("예상 출고", date(db.catalog.ship) + " <small>예시 일정</small>") +
-    (c.blocked.length
-      ? pair(
-          "배송 제외",
-          "우편번호 " + esc(c.blocked.join(", ")) + "로 시작하는 지역",
-        )
-      : "") +
-    pair(
-      "배송비",
-      money(c.shipping) + " <small>" + money(c.free) + " 이상 무료</small>",
-    ) +
-    pair(
-      "예약 가능",
-      available
-        ? p.stock +
-            (p.id === "tablebox" ? "상자" : "팩") +
-            " <small>주간 배정 예시</small>"
-        : "예약 마감",
-    ) +
-    '</dl><div class="choice"><b>' +
-    (p.id === "tablebox" ? "한 상자 구성" : "한 팩 구성") +
-    "</b><span>" +
-    esc(p.weight) +
-    "</span>" +
-    qty(db.qty, Math.min(p.limit, p.stock)) +
-    '</div><div class="buyactions"><strong>' +
-    money(p.price * db.qty) +
-    '</strong><button class="btn primary" data-add="' +
-    esc(p.id) +
-    '" data-detail="1" ' +
-    (!available ? "disabled" : "") +
-    ">" +
-    icon("bag", 18) +
-    (available ? "장바구니 담기" : "예약 마감") +
-    '</button></div><p class="sample">' +
-    esc(proof(p)) +
-    ' · 실결제 준비 중</p></section></div><div class="detailbody">' +
+    "</div>" +
+    purchasePanel(p) +
+    '</div><div class="detailbody">' +
     detailNavigation("desktopnav") +
     '<div id="record">' +
     productStory(p, notebook(p)) +
     '</div><section id="conditions"><h2>상품 상세정보</h2>' +
     conditions(p) +
     '</section><section id="feedbackBlock"><h2>상품 후기</h2>' +
+    sampleReviews(p) +
     fold(
       "구매 고객 사용 기록",
       '<button class="btn" data-reviews="' +
         p.id +
         '">사용 기록 불러오기</button><div class="reviewrows" role="status"></div>',
     ) +
-    '</section><section id="inquiryBlock"><h2>상품 문의</h2><p>' +
+    '</section><section id="inquiryBlock"><div class="inquiry-heading"><h2>상품 문의</h2><button class="btn" type="button" data-inquiry-open>문의하기</button></div><p>' +
     esc(p.name) +
     "의 구성·보관·배송에 대해 문의하세요. 응대 시간은 " +
     esc(c.replyHours) +
-    "입니다.</p>" +
+    '입니다.</p><p class="community-hint">샘플 문의 3건 · 직접 남긴 문의는 아래 내 문의와 답변에서 확인하세요.</p>' +
+    sampleInquiries(p) +
     fold(
       "이 상품에 문의 남기기",
       '<form id="productInquiry" data-sku="' +
@@ -516,18 +510,18 @@ export function item(p, productStory) {
     esc(p.weight) +
     '</span><button data-jump="buy" class="btn primary">구성 선택으로</button></div></section></div>' +
     mobileBuy(p, available) +
-    "</div>"
+    '<dialog id="itemDialog" aria-labelledby="dialogTitle"></dialog></div>'
   );
 }
 export function updateDetailQuantity(p, delta) {
-  const limit = Math.min(p.limit, p.stock);
+  const { limit } = purchaseAllowance(p);
   db.qty = Math.max(1, Math.min(limit, db.qty + delta));
   $(".choice .qty").outerHTML = qty(db.qty, limit);
-  $(".buyactions>strong").textContent = money(p.price * db.qty);
+  $(".buy-total strong").textContent = money(p.price * db.qty);
   $(".mobilebuy").outerHTML = mobileBuy(p, p.stock > 0);
 }
 function mobileBuy(p, available) {
-  return `<div class="mobilebuy"><span><small>${esc(p.weight)} × ${db.qty}</small><b>${money(p.price * db.qty)}</b></span><button class="btn primary" data-detail="1" data-add="${p.id}" ${available ? "" : "disabled"}>${available ? "장바구니에 담기" : "예약 마감"}</button></div>`;
+  return `<div class="mobilebuy"><span><small>${esc(p.weight)} × ${db.qty}</small><b>${money(p.price * db.qty)}</b></span><button class="btn primary" data-detail="1" data-open-sheet ${available ? "" : "disabled"}>${available ? (db.qty ? "장바구니에 담기" : "장바구니 확인") : "예약 마감"}</button></div>`;
 }
 export function cart(quote, quoteError = "", removableOffer = false) {
   const c = db.catalog.config,

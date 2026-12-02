@@ -340,6 +340,10 @@ class CommerceAdapter:
         return dict(
             config=public,
             themes=THEMES,
+            componentStock={
+                source: self.stock(cfg, {"paused": False, "parts": {code: 1}})
+                for code, source in COMPONENTS.items()
+            },
             ship=self.shipdate(cfg),
             items=[
                 dict(

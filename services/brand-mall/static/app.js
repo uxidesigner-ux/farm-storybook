@@ -6,6 +6,7 @@ import {
   link,
   sku,
   saveCart,
+  purchaseAllowance,
   storeSlug,
   storageKey,
   toast,
@@ -26,6 +27,7 @@ import {
   cart,
   checkout,
 } from "./storefront.js";
+import { communityAction, reviewRows, sheetAction } from "./item-community.js";
 import { experience } from "./brands.js";
 let productStory;
 let auth, orders, order, help, alertPage, admin, farm, orderList, packingNote;
@@ -172,7 +174,7 @@ async function render(refresh = false) {
       if (changed) track("view_selection_note", experience().lead);
     } else if (page === "item" && sku(id)) {
       if (changed) db.qty = 1;
-      db.qty = Math.max(1, Math.min(db.qty, sku(id).stock, sku(id).limit));
+      db.qty = Math.min(Math.max(1, db.qty), purchaseAllowance(sku(id)).limit);
       html = item(sku(id), productStory);
       title = sku(id).name;
       if (changed) track("view_item", id);
@@ -320,7 +322,7 @@ async function render(refresh = false) {
 function add(id, count) {
   const p = sku(id),
     n = (db.cart[id] || 0) + count;
-  if (!p || n > Math.min(p.stock, p.limit))
+  if (!p || count < 1 || count > purchaseAllowance(p).limit)
     throw Error(
       "담을 수 있는 수량을 초과했습니다. 장바구니 수량을 확인해 주세요.",
     );
@@ -403,6 +405,60 @@ document.addEventListener("click", async (event) => {
   const b = event.target.closest("button");
   if (!b || (b.type === "submit" && b.closest("form")) || b.disabled) return;
   try {
+    if (b.closest(".detail")) {
+      const p = sku(route().split("/")[1]);
+      if (p && (communityAction(b, p) || sheetAction(b, p, add, go))) return;
+      if (b.hasAttribute("data-share-item")) {
+        const url = new URL(location.origin);
+        const storePath = storeSlug ? "/stores/" + storeSlug : "";
+        url.pathname = storePath + "/item/" + encodeURIComponent(p.id);
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: p.name, url: url.href });
+          } catch (error) {
+            if (error.name !== "AbortError") throw error;
+          }
+        } else {
+          const dialog = $("#itemDialog");
+          dialog.innerHTML =
+            '<header><h2 id="dialogTitle">상품 링크 공유</h2><button data-dialog-close>닫기</button></header><label>상품 주소<input readonly value="' +
+            esc(url.href) +
+            '"></label><button class="btn" type="button" data-copy-item>링크 복사</button>';
+          dialog.showModal();
+          dialog.querySelector("input").select();
+        }
+        return;
+      }
+      if (b.hasAttribute("data-copy-item")) {
+        await navigator.clipboard.writeText($("#itemDialog input").value);
+        toast("상품 주소를 복사했습니다.");
+        return;
+      }
+      if (b.hasAttribute("data-favorite")) {
+        const next = b.getAttribute("aria-pressed") !== "true";
+        localStorage.setItem(storageKey("favorite-" + p.id), next ? "1" : "0");
+        b.setAttribute("aria-pressed", String(next));
+        toast(
+          next
+            ? "이 기기에 찜한 상품으로 저장했습니다."
+            : "상품 찜을 해제했습니다.",
+        );
+        return;
+      }
+      if (b.hasAttribute("data-shipping-info")) {
+        const details = $("#shippingFacts details");
+        details.open = true;
+        details.querySelector("summary").focus({ preventScroll: true });
+        details.scrollIntoView({ block: "start" });
+        return;
+      }
+      if (b.hasAttribute("data-inquiry-open")) {
+        const form = $("#productInquiry");
+        form.closest("details").open = true;
+        form.querySelector("textarea").focus();
+        return;
+      }
+    }
     if (b.dataset.viewOrder) {
       db.adminTab = "주문";
       db.search = b.dataset.viewOrder;
@@ -493,6 +549,7 @@ document.addEventListener("click", async (event) => {
     } else if (b.dataset.jump) {
       const el = document.getElementById(b.dataset.jump);
       if (el.id === "feedbackBlock") el.querySelector("details").open = true;
+      setCurrentSection(el.id);
       el.tabIndex = -1;
       el.focus({ preventScroll: true });
       el.scrollIntoView({ block: "start" });
@@ -537,10 +594,27 @@ document.addEventListener("click", async (event) => {
       toast("요청을 기록했습니다.");
     } else if (b.hasAttribute("data-retry")) render();
   } catch (e) {
-    errorAt(b.closest("form") || $("#main"), e.message);
+    if (b.closest(".detail")) {
+      const panel = b.closest("dialog") || $(".buybox");
+      let feedback = panel.querySelector(".purchase-error");
+      if (!feedback) {
+        feedback = document.createElement("p");
+        feedback.className = "purchase-error warn";
+        feedback.setAttribute("role", "alert");
+        panel.append(feedback);
+      }
+      feedback.textContent = e.message;
+      feedback.scrollIntoView({ block: "nearest" });
+    } else errorAt(b.closest("form") || $("#main"), e.message);
   }
 });
 document.addEventListener("change", (e) => {
+  if (e.target.matches("[data-review-sort]")) {
+    $(".sample-reviews").innerHTML = reviewRows(
+      sku(route().split("/")[1]),
+      e.target.value,
+    );
+  }
   if (e.target.id === "capWeek") {
     db.capWeek = e.target.value;
     $("#main").innerHTML = admin(adminData);
@@ -729,3 +803,31 @@ async function start() {
   await render();
 }
 start();
+
+function setCurrentSection(id) {
+  for (const button of document.querySelectorAll(".detailnav [data-jump]")) {
+    if (button.dataset.jump === id)
+      button.setAttribute("aria-current", "location");
+    else button.removeAttribute("aria-current");
+  }
+}
+let sectionFrame = 0;
+window.addEventListener(
+  "scroll",
+  () => {
+    if (sectionFrame || document.documentElement.dataset.page !== "item")
+      return;
+    sectionFrame = requestAnimationFrame(() => {
+      sectionFrame = 0;
+      const ids = ["record", "conditions", "feedbackBlock", "inquiryBlock"];
+      const active = ids
+        .filter(
+          (id) =>
+            document.getElementById(id)?.getBoundingClientRect().top <= 84,
+        )
+        .pop();
+      setCurrentSection(active || "record");
+    });
+  },
+  { passive: true },
+);

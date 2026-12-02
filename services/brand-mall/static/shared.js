@@ -60,6 +60,9 @@ export const saveCart = () =>
 export const icon = (name, size = 22) => {
   const paths = {
     bag: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+    share: '<path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2"/>',
+    heart:
+      '<path d="M20.7 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.7-8.3a5.5 5.5 0 0 0 0-7.8Z"/>',
     person:
       '<circle cx="12" cy="7" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',
     next: '<path d="m9 5 7 7-7 7"/>',
@@ -273,6 +276,35 @@ export function purchaseHeading(title, lines, brand = db.catalog.config.theme) {
 }
 export const saleUnit = (id) =>
   ["tomato", "rocket", "butterhead"].includes(id) ? "팩" : "상자";
+export function purchaseAllowance(p) {
+  let limit = Math.max(0, Math.min(p.stock, p.limit) - (db.cart[p.id] || 0));
+  let reason = limit
+    ? ""
+    : p.stock
+      ? "이 상품의 예약 가능 수량을 모두 담았습니다."
+      : "이번 예약이 마감되었습니다.";
+  const stock = db.catalog.componentStock;
+  if (!stock) return { limit, reason };
+  const used = {};
+  for (const [id, quantity] of Object.entries(db.cart)) {
+    for (const part of sku(id)?.contents || []) {
+      used[part.id] = (used[part.id] || 0) + quantity * part.count;
+    }
+  }
+  for (const part of p.contents || []) {
+    const capacity = Math.max(
+      0,
+      Math.floor((stock[part.id] - (used[part.id] || 0)) / part.count),
+    );
+    if (capacity < limit) {
+      limit = capacity;
+      reason = limit
+        ? ""
+        : part.name + "의 예약 수량을 장바구니에 모두 담았습니다.";
+    }
+  }
+  return { limit, reason };
+}
 export function packDescription(p) {
   const unit = saleUnit(p.id);
   const parts = p.contents || [];

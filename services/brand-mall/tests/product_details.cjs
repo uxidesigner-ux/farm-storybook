@@ -46,6 +46,57 @@ let browser;
     a11y = [],
     out = process.env.QA_OUTPUT;
   if (out) fs.mkdirSync(out, { recursive: true });
+  const layout = await browser.newPage();
+  for (const width of [320, 390, 768, 1024, 1440, 2659]) {
+    await layout.setViewportSize({ width, height: 960 });
+    for (const store of stores) {
+      await layout.goto(base + "/stores/" + store + "/item/rocket");
+      await layout.locator(".buybox").waitFor();
+      const boxes = await layout.evaluate(() => {
+        const box = (s) => {
+          const b = document.querySelector(s).getBoundingClientRect();
+          return [b.x, b.width];
+        };
+        return {
+          shell: box(".detail"),
+          photo: box(".producthero"),
+          article: box(".pd-opening figure"),
+          table: box(".pd-contents table"),
+          panels: [
+            "#record",
+            "#conditions",
+            "#feedbackBlock",
+            "#inquiryBlock",
+            ".detailnav." + (innerWidth <= 700 ? "mobilenav" : "desktopnav"),
+          ].map(box),
+          heading: box("#feedbackBlock > h2"),
+          why: box("#brandWhy"),
+          overflow: document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      const mobile = width <= 700,
+        shell = mobile ? width : Math.min(1050, width - 32),
+        left = (width - shell) / 2,
+        body = Math.min(shell, 1010);
+      const check = (pair, x, w) => {
+        assert(
+          Math.abs(pair[0] - x) < 1 && Math.abs(pair[1] - w) < 1,
+          store + " " + width + " " + JSON.stringify({ pair, x, w }),
+        );
+      };
+      assert.equal(boxes.overflow, false, store + " " + width);
+      check(boxes.shell, left, shell);
+      for (const panel of boxes.panels) check(panel, left, body);
+      check(boxes.why, left + (mobile ? 26 : 0), body - (mobile ? 52 : 0));
+      for (const inner of [boxes.heading, boxes.article, boxes.table])
+        check(inner, left + (mobile ? 16 : 0), body - (mobile ? 32 : 0));
+      if (mobile || width >= 1440)
+        check(boxes.photo, left, mobile ? width : 430);
+    }
+    console.log("PASS width", width, "four brands");
+  }
+  await layout.close();
+
   for (const width of [390, 1440]) {
     const ctx = await browser.newContext({
       viewport: { width, height: width === 390 ? 844 : 960 },
@@ -72,7 +123,11 @@ let browser;
           base + "/stores/" + brand + "/item/" + id + "?section=description",
         );
         await page.locator(".pd-opening").waitFor();
-        assert.equal(await page.locator(".buybox h1").textContent(), names[i]);
+        assert(
+          (await page.locator(".buybox h1").textContent()).startsWith(
+            names[i] + " ",
+          ),
+        );
         const packSelector = "img.ph-pack-" + brand + "-" + id;
         assert.equal(
           await page.locator(".producthero " + packSelector).count(),
@@ -171,6 +226,7 @@ let browser;
               : ".buyactions [data-detail]",
           )
           .click();
+        if (width === 390) await page.locator("[data-sheet-add]").click();
         await page.locator(".cartrow").first().waitFor();
         assert(
           (await page.locator(".cartrow").allInnerTexts()).some((t) =>
@@ -322,6 +378,12 @@ let browser;
   await p.getByRole("button", { name: "구성 원물", exact: true }).click();
   assert.equal(await p.locator(".producthero .compositephoto img").count(), 2);
   await p.locator(".mobilebuy [data-detail]").click();
+  assert.deepEqual(
+    await p.locator("dialog .sheet-parts .line-part").allTextContents(),
+    ["루꼴라 50 g × 2팩", "버터헤드레터스 100 g × 1팩"],
+  );
+  assert.equal(await p.locator(".review-strip button").count(), 1);
+  await p.locator("[data-sheet-add]").click();
   await p.locator("[data-go-checkout]").click();
   await p.locator(".billitem .live-packs").waitFor();
   assert.equal(
@@ -337,6 +399,66 @@ let browser;
   await p.goto(base + "/stores/gounbat/item/tablebox");
   await p.locator(".pd-note").waitFor();
   assert(!(await p.locator(".pd-note").innerText()).includes("열매"));
+  const week = (await api("catalog")).config.week;
+  await api("admin/sku", { id: "tablebox", components: { T: 1, R: 1, B: 0 } });
+  await api("admin/cap", {
+    week,
+    comp: "T",
+    brand: 1,
+    confirmed: 100,
+    cap: 100,
+    smart: 50,
+    safety: 0,
+  });
+  await p.goto(base + "/stores/ersa/item/tomato");
+  await p.locator(".buyactions [data-add]").click();
+  await p.locator(".cartrow").waitFor();
+  await p.goto(base + "/stores/ersa/item/tablebox");
+  await p.locator(".buyactions [data-sheet-cart]").waitFor();
+  assert.match(
+    await p.locator(".option-caption").innerText(),
+    /토마토.*모두 담았습니다/,
+  );
+  assert.equal(await p.locator(".choice output").innerText(), "0");
+  await p.locator(".mobilebuy button").click();
+  assert.match(
+    await p.locator("dialog[open]").innerText(),
+    /토마토.*모두 담았습니다/,
+  );
+  await p.locator("dialog [data-sheet-cart]").click();
+  await p.locator(".cartrow").waitFor();
+  await p.goto(base + "/stores/ersa/item/rocket");
+  await p.locator(".mobilebuy button").click();
+  await p.locator('[data-sheet-step="1"]').click({ clickCount: 2 });
+  await p.locator("[data-sheet-add]").click();
+  await p.locator(".cartrow").first().waitFor();
+  await p.goto(base + "/stores/ersa/item/rocket");
+  await p.locator(".choice").waitFor();
+  assert(await p.locator('.choice [data-qty="1"]').isDisabled());
+  await p.locator(".mobilebuy button").click();
+  assert(await p.locator('[data-sheet-step="1"]').isDisabled());
+  await p.keyboard.press("Escape");
+  await p.locator("[data-favorite]").click();
+  assert.equal(
+    await p.locator("[data-favorite]").getAttribute("aria-pressed"),
+    "true",
+  );
+  await p.reload();
+  await p.locator("[data-favorite]").waitFor();
+  assert.equal(
+    await p.locator("[data-favorite]").getAttribute("aria-pressed"),
+    "true",
+  );
+  await p.locator("[data-shipping-info]").click();
+  assert(await p.locator("#shippingFacts details[open]").isVisible());
+  await p.locator(".product-kicker [data-jump]").click();
+  await p.locator("[data-review-sort]").selectOption("helpful");
+  const vote = p.locator(".sample-review [data-helpful]").first();
+  assert.equal(await vote.getAttribute("data-helpful"), "1");
+  await vote.click();
+  assert.equal(await vote.getAttribute("aria-pressed"), "true");
+  await p.locator("[data-inquiry-open]").click();
+  assert.equal(await p.locator(":focus").getAttribute("name"), "detail");
   await ctx.close();
   assert.deepEqual(issues, []);
   const report = {
