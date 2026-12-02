@@ -68,7 +68,11 @@ export function orders(rows) {
       const status = customerStage(o);
       const record = claimRecord(o);
       const refunded = o.refunds.reduce((sum, r) => sum + r.amount, 0);
-      return `<a class="orderrow purchase-order" href="#order/${esc(o.id)}"><div class="order-band"><span>${esc(date(o.created))} · ${esc(o.id)}</span><b>${esc(status)}</b></div>${waybill(o.tracking)}${record || `${purchaseHeading(o.proposal?.state === "accepted" ? "대체 승인을 반영한 상품" : "주문 상품", o.lines, brand)}${o.lines.map((p) => purchaseLine(p, { brand, returned: o.returned?.[p.id] || 0 })).join("")}`}<div class="order-bottom"><b>${refunded ? "남은 결제액" : "결제 금액"} ${money(o.total - refunded)}</b><span>주문 상세 ${icon("next", 16)}</span></div></a>`;
+      const difference =
+        o.proposal?.state === "accepted" && !record
+          ? `<small class="order-refund">누적 환불액 ${money(refunded)}</small>`
+          : "";
+      return `<a class="orderrow purchase-order" href="#order/${esc(o.id)}"><div class="order-band"><span>${esc(date(o.created))} · ${esc(o.id)}</span><b>${esc(status)}</b></div>${waybill(o.tracking)}${record || `${purchaseHeading(o.proposal?.state === "accepted" ? "대체 승인을 반영한 상품" : "주문 상품", o.lines, brand)}${o.lines.map((p) => purchaseLine(p, { brand, returned: o.returned?.[p.id] || 0 })).join("")}`}<div class="order-bottom"><div>${difference}<b>${refunded ? "남은 결제액" : "결제 금액"} ${money(o.total - refunded)}</b></div><span>주문 상세 ${icon("next", 16)}</span></div></a>`;
     })
     .join("");
   return wrap(

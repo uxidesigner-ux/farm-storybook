@@ -77,7 +77,11 @@ async function run(browser, width) {
       id: "tablebox",
       components: { T: 0, R: 1, B: 2 },
     });
-    const week = (await api(staff, "catalog")).config.week;
+    const catalog = await api(staff, "catalog");
+    const week = catalog.config.week;
+    const products = Object.fromEntries(catalog.items.map(p => [p.id, p]));
+    const won = n => n.toLocaleString("ko-KR") + "원";
+    const totals = [];
     for (const comp of ["R", "T", "B"])
       await api(staff, "admin/cap", {
         week,
@@ -95,6 +99,7 @@ async function run(browser, width) {
       await p.locator(marker).first().waitFor();
     };
     const shot = async (o, label, p, focus) => {
+      await p.bringToFront();
       await focus.waitFor();
       await p.evaluate(() => document.fonts.ready);
       await focus.evaluate((el) =>
@@ -104,17 +109,12 @@ async function run(browser, width) {
         ),
       );
       await p.locator("#toast.show").waitFor({ state: "hidden" });
-      await p.evaluate(async () => {
-        await Promise.all(
-          [...document.querySelectorAll("img")]
-            .filter(
-              (im) =>
-                im.getBoundingClientRect().bottom > 0 &&
-                im.getBoundingClientRect().top < innerHeight,
-            )
-            .map((im) => im.decode()),
-        );
-      });
+      const pictures = await focus.locator("img:visible").all();
+      for (const picture of pictures) {
+        await picture.evaluate((img) => { img.loading = "eager"; });
+        await p.waitForFunction((img) => img.complete && img.naturalWidth > 0,
+          await picture.elementHandle(), { timeout: 6500 });
+      }
       const overflow = await p.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,
       );
@@ -169,6 +169,7 @@ async function run(browser, width) {
       await p.locator(".receipt h2").waitFor();
       orders.push({
         i,
+        paid: Number((await p.locator(".receipt-amount b").innerText()).replace(/[^0-9]/g, "")),
         p,
         brand,
         start,
@@ -267,6 +268,29 @@ async function run(browser, width) {
           .trim();
       }
       await shot(o, "주문조회", p, p.locator(".orderrow"));
+      if (!baseline) {
+        const refund = products.tomato.price * (o.i === 3 ? 3 : 2) - products[o.target].price * o.take;
+        const balance = o.paid - refund;
+        const customer = p.locator('.orderrow[href="#order/' + o.id + '"]');
+        assert.equal(await customer.locator(".order-refund").innerText(), "누적 환불액 " + won(refund));
+        assert.equal(await customer.locator(".order-bottom b").innerText(), "남은 결제액 " + won(balance));
+        await visit(staff, base + "/admin", ".adminbody");
+        await tab("주문");
+        const entry = staff.locator("#orderlist>details").filter({ has: staff.locator("summary").filter({ hasText: o.id }) });
+        const summary = entry.locator(":scope > summary");
+        await summary.click();
+        const manifest = {};
+        for (const line of await entry.locator("[data-order-sku]").all()) {
+          const sku = await line.getAttribute("data-order-sku");
+          assert((await line.innerText()).includes(products[sku].name));
+          manifest[sku] = parseInt(await line.locator("strong").innerText(), 10);
+        }
+        assert.deepEqual(manifest, o.expected);
+        assert((await entry.locator(".decisionstatus small").innerText()).includes("차액 " + won(refund)));
+        assert((await summary.innerText()).includes("남은 결제액 " + won(balance)));
+        await shot(o, "승인운영", staff, entry);
+        totals.push({brand: o.brand, width, order: o.id, lines: manifest, paid: o.paid, refund, balance});
+      }
     }
     for (let day = 0; day < 2; day++) {
       const pair = orders.slice(day * 2, day * 2 + 2);
@@ -395,6 +419,7 @@ async function run(browser, width) {
       }
     }
     assert.deepEqual(errors, []);
+    if (out && !baseline) fs.writeFileSync(path.join(out, "승인대조-" + width + ".json"), JSON.stringify(totals, null, 2));
     if (out)
       fs.writeFileSync(
         path.join(out, "검증-" + width + ".json"),

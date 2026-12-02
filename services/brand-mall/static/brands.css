@@ -1509,6 +1509,7 @@ html:is([data-page="cart"], [data-page="checkout"])
   background: var(--paper);
   color: var(--ink);
 }
+.order-bottom .order-refund { display: block; color: var(--muted); }
 .order-bottom span {
   display: inline-flex;
   align-items: center;

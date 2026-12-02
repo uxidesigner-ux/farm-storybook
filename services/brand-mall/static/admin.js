@@ -43,6 +43,8 @@ const form = (op, body, label, attrs = "") =>
   body +
   submit(label) +
   "</form>";
+const fieldGroup = (heading, fields) =>
+  `<fieldset class="admin-field-group"><legend>${esc(heading)}</legend><div class="fields two">${fields.join("")}</div></fieldset>`;
 const hidden = (k, v) =>
   '<input type="hidden" name="' + k + '" value="' + esc(v) + '">';
 const opts = (vs, v) =>
@@ -58,17 +60,9 @@ function oneOrder(o, cfg, items) {
     .map((p) => {
       const net = p.qty - (o.returned?.[p.id] || 0),
         unit = saleUnit(p.id);
-      return (
-        esc(p.name) +
-        " × " +
-        net +
-        unit +
-        " · " +
-        esc(p.batch) +
-        (net !== p.qty ? " · 주문 " + p.qty + unit : "")
-      );
+      return `<li data-order-sku="${esc(p.id)}"><span>${esc(p.name)}<small>${esc(p.batch)}${net !== p.qty ? " · 주문 " + p.qty + unit : ""}</small></span><strong>${net}${unit}</strong></li>`;
     })
-    .join("<br>");
+    .join("");
   const next = {
     결제완료: "농가에 발주 전달",
     발주전달: "농가 수신 확인",
@@ -195,15 +189,12 @@ function oneOrder(o, cfg, items) {
   const dispatchPanel = dispatchActive
     ? `<section class="dispatch-panel"><div class="dispatch-head"><h3>출고·배송</h3><b>${esc(shipmentStage(o))}</b></div><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(o.id)}</small>${waybill(o.tracking)}${dispatchAction}</section>`
     : "";
-  return fold(
-    stageText(o.status) +
-      "　" +
-      o.id +
-      "　" +
-      (o.refunds.length
-        ? "남은 결제액 " + money(o.settlement.balance)
-        : money(o.total)),
-    record +
+  const amount = o.refunds.length ? "남은 결제액 " + money(o.settlement.balance) : money(o.total);
+  const summary = `<summary class="admin-order-summary">
+    <span class="order-identity"><span class="admin-status">${esc(stageText(o.status))}</span>
+      <b>${esc(o.id)}</b><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(date(o.created))}</small></span>
+    <strong>${esc(amount)}</strong></summary>`;
+  const body = record +
       actions +
       dispatchPanel +
       (record
@@ -221,7 +212,7 @@ function oneOrder(o, cfg, items) {
               )
               .join("<br>"),
           )
-        : "<p>" + row + "</p>") +
+        : `<ul class="order-lines" aria-label="현재 주문 구성">${row}</ul>`) +
       "<dl>" +
       pair(
         "수령 정보",
@@ -299,8 +290,8 @@ function oneOrder(o, cfg, items) {
               "</p>",
           )
           .join(""),
-      ),
-  );
+      );
+  return `<details data-fold-key="${esc(o.id)}">${summary}<div class="fold">${body}</div></details>`;
 }
 function inventory(a) {
   const c = a.config,
@@ -526,36 +517,21 @@ function settings(a) {
   return (
     form(
       "config",
-      select(
-        "미리보기 브랜드",
-        "theme",
-        Object.entries(db.catalog.themes).map(([k, v]) => [k, v[0]]),
-        c.theme,
-      ) +
-        select("예약 대상 주차", "week", Object.keys(c.weeks), c.week) +
-        '<div class="fields two">' +
-        num("배송비", "shipping", c.shipping) +
-        num("무료 배송 기준", "free", c.free) +
-        input("마감 시각", "cutoff", "time", c.cutoff, "required") +
-        num("준비 영업일", "shipDays", c.shipDays) +
-        num("소진 안내까지 일수", "useDays", c.useDays ?? 7) +
-        input(
-          "휴일 (YYYY-MM-DD, 쉼표 구분)",
-          "holidays",
-          "text",
-          c.holidays.join(","),
-        ) +
-        input(
-          "제외 우편번호 앞자리 (쉼표 구분)",
-          "blocked",
-          "text",
-          c.blocked.join(","),
-        ) +
-        input("응대 시간", "replyHours", "text", c.replyHours) +
-        num("건당 환불 승인 한도", "refundLimit", c.refundLimit) +
-        num("종료 후 수령 정보 보관일", "retention", c.retention) +
-        "</div>" +
-        input("매장 공지", "notice", "text", c.notice),
+      fieldGroup("예약 운영", [
+        select("미리보기 브랜드", "theme", Object.entries(db.catalog.themes).map(([k, v]) => [k, v[0]]), c.theme),
+        select("예약 대상 주차", "week", Object.keys(c.weeks), c.week),
+        input("마감 시각", "cutoff", "time", c.cutoff, "required"),
+        num("준비 영업일", "shipDays", c.shipDays),
+        num("소진 안내까지 일수", "useDays", c.useDays ?? 7),
+        input("응대 시간", "replyHours", "text", c.replyHours),
+      ]) + fieldGroup("배송·환불", [
+        num("배송비", "shipping", c.shipping),
+        num("무료 배송 기준", "free", c.free),
+        input("휴일 (YYYY-MM-DD, 쉼표 구분)", "holidays", "text", c.holidays.join(",")),
+        input("제외 우편번호 앞자리 (쉼표 구분)", "blocked", "text", c.blocked.join(",")),
+        num("건당 환불 승인 한도", "refundLimit", c.refundLimit),
+        num("종료 후 수령 정보 보관일", "retention", c.retention),
+      ]) + input("매장 공지", "notice", "text", c.notice),
       "운영 설정 저장",
     ) +
     fold(
@@ -662,7 +638,7 @@ export function adminSection(a) {
         "search",
         "search",
         db.search || "",
-        'id="adminSearch"',
+        'id="adminSearch" placeholder="주문번호 또는 배치 번호"',
       ) +
       '<div id="orderlist">' +
       orderList(a) +
@@ -703,23 +679,16 @@ export function adminSection(a) {
       "<p>스마트스토어 수집 예시입니다. 동일한 외부 주문번호는 한 번만 반영합니다.</p>" +
       form(
         "import",
-        input("채널 주문번호", "external", "text", "", "required") +
-          select(
-            "채널 옵션",
-            "map",
-            a.items.map((p) => [p.map, p.map + " · " + p.name]),
-          ) +
-          num("수량", "qty", 1) +
-          input("예시 수령인", "name", "text", "시험 고객", "required") +
-          input("예시 전화", "phone", "text", "01000000000", "required") +
-          input("예시 우편번호", "zip", "text", "04524", "required") +
-          input(
-            "예시 주소",
-            "address",
-            "text",
-            "시험로 10 예시 주소",
-            "required",
-          ),
+        fieldGroup("주문 정보", [
+          input("채널 주문번호", "external", "text", "", "required"),
+          select("채널 옵션", "map", a.items.map((p) => [p.map, p.map + " · " + p.name])),
+          num("수량", "qty", 1),
+        ]) + fieldGroup("수령 정보", [
+          input("예시 수령인", "name", "text", "시험 고객", "required"),
+          input("예시 전화", "phone", "text", "01000000000", "required"),
+          input("예시 우편번호", "zip", "text", "04524", "required"),
+          input("예시 주소", "address", "text", "시험로 10 예시 주소", "required"),
+        ]),
         "모의 주문 수집",
       ) +
       fold(

@@ -55,7 +55,20 @@ let browser;
       }
       await chooseAdminMenu(page, "채널");
       const draft = page.getByRole("textbox", { name: "채널 주문번호", exact: true });
+      const form = page.locator('form[data-op="import"]');
+      assert.equal(await form.getByRole("group", { name: "주문 정보" }).count(), 1);
+      assert.equal(await form.getByRole("group", { name: "수령 정보" }).count(), 1);
+      const box = await draft.boundingBox();
+      assert.ok(box.height >= 44);
+      assert.ok(await draft.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16));
+      const recipient = form.getByRole("textbox", { name: "예시 수령인" });
+      const phone = form.getByRole("textbox", { name: "예시 전화" });
+      const one = await recipient.boundingBox(), two = await phone.boundingBox();
+      if (width === 390) assert.ok(two.y > one.y && Math.abs(two.x - one.x) < 1);
+      else assert.ok(two.x > one.x && Math.abs(two.y - one.y) < 1);
+      assert.equal(await form.evaluate(el => el.checkValidity()), false);
       await draft.fill("LOCAL-QA");
+      assert.equal(await form.evaluate(el => el.checkValidity()), true);
       await toggle.focus();
       await page.keyboard.press("Enter");
       if (width === 390) {

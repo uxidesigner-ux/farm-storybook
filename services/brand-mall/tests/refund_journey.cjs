@@ -140,6 +140,8 @@ async function scenario(browser, width) {
       for (const line of o.lines) {
         const l = el.locator('[data-claim-line="' + line.id + '"]'),
           u = line.id === "tablebox" ? "상자" : "팩";
+        assert((await l.locator("th").innerText()).includes(line.name));
+        assert.equal(await l.locator("th small").innerText(), "주문 " + line.qty + u);
         const qty = o.cancel ? line.qty : line.id === o.source ? o.take : 0;
         assert.equal(
           await l.locator('[data-count="requested"]').innerText(),
