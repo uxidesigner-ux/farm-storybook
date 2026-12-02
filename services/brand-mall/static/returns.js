@@ -1,5 +1,6 @@
 import {
   esc,
+  input,
   money,
   saleUnit,
   select,
@@ -67,7 +68,7 @@ export function itemReturnForm(o) {
         p.id,
         p.name + " · 반품 가능 " + p.kept + saleUnit(p.id),
       ]),
-    )}<label>반품 수량<input type="number" name="quantity" min="1" max="${first.kept}" step="1" required value="1"></label>${select("반품 사유", "reason", ["품질 불량", "오배송", "단순 변심"])}<label>요청 내용 (선택)<textarea name="detail" maxlength="500"></textarea></label><output aria-live="polite">예상 환불액 ${money(Math.min(price, s.refundableGoods))}</output><small>최초 배송비는 유지됩니다. 운영자가 확인하면 선택한 상품 금액을 남은 상품 결제액 범위에서 모의 환불합니다.</small>${submit("선택한 상품 반품 신청")}</form>`,
+    )}${input("반품 수량", "quantity", "number", 1, `min="1" max="${first.kept}" step="1" required`)}${select("반품 사유", "reason", ["품질 불량", "오배송", "단순 변심"])}<label>요청 내용 (선택)<textarea name="detail" maxlength="500"></textarea></label><output aria-live="polite">예상 환불액 ${money(Math.min(price, s.refundableGoods))}</output><small>최초 배송비는 유지됩니다. 운영자가 확인하면 선택한 상품 금액을 남은 상품 결제액 범위에서 모의 환불합니다.</small>${submit("선택한 상품 반품 신청")}</form>`,
   );
 }
 

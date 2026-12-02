@@ -54,8 +54,14 @@ export function shell(page) {
     $("#foot").innerHTML = "";
     return;
   }
-  if (["admin", "farm", "farm-note"].includes(page)) {
-    const label = page === "admin" ? "통합 운영" : "농가 출고";
+  if (page === "farm" || page === "farm-note") {
+    const signedIn = ["operator", "farm"].includes(db.catalog.role);
+    $("#shell").innerHTML = `<header class="farm-top"><div><strong>${icon("box", 23)}농가 출고</strong><nav aria-label="농가 계정"><a href="/stores/">브랜드 상점 전체</a>${signedIn ? '<button class="btn" data-logout>로그아웃</button>' : ""}</nav></div></header>`;
+    $("#foot").innerHTML = "";
+    return;
+  }
+  if (page === "admin") {
+    const label = "통합 운영";
     $("#shell").innerHTML =
       `<header><div class="wide opsmast"><strong>창립 수확 예약 <span> / ${label}</span></strong><a class="plain" href="/stores/">브랜드 상점 전체</a></div></header>`;
     $("#foot").innerHTML =

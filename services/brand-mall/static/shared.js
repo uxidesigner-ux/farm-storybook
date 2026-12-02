@@ -1,3 +1,4 @@
+import { numberField } from "./number-field.js";
 import { icon } from "./icons.js";
 export const $ = (s) => document.querySelector(s);
 export const esc = (v) =>
@@ -62,7 +63,7 @@ export { icon } from "./icons.js";
 export const link = (url, label, cls = "btn") =>
   '<a href="#' + esc(url) + '" class="' + cls + '">' + label + "</a>";
 export const input = (label, name, type = "text", value = "", extra = "") =>
-  "<label>" +
+  type === "number" ? numberField(label, name, value, extra, esc) : "<label>" +
   label +
   '<input name="' +
   name +
@@ -86,6 +87,7 @@ export const select = (label, name, entries, selected = "") =>
         '<option value="' +
         esc(a[0]) +
         '" ' +
+        (Number.isInteger(a[2]) ? 'data-limit="' + a[2] + '" ' : "") +
         (a[0] === selected ? "selected" : "") +
         ">" +
         esc(a[1]) +

@@ -35,7 +35,7 @@ export function adminWorkspace(week, content) {
     <dialog class="admin-drawer" aria-label="운영 메뉴"></dialog>
     <div class="admin-workspace">
       <div class="admin-toolbar"><div><button type="button" data-nav-toggle aria-controls="admin-sidebar">${glyph("table-columns")}</button><h1>수확 운영 센터</h1></div><span>모의 운영</span></div>
-      <section class="adminbody" aria-labelledby="admin-title"><p class="admin-week">${glyph("calendar-days")}${esc(week)} 주간</p><div class="admin-section">${content}</div></section>
+      <section class="adminbody" aria-labelledby="admin-title"><p class="admin-week">${glyph("calendar-days")}판매 기준 · ${esc(week)} 주간</p><div class="admin-section">${content}</div></section>
     </div></div>`;
 }
 

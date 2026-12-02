@@ -143,6 +143,10 @@ async function run(browser, width) {
       }
       evidence.push([o.brand, label, overflow]);
     };
+    const selectDocument = async (document) => {
+      if (!await document.isVisible())
+        await document.locator("xpath=ancestor::details[parent::record-browser][1]/summary").click();
+    };
     const tab = async (name) => {
       await chooseAdminMenu(staff, name);
       await staff.getByRole("heading", { name, exact: true }).waitFor();
@@ -288,7 +292,7 @@ async function run(browser, width) {
         assert.deepEqual(manifest, o.expected);
         assert((await entry.locator(".decisionstatus small").innerText()).includes("차액 " + won(refund)));
         assert((await summary.innerText()).includes("남은 결제액 " + won(balance)));
-        await shot(o, "승인운영", staff, entry);
+        await shot(o, "승인운영", staff, entry.locator(":scope > .fold"));
         totals.push({brand: o.brand, width, order: o.id, lines: manifest, paid: o.paid, refund, balance});
       }
     }
@@ -301,6 +305,7 @@ async function run(browser, width) {
         .locator(".podoc")
         .filter({ has: staff.locator("[data-op=issue-cutoff]") });
       assert.equal(await group.count(), 1);
+      await selectDocument(group);
       await group.locator("summary").first().click();
       for (const o of pair) {
         const r = group.locator(".packorder").filter({ hasText: o.id });
@@ -315,10 +320,11 @@ async function run(browser, width) {
         .filter({ hasText: "PO-" })
         .first()
         .waitFor();
-      await visit(farm, base + "/farm", ".podoc");
+      await visit(farm, base + "/farm", ".farm-workbench, .podoc");
       const doc = farm
         .locator(".podoc")
         .filter({ has: farm.locator("[data-op=ack-cutoff]") });
+      await selectDocument(doc);
       await doc.waitFor();
       const po = await doc.locator("h2").innerText();
       await doc.getByText("주문별 포장·수령 정보", { exact: true }).click();

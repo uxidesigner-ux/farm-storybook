@@ -52,6 +52,7 @@ export function proposalEditor(o, items) {
           saleUnit(p.id) +
           " · " +
           money(p.price),
+        Math.max(0, p.limit - (o.lines.find((line) => line.id === p.id)?.qty || 0)),
       ]),
   ];
   return fold(
@@ -60,7 +61,7 @@ export function proposalEditor(o, items) {
       "바꿀 주문 상품",
       "source",
       o.lines.map((p) => [p.id, p.name + " × " + p.qty + saleUnit(p.id)]),
-    )}${input("변경 사유", "reason", "text", "", "required maxlength=350")}<p>기존 상품 금액 이내의 후보를 최대 세 가지 제시하세요. 고객 승인 전에는 발주가 보류됩니다.</p>${[1, 2, 3].map((i) => `<div class="candidate">${select("후보 " + i, "candidate" + i, choices)}${input("대체 수량 " + i, "count" + i, "number", 1, 'min="1" max="99" step="1" required')}</div>`).join("")}${submit("고객에게 대체 제안")}</form>`,
+    )}${input("변경 사유", "reason", "text", "", "required maxlength=350")}<p>기존 상품 금액 이내의 후보를 최대 세 가지 제시하세요. 고객 승인 전에는 발주가 보류됩니다.</p>${[1, 2, 3].map((i) => `<div class="candidate">${select("후보 " + i, "candidate" + i, choices)}${input("대체 수량 " + i, "count" + i, "number", 1, `min="1" step="1" required data-limit-field="candidate${i}"`)}</div>`).join("")}${submit("고객에게 대체 제안")}</form>`,
   );
 }
 export function decisionBox(o) {
@@ -89,17 +90,35 @@ function lines(rows, brand) {
       const split = Object.entries(p.byBrand || {})
         .map(([k, n]) => esc(brandName(k)) + " " + n + unit)
         .join(" · ");
-      return `<li>${packThumb({ ...p, id }, brand)}<div class="packing-copy"><b>${esc(p.name)}</b><span class="line-composition">${packDescription({ ...p, id })}</span><small>SKU ${esc(id)} · ${esc(p.weight)} · ${esc(p.batch)}${id === "tablebox" && p.componentBatches?.length ? " · 구성 배치 " + esc(p.componentBatches.join(" / ")) : ""}</small>${split ? `<span class="brand-split">${split}</span>` : ""}</div><strong>${p.qty}${unit}</strong></li>`;
+      return `<li data-pack-sku="${esc(id)}">${packThumb({ ...p, id }, brand)}<div class="packing-copy"><b>${esc(p.name)}</b><span class="line-composition">${packDescription({ ...p, id })}</span><small>SKU ${esc(id)} · ${esc(p.weight)} · ${esc(p.batch)}${id === "tablebox" && p.componentBatches?.length ? " · 구성 배치 " + esc(p.componentBatches.join(" / ")) : ""}</small>${split ? `<span class="brand-split">${split}</span>` : ""}</div><strong>${p.qty}${unit}</strong></li>`;
     })
     .join("")}</ul>`;
 }
-const orderRows = (rows, openOrder = false) =>
-  rows
-    .map(
-      (r) =>
-        `<div class="packorder"><div class="packing-head"><b>${esc(brandName(r.brand))}</b><span>${esc(r.id)}</span></div><small>${esc(r.ship)} 출고 예정일${r.status ? " · " + esc(shipmentStage(r)) : ""}${r.hold ? " · 회수 보류" : ""}${r.substituted ? " · 대체 승인 반영" : ""}</small>${waybill(r.tracking)}${r.lines.length ? lines(r.lines, r.brand) : r.shippedLines?.length ? '<h4 class="sent-title">출고 구성</h4>' + lines(r.shippedLines, r.brand) : "<p>현재 포장할 수량이 없습니다.</p>"}${openOrder ? `<button class="textlink" data-view-order="${esc(r.id)}">현재 주문·배송 보기</button>` : ""}${r.recipient ? fold("수령 정보", `<p>${esc(r.recipient.name)} · ${esc(r.recipient.phone)}<br>${esc(r.recipient.zip)} ${esc(r.recipient.address)} ${esc(r.recipient.memo)}</p>`, false, "recipient-" + r.id) + link("farm-note/" + r.id, "동봉 노트 보기", "textlink") : ""}</div>`,
-    )
-    .join("");
+export function dispatchHeading(title, order) {
+  return `<div class="dispatch-head"><h3>${esc(title)}</h3><b class="admin-status">${esc(shipmentStage(order))}</b></div>`;
+}
+function orderRows(rows, openOrder = false) {
+  return rows.map((r) => {
+    const contents = r.lines.length ? lines(r.lines, r.brand)
+      : r.shippedLines?.length ? '<h4 class="sent-title">출고 구성</h4>' + lines(r.shippedLines, r.brand)
+      : "<p>현재 포장할 수량이 없습니다.</p>";
+    const recipient = r.recipient ? fold("수령 정보",
+      `<p>${esc(r.recipient.name)} · ${esc(r.recipient.phone)}<br>${esc(r.recipient.zip)} ${esc(r.recipient.address)} ${esc(r.recipient.memo)}</p>`,
+      false, "recipient-" + r.id) : "";
+    return `<div class="packorder dispatch-order">
+      <div class="dispatch-order-id">
+        ${r.status ? dispatchHeading(brandName(r.brand), r) : `<h3>${esc(brandName(r.brand))}</h3>`}
+        <p class="dispatch-reference">주문 ${esc(r.id)}</p>
+        <p>${esc(r.ship)} 출고 예정${r.substituted ? " · 대체 승인 반영" : ""}${r.hold ? " · 회수 보류" : ""}</p>
+        ${waybill(r.tracking)}
+      </div>
+      <div class="dispatch-contents">${contents}
+        ${recipient}
+        ${r.recipient ? link("farm-note/" + r.id, "동봉 노트 보기", "btn") : ""}
+        ${openOrder ? `<button class="textlink" data-view-order="${esc(r.id)}">현재 주문·배송 보기</button>` : ""}
+      </div></div>`;
+  }).join("");
+}
 function heldOrders(held) {
   if (!held.length) return "";
   const waiting = held.filter((o) =>
@@ -116,14 +135,25 @@ function heldOrders(held) {
     true,
   );
 }
+function documentList(rows, label, title, render, showSingle = true) {
+  if (rows.length === 1 && showSingle) return render(rows[0]);
+  return `<record-browser aria-label="${esc(label)}">${rows.map(row => fold(title(row), render(row), false, "doc-" + (row.id || row.cutoff))).join("")}</record-browser>`;
+}
 export function cutoffDesk(a) {
-  return `${heldOrders(a.holds)}<h3 class="cutoff-label">발주 대기 <span>${a.cutoffs.reduce((n, g) => n + g.rows.length, 0)}건</span></h3><p class="cutoff-help">결제가 완료된 주문을 한국 시간 기준 마감별로 모읍니다. 고객 승인 대기·취소 요청·회수 중인 주문은 제외됩니다.</p>${a.cutoffs.map((g) => `<section class="podoc"><header><div><small>${g.closed ? "전달 가능" : "마감 전"}</small><h3>${cutoffTime(g.cutoff)} 마감</h3></div><b>${g.rows.length}건</b></header>${lines(g.lines)}${fold("주문별 구성과 출고일", orderRows(g.rows), false, "cutoff-" + g.cutoff)}${g.closed ? `<form class="adminform" data-op="issue-cutoff">${hidden("cutoff", g.cutoff)}${hidden("version", g.version)}${submit(g.rows.length + "건 일괄 발주 전달")}</form>` : "<p>마감 후 이 화면에서 전달할 수 있습니다.</p>"}</section>`).join("") || '<p class="cutoff-empty"><svg class="admin-icon" aria-hidden="true"><use href="/assets/admin-icons.svg#inbox"></use></svg>전달할 주문이 없습니다.</p>'}<h3 class="cutoff-label issued-label">전달한 발주서 <span>${a.farmPos.length}건</span></h3>${a.farmPos.map((p) => fold(p.id + " · " + cutoffTime(p.cutoff) + " · " + p.rows.length + "건", lines(p.lines) + orderRows(p.rows, true) + (p.acknowledgments.length ? "<p>농가 수신 기록 " + p.acknowledgments.reduce((n, a) => n + a.orders.length, 0) + "건</p>" : "<p>농가 수신 전</p>"))).join("") || "<p>아직 전달한 발주서가 없습니다.</p>"}`;
+  return `${heldOrders(a.holds)}<h3 class="cutoff-label">발주 대기 <span>${a.cutoffs.reduce((n, g) => n + g.rows.length, 0)}건</span></h3><p class="cutoff-help">결제가 완료된 주문을 한국 시간 기준 마감별로 모읍니다. 고객 승인 대기·취소 요청·회수 중인 주문은 제외됩니다.</p>${a.cutoffs.length ? documentList(a.cutoffs, "발주 대기 목록", g => cutoffTime(g.cutoff) + " 마감 · " + g.rows.length + "건", (g) => `<section class="podoc"><header><div><small>${g.closed ? "전달 가능" : "마감 전"}</small><h3>${cutoffTime(g.cutoff)} 마감</h3></div><b>${g.rows.length}건</b></header>${lines(g.lines)}${fold("주문별 구성과 출고일", orderRows(g.rows), false, "cutoff-" + g.cutoff)}${g.closed ? `<form class="adminform" data-op="issue-cutoff">${hidden("cutoff", g.cutoff)}${hidden("version", g.version)}${submit(g.rows.length + "건 일괄 발주 전달")}</form>` : "<p>마감 후 이 화면에서 전달할 수 있습니다.</p>"}</section>`) : '<p class="cutoff-empty"><svg class="admin-icon" aria-hidden="true"><use href="/assets/admin-icons.svg#inbox"></use></svg>전달할 주문이 없습니다.</p>'}<h3 class="cutoff-label issued-label">전달한 발주서 <span>${a.farmPos.length}건</span></h3>${a.farmPos.length ? documentList(a.farmPos, "전달한 발주서 목록", p => p.id + " · " + cutoffTime(p.cutoff) + " · " + p.rows.length + "건", p => lines(p.lines) + orderRows(p.rows, true) + (p.acknowledgments.length ? "<p>농가 수신 기록 " + p.acknowledgments.reduce((n, a) => n + a.orders.length, 0) + "건</p>" : "<p>농가 수신 전</p>"), false) : "<p>아직 전달한 발주서가 없습니다.</p>"}`;
 }
 export function farmDocuments(docs) {
-  return docs
-    .map(
-      (p) =>
-        `<section class="podoc"><header><div><small>마감 ${cutoffTime(p.cutoff)} · 한국 시간</small><h2>${esc(p.id)}</h2></div><b>${p.rows.length}건</b></header><h3>현재 포장할 수량</h3>${p.currentLines.length ? lines(p.currentLines) : "<p>현재 포장할 수량이 없습니다.</p>"}${fold("주문별 포장·수령 정보", orderRows(p.rows), false, "packing-" + p.id)}${fold("전달 시 원본 수량", lines(p.lines), false, "original-" + p.id)}${p.waiting.length && db.catalog.role === "farm" ? `<form class="adminform" data-op="ack-cutoff">${hidden("po", p.id)}${hidden("version", p.version)}${submit(p.waiting.length + "건 일괄 수신 확인")}</form>` : "<p class='notice'>수신 대기 " + p.waiting.length + "건</p>"}${p.acknowledgments.map((a) => `<p>농가 수신 완료 · ${a.orders.length}건 · ${cutoffTime(a.time)}</p>`).join("")}</section>`,
-    )
-    .join("");
+  if (!docs.length) return "";
+  return documentList(docs, "농가 발주서 목록", p => p.id + " · " + cutoffTime(p.cutoff), (p) => {
+    const receipt = p.waiting.length && db.catalog.role === "farm"
+      ? `<form class="farm-receive" data-op="ack-cutoff">${hidden("po", p.id)}${hidden("version", p.version)}${submit(p.waiting.length + "건 일괄 수신 확인")}</form>`
+      : `<span class="admin-status">${p.waiting.length ? "수신 대기 " + p.waiting.length + "건" : "수신 대기 0건"}</span>`;
+    return `<section class="admin-sheet podoc farm-document">
+      <header><div><p>마감 ${esc(cutoffTime(p.cutoff))} · 한국 시간</p><h2>${esc(p.id)}</h2><span>주문 ${p.rows.length}건</span></div>${receipt}</header>
+      <h3>현재 포장할 수량</h3>${p.currentLines.length ? lines(p.currentLines) : "<p>현재 포장할 수량이 없습니다.</p>"}
+      ${fold("주문별 포장·수령 정보", orderRows(p.rows), false, "packing-" + p.id)}
+      ${fold("전달 시 원본 수량", lines(p.lines), false, "original-" + p.id)}
+      ${p.acknowledgments.map((a) => `<p class="receipt-log">농가 수신 완료 · ${a.orders.length}건 · ${esc(cutoffTime(a.time))}</p>`).join("")}
+      </section>`;
+  });
 }

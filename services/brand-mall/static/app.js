@@ -247,13 +247,14 @@ async function render(refresh = false) {
       title = "페이지 안내";
     }
     if (rev !== revision || snapshot !== route()) return;
-    const active = page === "cart" && refresh ? document.activeElement : null;
-    const focusedAttrs = active?.matches("a[href],button")
+    const active = ["cart", "farm", "admin"].includes(page) && refresh ? document.activeElement : null;
+    const focusedAttrs = active?.matches(page === "cart" ? "a[href],button" : "[data-retry]")
       ? [
           "data-qty",
           "data-id",
           "data-remove",
           "data-go-checkout",
+          "data-retry",
           "href",
         ].filter((name) => active.hasAttribute(name))
       : [];
@@ -475,10 +476,11 @@ document.addEventListener("click", async (event) => {
       db.adminTab = "주문";
       db.search = b.dataset.viewOrder;
       await render(true);
-      const row = $("#orderlist>details");
+      const row = $(`#orderlist > details[data-fold-key="${CSS.escape(b.dataset.viewOrder)}"]`);
       if (row) {
-        row.open = true;
-        row.querySelector("summary").focus();
+        const small = matchMedia("(max-width: 900px)").matches;
+        row.parentElement.select(row, small);
+        if (!small) row.querySelector("summary").focus();
       }
       return;
     }
@@ -617,7 +619,7 @@ document.addEventListener("click", async (event) => {
       if (b.dataset.orderact === "unsubscribe")
         sessionStorage.removeItem(storageKey("harvest-offer"));
       toast("요청을 기록했습니다.");
-    } else if (b.hasAttribute("data-retry")) render();
+    } else if (b.hasAttribute("data-retry")) render(["farm", "admin"].includes(route()));
   } catch (e) {
     if (b.closest(".detail")) {
       const panel = b.closest("dialog") || $(".buybox");
@@ -656,9 +658,14 @@ document.addEventListener("change", (e) => {
 document.addEventListener("input", (e) => {
   if (e.target.matches("#itemReturn [name=quantity]"))
     updateReturnQuote(e.target.form, orderData, false);
+  if (e.target.id === "goods-search") {
+    db.goodsQuery = e.target.value;
+    document.querySelector('[data-filter="goods-search"]').filter(db.goodsQuery);
+  }
   if (e.target.id === "adminSearch") {
     db.search = e.target.value;
     $("#orderlist").innerHTML = orderList(adminData);
+    $("#orderlist").refresh();
   }
   if (e.target.closest("#checkout")) {
     if (e.target.name === "zip") zipCheck(e.target);

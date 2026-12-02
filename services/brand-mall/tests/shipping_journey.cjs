@@ -29,7 +29,8 @@ async function exercise(browser, width) {
   ]);
   const contexts = [],
     issues = [],
-    screens = [];
+    screens = [],
+    comparisons = [];
   try {
     const base = await new Promise((r, j) => {
       server.stdout.once("data", (d) => r(d.toString().trim()));
@@ -79,12 +80,13 @@ async function exercise(browser, width) {
     const shot = async (o, stage, p, el) => {
       await p.bringToFront();
       await el.waitFor();
+      await el.scrollIntoViewIfNeeded();
       await p.evaluate(() => document.fonts.ready);
       await p.locator("#toast.show").waitFor({ state: "hidden" });
       await el.evaluate((n) =>
         window.scrollTo(
           0,
-          Math.max(0, scrollY + n.getBoundingClientRect().top - 16),
+          Math.max(0, scrollY + n.getBoundingClientRect().top - (document.querySelector(".admin-toolbar")?.offsetHeight || 0) - 16),
         ),
       );
       await p.evaluate(async () => {
@@ -278,17 +280,44 @@ async function exercise(browser, width) {
       await doc.getByText("주문별 포장·수령 정보", { exact: true }).click();
       return doc.locator(".packorder").filter({ hasText: o.id });
     };
+    const compareDispatch = async (o, operator, grower, stage, tracking) => {
+      const panel = operator.locator(".dispatch-panel");
+      const read = async (el, selector, skuAttribute) => {
+        const items = await el.locator(selector).evaluateAll((nodes, attr) =>
+          Object.fromEntries(nodes.map((n) => [n.getAttribute(attr), {
+            name: n.querySelector("b").innerText.trim(),
+            quantity: n.querySelector("strong").innerText.trim(),
+          }])), skuAttribute);
+        return {
+          items,
+          stage: await el.locator(".dispatch-head b").innerText(),
+          tracking: (await el.locator(".waybill b").allInnerTexts())[0] || null,
+        };
+      };
+      assert((await panel.innerText()).includes(o.id));
+      assert((await grower.innerText()).includes(o.id));
+      const operatorView = await read(panel, "[data-order-sku]", "data-order-sku");
+      const farmView = await read(grower, "[data-pack-sku]", "data-pack-sku");
+      assert.deepEqual(operatorView, farmView);
+      assert.equal(farmView.stage, stage);
+      assert.equal(farmView.tracking, tracking);
+      assert.equal(Object.keys(farmView.items).length, Object.keys(o.items).length);
+      for (const [sku, count] of Object.entries(o.items))
+        assert.equal(farmView.items[sku].quantity, count + (sku === "tablebox" ? "상자" : "팩"));
+      comparisons.push({ brand: o.k, order: o.id, po, operator: operatorView, farm: farmView });
+    };
     for (const o of stored) {
       const bump = (m) =>
         clock("14:" + String(3 + o.i * 10 + m).padStart(2, "0"));
       bump(0);
+      let op = await staffRow(o);
       if (seasonal) {
         const received = await farmRow(o);
         assert((await received.innerText()).includes("농가 수신 완료"));
         await seasonal.verifyFarm(received, o);
+        await compareDispatch(o, op, received, "농가 수신 완료", null);
         await shot(o, "농가발주서", farm, received);
       }
-      let op = await staffRow(o);
       await op.getByRole("button", { name: "포장 시작", exact: true }).click();
       await op.getByLabel("송장 번호", { exact: true }).waitFor();
       assert(
@@ -296,6 +325,7 @@ async function exercise(browser, width) {
       );
       let fr = await farmRow(o);
       assert((await fr.innerText()).includes("포장"));
+      if (seasonal) await compareDispatch(o, op, fr, "포장 중", null);
       await visit(o.p, o.start + "#orders", ".orderrow");
       assert((await o.p.locator(".order-band").innerText()).includes("포장"));
       await op.getByLabel("송장 번호", { exact: true }).fill("12");
@@ -356,10 +386,7 @@ async function exercise(browser, width) {
           await op
             .getByRole("button", { name: "배송 완료", exact: true })
             .click();
-          await op
-            .locator(":scope > summary")
-            .filter({ hasText: "배송 완료" })
-            .waitFor();
+          await op.locator(baseline ? ":scope > summary" : ".dispatch-head b").filter({ hasText: "배송 완료" }).waitFor();
         }
         const expectedStage = status === "출고" ? "출고 완료" : "배송 완료";
         if (seasonal) {
@@ -378,11 +405,7 @@ async function exercise(browser, width) {
         );
         fr = await farmRow(o);
         if (seasonal) {
-          assert(
-            (await fr.locator(":scope > small").innerText()).includes(
-              expectedStage,
-            ),
-          );
+          await compareDispatch(o, op, fr, expectedStage, o.track);
           assert.equal(await fr.locator(".waybill b").innerText(), o.track);
           await seasonal.verifyFarm(fr, o);
         }
@@ -449,6 +472,10 @@ async function exercise(browser, width) {
       }
     }
     assert.deepEqual(issues, []);
+    if (seasonal) {
+      assert.equal(comparisons.length, 16);
+      if (dest) fs.writeFileSync(path.join(dest, "단계별대조-" + width + ".json"), JSON.stringify(comparisons, null, 2));
+    }
     if (seasonal && dest)
       fs.writeFileSync(
         path.join(dest, "대조-" + width + ".json"),
