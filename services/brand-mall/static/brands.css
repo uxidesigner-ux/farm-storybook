@@ -2680,7 +2680,11 @@ html[data-brand="ersa"] {
   border: 0;
 }
 #heroarea .cover-hecale { background: #542e34; color: #fff5e2; }
-#heroarea .cover-ersa { background: white; color: #292929; }
+#heroarea .cover-ersa {
+  --campaign-ground: #eeeeee;
+  background: var(--campaign-ground);
+  color: #292929;
+}
 #heroarea .coverphoto {
   position: absolute;
   inset: 0;
@@ -2694,6 +2698,16 @@ html[data-brand="ersa"] {
   height: 100%;
 }
 #heroarea .coverphoto picture img { object-fit: cover; object-position: 50% 50%; }
+#heroarea .cover-ersa .coverphoto {
+  background: radial-gradient(ellipse 37% 120% at 75% 50%, white 45%, var(--campaign-ground) 100%);
+}
+#heroarea .cover-ersa .coverphoto picture {
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(to right, transparent 30%, black 53%);
+}
+#heroarea .cover-ersa.campaign-mix .live-packs {
+  background: transparent;
+}
 #heroarea .campaign-layout {
   position: relative;
   height: 100%;
