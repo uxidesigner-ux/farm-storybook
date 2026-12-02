@@ -123,6 +123,9 @@ let browser;
           base + "/stores/" + brand + "/item/" + id + "?section=description",
         );
         await page.locator(".pd-opening").waitFor();
+        const photoLabels = page.locator(".producthero figcaption, .pd-article figcaption")
+          .filter({ hasText: /^(채소의 생김새|포장과 구성|상자에 담기는 재료|완성한 요리|판매 구성|상자에 담기는 채소|식탁에 담아낸 모습|상품 포장)$/ });
+        assert.equal(await photoLabels.count(), 0);
         assert(
           (await page.locator(".buybox h1").textContent()).startsWith(
             names[i] + " ",

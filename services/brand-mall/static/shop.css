@@ -569,12 +569,6 @@ figcaption {
   aspect-ratio: 1.08;
   align-self: start;
 }
-.producthero figcaption,
-.readingphoto figcaption {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-}
 .buybox {
   padding: 5px 0;
 }

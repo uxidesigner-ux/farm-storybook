@@ -359,7 +359,7 @@ function recipePanel(p, r, rows) {
       extra.push(product.name + " " + (needed - available) + " g");
   }
   extra.push(r.pantry);
-  return `<section class="pd-recipe" id="recipe"><figure>${storyPhoto(p, "dish", r.name)}<figcaption>${customPack(p) ? "상자에 담기는 재료" : "완성한 요리"}</figcaption></figure><div><p class="pd-meta">${esc(r.portions)} · ${esc(r.time)}</p><h2>${esc(r.name)}</h2><dl><dt>이 상품에서</dt><dd>${esc(supplied.join(", "))}</dd><dt>따로 준비</dt><dd>${esc(extra.join(", "))}</dd></dl>${list(r.steps, "ol")}</div></section>`;
+  return `<section class="pd-recipe" id="recipe"><figure>${storyPhoto(p, "dish", r.name)}</figure><div><p class="pd-meta">${esc(r.portions)} · ${esc(r.time)}</p><h2>${esc(r.name)}</h2><dl><dt>이 상품에서</dt><dd>${esc(supplied.join(", "))}</dd><dt>따로 준비</dt><dd>${esc(extra.join(", "))}</dd></dl>${list(r.steps, "ol")}</div></section>`;
 }
 export function productStory(p, selectionNote) {
   const rows = contentsFor(p),
@@ -371,12 +371,12 @@ export function productStory(p, selectionNote) {
   const pack = experience(),
     r = profile.recipe;
   return `<article class="pd-article" aria-label="${esc(p.name)} 상품설명">
-  <header class="pd-opening"><figure>${storyPhoto(p, "raw", profile.rawAlt)}<figcaption>채소의 생김새</figcaption></figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(profile.title)}</h2><p>${esc(profile.intro)}</p></div></header>
+  <header class="pd-opening"><figure>${storyPhoto(p, "raw", profile.rawAlt)}</figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(profile.title)}</h2><p>${esc(profile.intro)}</p></div></header>
   <nav class="pd-links" aria-label="상품설명 바로가기"><button type="button" data-jump="insidePack">구성·분량</button><button type="button" data-jump="keeping">손질·보관</button><button type="button" data-jump="recipe">레시피</button></nav>
   <section class="pd-points"><h2>구매 전 알아두세요</h2><dl>${profile.points.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>
   ${contentsTable(p, rows)}
   <aside class="pd-note"><h3>${esc(theme()[0])}의 ${esc(pack.notes)}</h3><p>${esc(brand === "gounbat" && p.photo.startsWith("mix:") ? "이번 상자의 선별 기준은 구성 품목별로 확인할 수 있어요." : brandComments[brand][p.id] || seasonalNote)}</p>${fold("배치 " + p.batch + " 선별 기록 보기", selectionNote)}</aside>
-  <section class="pd-parcel"><figure>${productPhoto(p, { big: true })}<figcaption>포장과 구성</figcaption></figure><div><h2>${esc(theme()[0])}의 포장</h2><p>${esc(packagingCopy(brand, p))}</p><p>판매 구성 · ${esc(p.composition)}. 실제 출하 포장 사양은 농가 확정 후 안내합니다.</p></div></section>
+  <section class="pd-parcel"><figure>${productPhoto(p, { big: true })}</figure><div><h2>${esc(theme()[0])}의 포장</h2><p>${esc(packagingCopy(brand, p))}</p><p>판매 구성 · ${esc(p.composition)}. 실제 출하 포장 사양은 농가 확정 후 안내합니다.</p></div></section>
   <section class="pd-care" id="keeping"><h2>${p.photo.startsWith("mix:") ? "원물별 손질과 보관" : "받은 날부터 남은 분량까지"}</h2><dl>${profile.handling.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="pd-storage"><strong>보관 안내</strong> ${esc(p.storage)}</p></section>
   ${recipePanel(p, r, rows)}
   <section class="pd-questions"><h2>구매 전 궁금한 점</h2>${profile.questions.map(([q, a]) => fold(q, `<p>${esc(a)}</p>`)).join("")}${cultivationNotes(rows)}</section>

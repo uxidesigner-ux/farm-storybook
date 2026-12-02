@@ -324,7 +324,7 @@ export function notes() {
     "의 판매 구성과 보관 방법" +
     '</p><div class="notes-layout"><figure class="readingphoto">' +
     productPhoto(p, { big: true, campaign: true, priority: true }) +
-    "<figcaption>포장과 구성</figcaption></figure><div class='note-facts'>" +
+    "</figure><div class='note-facts'>" +
     "<h2>" +
     esc(p.name) +
     "</h2><p>" +
@@ -439,13 +439,13 @@ function conditions(p) {
 }
 export function gallery(p, selected = 0) {
   const choices = [
-    ["pack", "상품 구성", "판매 구성"],
+    ["pack", "상품 구성"],
     ...(customPack(p)
-      ? [["raw", "구성 원물", "상자에 담기는 채소"]]
+      ? [["raw", "구성 원물"]]
       : [
-          ["dish", "식탁에서", "식탁에 담아낸 모습"],
-          ["pack", "포장 보기", "상품 포장"],
-          ["raw", "원물 보기", "채소의 생김새"],
+          ["dish", "식탁에서"],
+          ["pack", "포장 보기"],
+          ["raw", "원물 보기"],
         ]),
   ];
   if (!choices[selected]) selected = 0;
@@ -453,7 +453,7 @@ export function gallery(p, selected = 0) {
     role === "pack"
       ? productPhoto(p, { big: !thumb, priority: !thumb, decorative: thumb })
       : storyPhoto(p, role, thumb ? "" : p.name + " · " + label, !thumb, !thumb);
-  return `<figure class="producthero">${render(choices[selected])}<figcaption>${choices[selected][2]}</figcaption></figure>
+  return `<figure class="producthero">${render(choices[selected])}</figure>
     <div class="gallerytabs" aria-label="상품 사진">${choices.map((choice, i) => `<button data-photo="${i}" aria-pressed="${i === selected}"><span aria-hidden="true">${render(choice, true)}</span>${choice[1]}</button>`).join("")}</div>`;
 }
 function detailNavigation(variant) {

@@ -846,15 +846,6 @@ html:is([data-page="cart"], [data-page="checkout"]) .wrap.narrow {
 .pd-article figure > .compositephoto {
   display: flex;
 }
-.pd-article figcaption {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  background: rgba(21, 34, 24, 0.86);
-  color: white;
-  font-size: 11px;
-  padding: 4px 9px;
-}
 .pd-opening,
 .pd-parcel,
 .pd-recipe {
@@ -2460,17 +2451,6 @@ html:is([data-page="cart"], [data-page="checkout"])
   aspect-ratio: 1;
   height: auto;
 }
-.detail .pd-article figcaption {
-  position: static;
-  background: transparent;
-  color: var(--muted);
-  padding: 6px 0;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.detail .pd-recipe figcaption {
-  padding-inline: 12px;
-}
 .story-components > div {
   flex: 1;
   min-width: 0;
@@ -2671,14 +2651,6 @@ html[data-brand="ersa"] {
   background: #fff;
   color: #282828;
   border: 1px solid #dedede;
-}
-[data-brand="ersa"] :is(.producthero, .readingphoto, .usepanel, .pd-article) figcaption {
-  background: #fff;
-  color: #555;
-}
-[data-brand="ersa"] .producthero figcaption,
-[data-brand="ersa"] .readingphoto figcaption {
-  border: 1px solid var(--line);
 }
 
 /* Home campaigns share the shelf grid's left edge and extend to both window edges. */
