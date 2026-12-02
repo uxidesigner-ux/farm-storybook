@@ -172,7 +172,14 @@ async function render(refresh = false) {
       title = sku(id).name;
       if (changed) track("view_item", id);
     } else if (page === "cart") {
-      html = cart();
+      try {
+        const quote = Object.keys(db.cart).length
+          ? await api("quote", { cart: db.cart, offer: offer() })
+          : null;
+        html = cart(quote);
+      } catch (e) {
+        html = cart(null, e.message, Boolean(offer()));
+      }
       title = "장바구니";
     } else if (page === "checkout") {
       try {
@@ -229,9 +236,39 @@ async function render(refresh = false) {
       title = "페이지 안내";
     }
     if (rev !== revision || snapshot !== route()) return;
+    const active = page === "cart" && refresh ? document.activeElement : null;
+    const focusedAttrs = active?.matches("a[href],button")
+      ? [
+          "data-qty",
+          "data-id",
+          "data-remove",
+          "data-go-checkout",
+          "href",
+        ].filter((name) => active.hasAttribute(name))
+      : [];
+    const focusSelector = focusedAttrs.length
+      ? active.tagName +
+        focusedAttrs
+          .map(
+            (name) =>
+              "[" + name + '="' + CSS.escape(active.getAttribute(name)) + '"]',
+          )
+          .join("")
+      : "";
     document.documentElement.dataset.page = page;
     shell(page);
     main.innerHTML = html;
+    if (focusSelector) {
+      const next =
+        document.querySelector(focusSelector + ":not(:disabled)") ||
+        (active.dataset.id &&
+          main.querySelector(
+            '[data-id="' +
+              CSS.escape(active.dataset.id) +
+              '"][data-qty]:not(:disabled)',
+          ));
+      next?.focus({ preventScroll: true });
+    }
     for (const s of main.querySelectorAll("details>summary"))
       if (
         openKeys.has(s.textContent.match(/GB-[A-F0-9]+/)?.[0] || s.textContent)
@@ -395,9 +432,14 @@ document.addEventListener("click", async (event) => {
       const n = Number(b.dataset.qty),
         id = b.dataset.id;
       if (id) {
-        db.cart[id] = Math.max(1, db.cart[id] + n);
+        const currentQuantity = db.cart[id];
+        if (!currentQuantity) return;
+        const max = Math.min(sku(id).stock, sku(id).limit);
+        if (n > 0 && currentQuantity >= max) return;
+        db.cart[id] = Math.max(1, currentQuantity + n);
         saved();
-        $("#main").innerHTML = cart();
+        await render(true);
+        return;
       } else {
         updateDetailQuantity(sku(route().split("/")[1]), n);
       }
@@ -413,6 +455,10 @@ document.addEventListener("click", async (event) => {
       delete db.cart[b.dataset.remove];
       saved();
       render(true);
+    } else if (b.hasAttribute("data-clear-offer")) {
+      sessionStorage.removeItem(storageKey("harvest-offer"));
+      resetAttempt();
+      await render(true);
     } else if (b.hasAttribute("data-go-checkout")) {
       await api("quote", { cart: db.cart, offer: offer() });
       go("checkout");
@@ -509,6 +555,7 @@ document.addEventListener("submit", async (e) => {
         ...d,
         cart: db.cart,
         expected: db.quote.total,
+        review: db.quote.review,
         method: d.method,
         agree: !!d.agree,
         marketing: !!d.marketing,
@@ -616,7 +663,19 @@ document.addEventListener("submit", async (e) => {
       );
     }
   } catch (err) {
-    errorAt(f, err.message);
+    if (
+      err.code === "quote_changed" &&
+      f.isConnected &&
+      route() === "checkout"
+    ) {
+      await render(true);
+      const notice = $("#checkout .checkout-notice");
+      if (notice) {
+        notice.textContent = err.message;
+        notice.hidden = false;
+        notice.focus();
+      }
+    } else errorAt(f, err.message);
   } finally {
     lock = false;
     if (b.isConnected) {

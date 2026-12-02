@@ -626,6 +626,7 @@ html:is([data-page="cart"], [data-page="checkout"]) .wrap.narrow {
   .gallerytabs button {
     min-height: 44px;
   }
+  .cart-action,
   .mobilebuy {
     position: fixed;
     bottom: 0;
@@ -641,9 +642,11 @@ html:is([data-page="cart"], [data-page="checkout"]) .wrap.narrow {
     align-items: center;
     gap: 12px;
   }
+  .cart-action-total b,
   .mobilebuy b {
     font-size: 19px;
   }
+  .cart-action .btn,
   .mobilebuy .btn {
     min-height: 46px;
   }
@@ -1308,4 +1311,285 @@ html[data-page="notes"] .reading > p {
 .billitem > .live-packs {
   height: auto;
   aspect-ratio: 1;
+}
+/* Carry the same packing list through the purchase and its saved receipt. */
+html:is([data-page="complete"], [data-page="order"]) .wrap.narrow {
+  max-width: var(--wrap);
+}
+html:is([data-page="complete"], [data-page="order"])
+  .wrap.narrow
+  > :not(.crumb, h1) {
+  max-width: 960px;
+}
+html:is([data-page="cart"], [data-page="checkout"])
+  .wrap.narrow
+  > :is(.basketgrid, .checkoutgrid) {
+  max-width: 1200px;
+}
+.purchase-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin: 0 0 6px;
+  padding: 0 0 12px;
+  border-bottom: 2px solid var(--ink);
+}
+.purchase-heading h2,
+.narrow .purchase-heading h2 {
+  margin: 0;
+  font-size: clamp(18px, 2vw, 23px);
+}
+.purchase-heading > span,
+.line-composition,
+.line-quantity {
+  color: var(--muted);
+  font-size: 14px;
+}
+.purchase-line {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.purchase-line .thumb {
+  width: 82px;
+  height: 82px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--paper);
+}
+.purchase-line .thumb img,
+.purchase-line .thumb .live-packs {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.purchase-line .thumb small {
+  display: none;
+}
+.line-info {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.line-info strong {
+  font-size: clamp(16px, 1.3vw, 19px);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.line-composition {
+  line-height: 1.5;
+}
+.line-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.line-controls .qty {
+  margin: 3px 0;
+}
+.line-controls .qty button {
+  min-height: 40px;
+  min-width: 38px;
+}
+.line-end {
+  display: grid;
+  align-self: stretch;
+  align-content: center;
+  justify-items: end;
+  gap: 5px;
+}
+.cartrow .line-end {
+  align-content: space-between;
+}
+.line-end button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 40px;
+}
+.line-end b,
+.order-bottom b,
+.receipt-amount b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.shipping-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+.checkout-main {
+  min-width: 0;
+}
+.checkout-items {
+  margin-bottom: 32px;
+}
+.checkout-notice[hidden] {
+  display: none;
+}
+.receipt-products {
+  margin: 16px 0;
+}
+.purchase-record .receipt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+}
+.receipt-amount {
+  display: grid;
+  text-align: right;
+  gap: 2px;
+}
+.receipt-amount b {
+  font-size: 20px;
+}
+.receipt-next {
+  display: flex;
+  justify-content: flex-end;
+  margin: 12px 0 24px;
+}
+.orderrow.purchase-order {
+  display: block;
+  text-decoration: none;
+  color: var(--text);
+  padding: 0;
+  margin: 18px 0 26px;
+  border: 1px solid var(--line);
+}
+.purchase-order > .purchase-heading,
+.purchase-order > .purchase-line {
+  margin-inline: 20px;
+}
+.purchase-order .purchase-heading {
+  border-bottom: 0;
+  padding: 16px 0 0;
+}
+.purchase-order .purchase-heading h2 {
+  font-size: 17px;
+}
+.order-band,
+.order-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+}
+.order-band {
+  font-size: 14px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.order-bottom span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.purchase-order:hover .order-bottom span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .purchase-line {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 13px 0;
+  }
+  .purchase-line .thumb {
+    width: 64px;
+    height: 64px;
+  }
+  .purchase-heading > span,
+  .line-composition,
+  .line-quantity {
+    font-size: 13px;
+  }
+  .purchase-heading {
+    padding-bottom: 9px;
+  }
+  .line-end b {
+    font-size: 14px;
+  }
+  .line-controls .qty button {
+    min-width: 40px;
+    min-height: 44px;
+  }
+  .receipt-next .btn {
+    width: 100%;
+  }
+  .purchase-record .receipt,
+  .order-band,
+  .order-bottom {
+    padding: 12px;
+  }
+  .purchase-record .receipt h2 {
+    font-size: 18px;
+  }
+  .receipt-amount b {
+    font-size: 17px;
+  }
+  .purchase-order > .purchase-heading,
+  .purchase-order > .purchase-line {
+    margin-inline: 12px;
+  }
+  .order-band,
+  .order-bottom {
+    flex-wrap: wrap;
+  }
+}
+
+.line-basis,
+.line-part {
+  display: block;
+}
+.line-basis {
+  font-weight: 650;
+  color: var(--text);
+}
+.checkout-shortcut {
+  display: none;
+}
+@media (max-width: 700px) {
+  .checkout-shortcut {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    width: 100%;
+    gap: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 9px 12px;
+    margin-top: 10px;
+  }
+}
+
+.cart-action-total {
+  display: none;
+}
+@media (max-width: 700px) {
+  .cart-action-total {
+    display: grid;
+  }
+  .cart-action-total small {
+    color: var(--muted);
+  }
+  html:has(.cart-action) {
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  body:has(.cart-action) footer {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  body:has(.cart-action) #toast {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
 }

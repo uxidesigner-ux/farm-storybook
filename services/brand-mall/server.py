@@ -8,6 +8,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, unquote
 from commerce import (
     CommerceAdapter,
+    QuoteChanged,
+    review_signature,
     KST,
     digest,
     field,
@@ -133,6 +135,7 @@ def dispatch(store, c, path, d, sid):
             field(d, "offer"),
             slug or cfg["theme"],
         )
+        q["review"] = review_signature(q, slug or cfg["theme"])
         q.pop("need")
         q["lines"] = [store.public_sku(p) for p in q["lines"]]
         return q
@@ -875,6 +878,9 @@ class Handler(BaseHTTPRequestHandler):
                 headers["Set-Cookie"] = (
                     "harvest=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
                 )
+        except QuoteChanged as e:
+            status = 409
+            out = {"error": str(e), "code": "quote_changed"}
         except Forbidden:
             status = 403
             out = {"error": "권한 또는 조회 정보가 일치하지 않습니다."}

@@ -9,6 +9,37 @@ from catalog import PRODUCTS, THEMES, BATCHES, COMPONENTS, cap_defaults, initial
 KST = timezone(timedelta(hours=9))
 
 
+class QuoteChanged(ValueError):
+    """The customer's reviewed purchase terms changed before the order was placed."""
+
+
+def review_signature(quote, brand):
+    lines = [
+        [
+            p["id"],
+            p["name"],
+            p["qty"],
+            p["price"],
+            p["weight"],
+            p["composition"],
+            p["contents"],
+        ]
+        for p in sorted(quote["lines"], key=lambda item: item["id"])
+    ]
+    terms = [
+        brand,
+        lines,
+        quote["subtotal"],
+        quote["shipping"],
+        quote.get("benefit", 0),
+        quote["total"],
+        quote["ship"],
+    ]
+    return digest(
+        json.dumps(terms, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    )
+
+
 def now():
     return datetime.now(KST).isoformat(timespec="seconds")
 
@@ -426,9 +457,18 @@ class CommerceAdapter:
         if prior:
             o = self.get(c, "order", prior)
             return dict(id=prior, lookup=self.guestkey(c, o))
-        q = self.apply_offer(
-            c, self.quote(c, d.get("cart"), channel), sid, field(d, "offer"), brand
-        )
+        try:
+            q = self.apply_offer(
+                c, self.quote(c, d.get("cart"), channel), sid, field(d, "offer"), brand
+            )
+        except ValueError as err:
+            if "review" in d:
+                raise QuoteChanged(str(err)) from err
+            raise
+        if "review" in d and d["review"] != review_signature(q, brand):
+            raise QuoteChanged(
+                "상품 구성·수량·금액 또는 출고일이 변경되었습니다. 새 주문 내용을 확인하고 다시 동의해 주세요."
+            )
         cfg = self.cfg(c)
         benefit = q.pop("benefit", 0)
         require(

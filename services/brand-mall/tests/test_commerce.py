@@ -42,6 +42,18 @@ class Flow(unittest.TestCase):
         self.admin = Browser(self.s)
         self.admin.call("auth", mode="operator", password=self.s.store.adminpass)
 
+    def test_review_binds_brand_and_availability_before_payment(self):
+        payload = self.payload()
+        reviewed = self.a.call("quote", cart=payload["cart"])
+        self.admin.call("admin/config", theme="onari")
+        with self.assertRaisesRegex(ValueError, "409"):
+            self.a.call("checkout", **payload, review=reviewed["review"])
+        current = self.a.call("quote", cart=payload["cart"])
+        self.admin.call("admin/sku", id="tomato", paused=True)
+        with self.assertRaisesRegex(ValueError, "409"):
+            self.a.call("checkout", **payload, review=current["review"])
+        self.assertEqual(self.a.call("orders")["orders"], [])
+
     def test_old_box_keeps_original_component_counts(self):
         line = {"id": "tablebox", "parts": {"T": 1, "R": 2}}
         result = self.s.store.public_sku(line)

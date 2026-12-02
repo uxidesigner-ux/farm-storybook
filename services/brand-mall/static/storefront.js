@@ -15,6 +15,8 @@ import {
   wrap,
   photo,
   productPhoto,
+  purchaseLine,
+  purchaseHeading,
   customPack,
   sku,
   brand,
@@ -509,7 +511,7 @@ export function updateDetailQuantity(p, delta) {
 function mobileBuy(p, available) {
   return `<div class="mobilebuy"><span><small>${esc(p.weight)} × ${db.qty}</small><b>${money(p.price * db.qty)}</b></span><button class="btn primary" data-detail="1" data-add="${p.id}" ${available ? "" : "disabled"}>${available ? "장바구니에 담기" : "예약 마감"}</button></div>`;
 }
-export function cart() {
+export function cart(quote, quoteError = "", removableOffer = false) {
   const c = db.catalog.config,
     items = Object.entries(db.cart).filter(([id]) => sku(id));
   if (!items.length)
@@ -521,52 +523,24 @@ export function cart() {
         link("shop", "제철 상점 보기", "btn primary") +
         "</div>",
     );
-  let sum = 0,
-    blocked = false;
-  const rows = items
-    .map(([id, n]) => {
-      const p = sku(id);
-      sum += p.price * n;
-      blocked ||= n > Math.min(p.stock, p.limit);
-      return (
-        '<div class="cartrow"><div class="thumb">' +
-        productPhoto(p) +
-        "</div><div><h3>" +
-        link("item/" + id, esc(p.name), "plain") +
-        "</h3><small>" +
-        esc(p.weight) +
-        "</small>" +
-        qty(n, Math.min(p.limit, p.stock), id) +
-        (n > Math.min(p.stock, p.limit)
-          ? '<p class="warn">예약 수량을 줄이거나 삭제해 주세요.</p>'
-          : "") +
-        '</div><div class="rowend"><button data-remove="' +
-        id +
-        '" aria-label="' +
-        esc(p.name) +
-        ' 삭제">' +
-        icon("close", 16) +
-        "</button><b>" +
-        money(p.price * n) +
-        "</b></div></div>"
-      );
-    })
-    .join("");
-  const fee = sum >= c.free ? 0 : c.shipping;
+  const lines = items.map(([id, quantity]) => ({
+    ...sku(id),
+    ...(quote?.lines.find((row) => row.id === id) || {}),
+    qty: quantity,
+  }));
+  const subtotal =
+    quote?.subtotal ?? lines.reduce((sum, p) => sum + p.qty * p.price, 0);
+  const fee = quote?.shipping ?? (subtotal >= c.free ? 0 : c.shipping);
+  const blocked =
+    Boolean(quoteError) ||
+    lines.some((p) => p.qty > Math.min(p.stock, p.limit));
+  const total = quote?.total ?? subtotal + fee;
   return wrap(
     "장바구니",
     flowSteps(0) +
-      '<div class="basketgrid"><section class="basketitems"><h2>담은 상품 ' +
-      items.length +
-      "종</h2>" +
-      rows +
-      '</section><aside class="bill"><h2>결제 금액</h2><div class="totals"><dl>' +
-      pair("상품 합계", money(sum)) +
-      pair("예상 배송비", money(fee)) +
-      pair("결제 예정 금액", "<strong>" + money(sum + fee) + "</strong>") +
-      '</dl></div><button class="btn primary full" data-go-checkout ' +
-      (blocked ? "disabled" : "") +
-      ">주문서 작성</button></aside></div>" +
+      `<div class="basketgrid"><section class="basketitems">${purchaseHeading("담은 상품", lines)}${lines.map((p) => purchaseLine(p, { editable: true, variant: "cartrow" })).join("")}</section>
+    <aside class="bill"><h2>결제 금액</h2><dl>${pair("상품 합계", money(subtotal))}${pair("예상 배송비", money(fee))}${quote?.benefit ? pair("배송 혜택", "−" + money(quote.benefit)) : ""}${pair("결제 예정 금액", "<strong>" + money(total) + "</strong>")}</dl>
+    ${!blocked && fee > (quote?.benefit || 0) && c.free > subtotal ? `<p class="shipping-note">${money(c.free - subtotal)} 더 담으면 무료배송입니다.</p>` : ""}${quoteError ? '<p class="warn" role="alert">' + esc(quoteError) + "</p>" : ""}${removableOffer ? '<button class="textlink" data-clear-offer>배송 혜택 해제하고 다시 계산</button>' : ""}<div class="cart-action"><span class="cart-action-total"><small>${blocked ? "주문 조건 확인 필요" : "결제 예정"}</small><b>${money(total)}</b></span><button class="btn primary full" data-go-checkout ${blocked ? "disabled" : ""}>주문서 작성</button></div></aside></div>` +
       statusbox(),
   );
 }
@@ -585,13 +559,12 @@ export function checkout(q) {
   return wrap(
     "주문서",
     flowSteps(1) +
-      '<div class="mobilequote"><span>상품 ' +
-      q.lines.reduce((count, row) => count + row.qty, 0) +
-      '개 · 배송비 포함</span><button type="button" class="textlink" data-jump="checkoutSummary">총 ' +
+      '<form id="checkout" class="checkoutgrid"><div class="checkout-main"><p class="notice checkout-notice" role="alert" tabindex="-1" hidden></p><section class="checkout-items">' +
+      purchaseHeading("주문 상품", q.lines) +
+      q.lines.map((p) => purchaseLine(p, { variant: "billitem" })).join("") +
+      '<button class="checkout-shortcut" type="button" data-jump="checkoutSummary"><span>결제 예정 금액</span><b>' +
       money(q.total) +
-      " " +
-      icon("next", 14) +
-      '</button></div><form id="checkout" class="checkoutgrid"><section class="shipform"><h2>배송받을 곳</h2><p>모의 주문입니다. 시험용 수령 정보를 입력하세요.</p>' +
+      ' ↓</b></button></section><section class="shipform"><h2>배송받을 곳</h2><p>모의 주문입니다. 시험용 수령 정보를 입력하세요.</p>' +
       (!db.catalog.signed
         ? "<p>비회원으로 주문합니다. " +
           link("login", "회원 로그인", "textlink") +
@@ -628,29 +601,13 @@ export function checkout(q) {
         'required minlength="5" autocomplete="street-address"',
       ) +
       input("배송 요청사항 (선택)", "memo") +
-      '</div></section><aside class="bill" id="checkoutSummary"><h2>주문 확인</h2>' +
-      q.lines
-        .map(
-          (p) =>
-            '<div class="billitem">' +
-            productPhoto(p) +
-            "<span>" +
-            esc(p.name) +
-            "<small>" +
-            esc(p.weight) +
-            " × " +
-            p.qty +
-            "</small></span><b>" +
-            money(p.price * p.qty) +
-            "</b></div>",
-        )
-        .join("") +
-      "<dl>" +
+      '</div></section></div><aside class="bill" id="checkoutSummary"><h2>결제 확인</h2><dl>' +
       pair("상품 합계", money(q.subtotal)) +
       pair("배송비", money(q.shipping)) +
       (q.benefit
         ? pair("두 번째 식탁 배송 혜택", "−" + money(q.benefit))
         : "") +
+      pair("결제 예정 금액", "<strong>" + money(q.total) + "</strong>") +
       pair("예상 출고일", date(q.ship)) +
       pair("도착 예상", "택배 이동 후 확인") +
       "</dl>" +
