@@ -1,0 +1,651 @@
+"""Local commerce adapter. All stock, order, event and ledger writes share a SQLite transaction."""
+
+import copy, hashlib, hmac, json, os, re, secrets, sqlite3, statistics
+from contextlib import contextmanager
+from datetime import datetime, date, timedelta, timezone
+from pathlib import Path
+from catalog import PRODUCTS, THEMES, initial
+
+KST = timezone(timedelta(hours=9))
+
+
+def now():
+    return datetime.now(KST).isoformat(timespec="seconds")
+
+
+def token():
+    return secrets.token_urlsafe(24)
+
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def password(value, salt):
+    return hashlib.pbkdf2_hmac("sha256", value.encode(), salt.encode(), 210000).hex()
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def integer(v, lo=0, hi=10000000):
+    require(type(v) is int and lo <= v <= hi, "입력 범위와 정수를 확인해 주세요.")
+    return v
+
+
+def field(d, k, limit=150):
+    return str(d.get(k, "")).strip()[:limit]
+
+
+class CommerceAdapter:
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        self.folder.mkdir(exist_ok=True, parents=True, mode=0o700)
+        self.db = self.folder / "store.sqlite"
+        with self.tx() as c:
+            c.execute(
+                "create table if not exists records (kind text,key text,value text not null,primary key(kind,key))"
+            )
+            if not self.get(c, "cfg", "store"):
+                self.put(c, "cfg", "store", initial())
+                for p in PRODUCTS:
+                    self.put(c, "sku", p["id"], p)
+                self.put(c, "secret", "salt", token())
+            cfg = self.cfg(c)
+            if "notesBySku" not in cfg:
+                cfg["notesBySku"] = {
+                    p["id"]: {
+                        "batch": batch,
+                        "stats": cfg["noteStats"] if p["id"] == "mandarin" else None,
+                    }
+                    for p, batch in zip(
+                        PRODUCTS, [cfg["batch"], "ORA-01", "LEM-01", "DUO-01"]
+                    )
+                }
+                self.put(c, "cfg", "store", cfg)
+            demo = self.get(c, "sku", "mandarin")
+            if demo and demo["photo"] == "mandarin":
+                demo["photo"] = "plated"
+                self.put(c, "sku", "mandarin", demo)
+            for default in PRODUCTS:
+                item = self.get(c, "sku", default["id"])
+                if "portion" not in item:
+                    item.update(
+                        portion=default["portion"], prepTime=default["prepTime"]
+                    )
+                    self.put(c, "sku", item["id"], item)
+        self.passfile = self.folder / "operator.key"
+        if not self.passfile.exists():
+            fd = os.open(self.passfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w") as fh:
+                fh.write(token())
+        self.adminpass = self.passfile.read_text().strip()
+
+    @contextmanager
+    def tx(self):
+        c = sqlite3.connect(self.db, timeout=15)
+        try:
+            c.execute("begin immediate")
+            yield c
+            c.commit()
+        except BaseException:
+            c.rollback()
+            raise
+        finally:
+            c.close()
+
+    def get(self, c, k, i):
+        row = c.execute(
+            "select value from records where kind=? and key=?", (k, i)
+        ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def put(self, c, k, i, v):
+        c.execute(
+            "insert into records values(?,?,?) on conflict(kind,key) do update set value=excluded.value",
+            (k, i, json.dumps(v, ensure_ascii=False)),
+        )
+
+    def all(self, c, k):
+        rows = [
+            json.loads(r[0])
+            for r in c.execute(
+                "select value from records where kind=? order by rowid", (k,)
+            )
+        ]
+        if k == "sku":
+            rank = {p["id"]: i for i, p in enumerate(PRODUCTS)}
+            rows.sort(key=lambda p: rank.get(p["id"], len(rank)))
+        return rows
+
+    def log(self, c, event, sid, **data):
+        ts = datetime.now(KST)
+        visit = self.get(c, "visit", sid)
+        if not visit or ts - datetime.fromisoformat(visit["last"]) > timedelta(
+            minutes=30
+        ):
+            visit = {"id": token()}
+        visit["last"] = ts.isoformat()
+        self.put(c, "visit", sid, visit)
+        self.put(
+            c,
+            "event",
+            token(),
+            dict(event=event, sid=sid, visit=visit["id"], time=now(), **data),
+        )
+
+    def cfg(self, c):
+        return self.get(c, "cfg", "store")
+
+    def stock(self, cfg, sku, channel="brand"):
+        if sku["paused"] or datetime.now(KST).date() > date.fromisoformat(
+            cfg["week"]
+        ) + timedelta(days=6):
+            return 0
+        caps = cfg["weeks"][cfg["week"]]
+
+        def remaining(comp):
+            v = caps[comp]
+            used = v["usedBrand"] + v["usedSmart"]
+            if v["confirmed"] < used:
+                return 0
+            return min(
+                v[channel] - v["used" + channel.title()],
+                min(v["cap"], v["confirmed"]) * 7 // 10 - used,
+                min(v["cap"], v["confirmed"]) - v["safety"] - used,
+            )
+
+        return max(0, min(remaining(k) // n for k, n in sku["parts"].items()))
+
+    def shipdate(self, cfg):
+        t = datetime.now(KST)
+        d = max(t.date(), date.fromisoformat(cfg["week"]))
+        days = cfg["shipDays"] + (
+            d == t.date() and t.strftime("%H:%M") >= cfg["cutoff"]
+        )
+        while days or d.weekday() > 4 or d.isoformat() in cfg["holidays"]:
+            d += timedelta(days=1)
+            if d.weekday() < 5 and d.isoformat() not in cfg["holidays"] and days:
+                days -= 1
+        return d.isoformat()
+
+    def describe(self, c, cfg, p):
+        note = cfg["notesBySku"][p["id"]]
+        components = []
+        batches = []
+        for code, n in p["parts"].items():
+            source = self.get(
+                c, "sku", {"M": "mandarin", "O": "orange", "L": "lemon"}[code]
+            )
+            components.append(
+                source["name"]
+                + " "
+                + source["weight"]
+                + (" × " + str(n) if n > 1 else "")
+            )
+            batches.append(cfg["notesBySku"][source["id"]]["batch"])
+        return {
+            **p,
+            "batch": note["batch"],
+            "note": note["stats"],
+            "componentBatches": batches,
+            "composition": " + ".join(components),
+        }
+
+    def catalog(self, c):
+        cfg = self.cfg(c)
+        public = {
+            k: cfg[k]
+            for k in (
+                "theme",
+                "shipping",
+                "free",
+                "cutoff",
+                "blocked",
+                "notice",
+                "week",
+                "batch",
+                "replyHours",
+                "noteStats",
+            )
+        }
+        return dict(
+            config=public,
+            themes=THEMES,
+            ship=self.shipdate(cfg),
+            items=[
+                dict(
+                    self.public_sku(self.describe(c, cfg, p)), stock=self.stock(cfg, p)
+                )
+                for p in self.all(c, "sku")
+            ],
+        )
+
+    def public_sku(self, p):
+        return {
+            k: v for k, v in p.items() if k not in ("cost", "map", "parts", "paused")
+        }
+
+    def quote(self, c, cart, channel="brand"):
+        require(
+            isinstance(cart, dict) and 0 < len(cart) <= 12,
+            "장바구니에 상품을 담아 주세요.",
+        )
+        cfg = self.cfg(c)
+        lines = []
+        need = {}
+        for code, qty in cart.items():
+            p = self.get(c, "sku", code)
+            require(p, "상품 구성을 다시 선택해 주세요.")
+            integer(qty, 1, p["limit"])
+            require(
+                qty <= self.stock(cfg, p, channel),
+                p["name"] + "의 예약 가능 수량이 부족합니다. 수량을 조정해 주세요.",
+            )
+            lines.append({**self.describe(c, cfg, p), "qty": qty, "week": cfg["week"]})
+            for k, n in p["parts"].items():
+                need[k] = need.get(k, 0) + n * qty
+        for k, n in need.items():
+            require(
+                n <= self.stock(cfg, {"paused": False, "parts": {k: 1}}, channel),
+                "같은 구성품의 남은 수량을 초과했습니다. 장바구니 수량을 줄여 주세요.",
+            )
+        subtotal = sum(l["qty"] * l["price"] for l in lines)
+        fee = cfg["shipping"] if subtotal < cfg["free"] else 0
+        return dict(
+            lines=lines,
+            subtotal=subtotal,
+            shipping=fee,
+            total=subtotal + fee,
+            need=need,
+            ship=self.shipdate(cfg),
+        )
+
+    def apply_offer(self, c, q, sid, origin):
+        if not origin:
+            return q
+        order = self.get(c, "order", origin)
+        require(
+            self.owns(c, sid, order)
+            and order.get("marketing")
+            and order.get("offer")
+            and not order["offer"].get("redeemed"),
+            "배송 혜택을 다시 확인해 주세요.",
+        )
+        offer = order["offer"]
+        cfg = self.cfg(c)
+        margin = (
+            q["total"]
+            - sum(l["cost"] * l["qty"] for l in q["lines"])
+            - cfg["labor"]
+            - cfg["packCost"]
+            - cfg["freight"]
+            - ((q["total"] * cfg["feeBps"] + 5000) // 10000)
+        )
+        grant = min(q["shipping"], offer["limit"], max(0, margin - 1))
+        q["benefit"] = grant
+        q["total"] -= grant
+        return q
+
+    def session(self, c, sid):
+        return self.get(c, "session", sid) or {}
+
+    def owns(self, c, sid, o):
+        s = self.session(c, sid)
+        return o and (
+            o["sid"] == sid
+            or (s.get("member") and o["member"] == s["member"])
+            or o["id"] in s.get("grants", [])
+        )
+
+    def guestkey(self, c, o):
+        return hmac.new(
+            self.get(c, "secret", "salt").encode(), o["id"].encode(), hashlib.sha256
+        ).hexdigest()[:16]
+
+    def charge(self, c, d, sid, channel="brand"):
+        key = field(d, "attempt")
+        require(re.fullmatch(r"[\w-]{8,90}", key), "주문서를 다시 열어 주세요.")
+        key = channel + ":" + sid + ":" + key
+        prior = self.get(c, "attempt", key)
+        if prior:
+            o = self.get(c, "order", prior)
+            return dict(id=prior, lookup=self.guestkey(c, o))
+        q = self.apply_offer(
+            c, self.quote(c, d.get("cart"), channel), sid, field(d, "offer")
+        )
+        cfg = self.cfg(c)
+        benefit = q.pop("benefit", 0)
+        require(
+            d.get("expected") == q["total"],
+            "금액이 변경되었습니다. 장바구니에서 새 금액을 확인해 주세요.",
+        )
+        name = field(d, "name", 60)
+        phone = re.sub(r"[- ]", "", field(d, "phone"))
+        z = field(d, "zip")
+        addr = field(d, "address")
+        require(
+            len(name) >= 2 and re.fullmatch(r"0\d{9,10}", phone),
+            "수령인 이름과 연락처를 확인해 주세요.",
+        )
+        require(
+            re.fullmatch(r"\d{5}", z) and len(addr) >= 5,
+            "우편번호 5자리와 도로명 주소를 확인해 주세요.",
+        )
+        require(
+            not any(z.startswith(prefix) for prefix in cfg["blocked"]),
+            "현재 예시 배송 제외 지역입니다. 다른 주소를 입력해 주세요.",
+        )
+        require(
+            d.get("agree") is True, "주문 처리와 배송을 위한 필수 동의를 확인해 주세요."
+        )
+        if d.get("method") == "fail":
+            self.log(c, "payment_failed", sid)
+            return {
+                "failed": "모의 결제 승인이 거절됐습니다. 입력 내용은 보관했습니다. 모의 카드 승인을 선택해 다시 시도하세요."
+            }
+        require(d.get("method") in ("mock", "channel"), "결제수단을 확인해 주세요.")
+        oid = "GB-" + secrets.token_hex(5).upper()
+        s = self.session(c, sid)
+        customer = (
+            s.get("member")
+            or hmac.new(
+                self.get(c, "secret", "salt").encode(), phone.encode(), hashlib.sha256
+            ).hexdigest()
+        )
+        priororders = [
+            o
+            for o in self.all(c, "order")
+            if o["customer"] == customer and o["status"] != "환불완료"
+        ]
+        for comp, num in q["need"].items():
+            cfg["weeks"][cfg["week"]][comp]["used" + channel.title()] += num
+        costs = {k: cfg[k] for k in ("packCost", "labor", "freight")}
+        costs.update(
+            raw=sum(p["qty"] * p["cost"] for p in q["lines"]),
+            fee=((q["total"] * cfg["feeBps"] + 5000) // 10000),
+            reship=0,
+            waste=0,
+        )
+        o = dict(
+            **q,
+            id=oid,
+            channel=channel,
+            week=cfg["week"],
+            created=now(),
+            member=s.get("member"),
+            sid=sid,
+            customer=customer,
+            source=field(d, "source", 50) or "direct",
+            discount=0,
+            benefit=benefit,
+            repeat=bool(priororders),
+            name=name,
+            phone=phone,
+            zip=z,
+            address=addr,
+            memo=field(d, "memo"),
+            status="결제완료",
+            history=[["결제대기", now(), "고객"], ["결제완료", now(), "모의 결제"]],
+            tracking="",
+            shipped="",
+            delivered="",
+            claims=[],
+            refunds=[],
+            returned={},
+            costs=costs,
+            incident=False,
+            reviews=[],
+            arrived=False,
+            marketing=d.get("marketing") is True,
+            diary={},
+            messages=[],
+            offer=None
+        )
+        if d.get("offer"):
+            origin = self.get(c, "order", d["offer"])
+            origin["offer"]["redeemed"] = oid
+            self.put(c, "order", origin["id"], origin)
+        self.put(c, "order", oid, o)
+        self.put(c, "cfg", "store", cfg)
+        self.put(c, "attempt", key, oid)
+        self.put(
+            c,
+            "consent",
+            token(),
+            dict(
+                order=oid,
+                required=True,
+                marketing=d.get("marketing") is True,
+                time=now(),
+                version="demo-1",
+            ),
+        )
+        for e in ["purchase", "reservation_join"] + (
+            ["repurchase"] if priororders else []
+        ):
+            self.log(c, e, sid, order=oid)
+        return dict(id=oid, lookup=self.guestkey(c, o))
+
+    def change(self, c, o, action, d, actor):
+        cfg = self.cfg(c)
+        status = o["status"]
+
+        def mark(state):
+            o["status"] = state
+            o["history"].append([state, now(), actor])
+
+        stages = ["결제완료", "발주전달", "농가수신", "포장", "출고", "배송완료"]
+        if action == "advance":
+            require(
+                not o.get("hold"),
+                "회수 대상 주문입니다. 고객과 취소·환불을 처리해 주세요.",
+            )
+            require(status in stages[:-1], "다음 출고 단계로 진행할 수 없습니다.")
+            nxt = stages[stages.index(status) + 1]
+            if nxt == "출고":
+                tr = field(d, "tracking")
+                require(
+                    re.fullmatch(r"[0-9]{8,18}", tr),
+                    "송장 번호 8~18자리를 입력해 주세요.",
+                )
+                o["tracking"] = tr
+                o["shipped"] = now()
+            if nxt == "배송완료":
+                o["delivered"] = now()
+            mark(nxt)
+        elif action == "claim":
+            reason = field(d, "reason")
+            require(
+                reason
+                in (
+                    "출고 전 취소",
+                    "품질 불량",
+                    "누락",
+                    "오배송",
+                    "단순 변심",
+                    "배송 지연",
+                    "구성 변경 거절",
+                ),
+                "사유를 선택해 주세요.",
+            )
+            require(
+                status not in ("환불완료", "취소요청", "반품요청")
+                and not any(not a["resolved"] for a in o["claims"]),
+                "기존 요청의 처리 상황을 확인해 주세요.",
+            )
+            if o["shipped"]:
+                require(
+                    reason != "출고 전 취소",
+                    "출고된 주문은 반품·품질 문의로 접수해 주세요.",
+                )
+            o["claims"].append(
+                dict(
+                    reason=reason,
+                    detail=field(d, "detail", 500),
+                    opened=now(),
+                    resolved="",
+                    previous=status,
+                    owner="",
+                    burden="",
+                )
+            )
+            if reason in ("품질 불량", "오배송", "배송 지연", "누락"):
+                o["incident"] = True
+            mark("반품요청" if o["shipped"] else "취소요청")
+            self.log(c, "cs_open", o["sid"], order=o["id"])
+            self.log(c, "cancel_request", o["sid"], order=o["id"])
+        elif action in ("refund", "reship", "close"):
+            require(
+                o["claims"] and not o["claims"][-1]["resolved"],
+                "접수된 요청이 없습니다.",
+            )
+            claim = o["claims"][-1]
+            claim["burden"] = field(d, "burden") or "브랜드"
+            claim["owner"] = actor
+            if action == "refund":
+                paid = o["total"] - sum(r["amount"] for r in o["refunds"])
+                amount = integer(d.get("amount"), 1, min(paid, cfg["refundLimit"]))
+                full = amount == paid
+                restored = {}
+                # A price adjustment keeps units consumed. Explicit whole-unit refunds may restore unshipped units.
+                units = d.get("units") or {}
+                require(isinstance(units, dict), "복원할 구성을 확인해 주세요.")
+                require(
+                    all(k in {p["id"] for p in o["lines"]} for k in units),
+                    "주문 구성을 확인해 주세요.",
+                )
+                value = 0
+                for p in o["lines"]:
+                    left = p["qty"] - o["returned"].get(p["id"], 0)
+                    q = left if full else integer(units.get(p["id"], 0), 0, left)
+                    if not full:
+                        value += q * p["price"]
+                    if not o["shipped"] and q:
+                        o["costs"]["raw"] = max(0, o["costs"]["raw"] - q * p["cost"])
+                        o["returned"][p["id"]] = o["returned"].get(p["id"], 0) + q
+                        for k, n in p["parts"].items():
+                            restored[k] = restored.get(k, 0) + q * n
+                require(value <= amount, "반환 수량의 상품 금액을 확인해 주세요.")
+                for k, n in restored.items():
+                    cfg["weeks"][o["week"]][k]["used" + o["channel"].title()] -= n
+                self.put(c, "cfg", "store", cfg)
+                o["refunds"].append(dict(amount=amount, time=now(), restored=restored))
+                self.log(c, "refund", o["sid"], order=o["id"])
+                if full and not o["shipped"]:
+                    for k in ("raw", "packCost", "labor", "freight", "fee"):
+                        o["costs"][k] = 0
+                mark("환불완료" if full else claim["previous"])
+            elif action == "reship":
+                require(
+                    o["shipped"] and claim["reason"] in ("품질 불량", "누락", "오배송"),
+                    "출고 후 품질·오배송·누락 접수만 재발송할 수 있습니다.",
+                )
+                require(
+                    re.fullmatch(r"\d{8,18}", field(d, "tracking")),
+                    "재발송 송장을 입력해 주세요.",
+                )
+                caps = cfg["weeks"][cfg["week"]]
+                for k, n in o["need"].items():
+                    v = caps[k]
+                    require(
+                        n
+                        <= min(
+                            v["safety"] - v.get("reshipUsed", 0),
+                            v["confirmed"]
+                            - v["usedBrand"]
+                            - v["usedSmart"]
+                            - v.get("reshipUsed", 0),
+                        ),
+                        "재발송 안전 여유가 부족합니다. 농가 확약과 배분을 확인해 주세요.",
+                    )
+                for k, n in o["need"].items():
+                    caps[k]["reshipUsed"] = caps[k].get("reshipUsed", 0) + n
+                store.put(c, "cfg", "store", cfg)
+                o["tracking"] = field(d, "tracking")
+                o["costs"]["reship"] += integer(d.get("cost"), 1)
+                mark("재발송")
+            else:
+                mark(claim["previous"])
+            claim["resolved"] = now()
+            self.log(c, "cs_resolved", o["sid"], order=o["id"])
+        elif action == "reship_delivered":
+            require(status == "재발송", "재발송 상태를 확인해 주세요.")
+            o["delivered"] = now()
+            mark("배송완료")
+        elif action == "diary":
+            day = integer(d.get("day"), 3, 7)
+            require(day in (3, 7) and o["delivered"], "도착 후 사용 기록입니다.")
+            require(
+                (
+                    datetime.now(KST).date() - date.fromisoformat(o["delivered"][:10])
+                ).days
+                >= day,
+                "아직 기록일이 되지 않았습니다.",
+            )
+            body = field(d, "detail", 500)
+            require(
+                body and str(day) not in o.setdefault("diary", {}),
+                "기록 내용과 작성 상태를 확인해 주세요.",
+            )
+            o["diary"][str(day)] = {"body": body, "time": now()}
+        elif action == "unsubscribe":
+            require(o.get("marketing"), "수신 동의 상태를 확인해 주세요.")
+            o["marketing"] = False
+            o["optout"] = now()
+            self.put(
+                c,
+                "consent",
+                token(),
+                dict(order=o["id"], marketing=False, time=now(), version="demo-1"),
+            )
+        elif action == "arrive":
+            require(status == "배송완료", "배송 완료 후 기록할 수 있습니다.")
+            o["arrived"] = True
+        elif action == "review":
+            require(
+                o["delivered"] and not o["reviews"],
+                "배송 완료 후 한 번 기록할 수 있습니다.",
+            )
+            body = field(d, "detail", 500)
+            require(len(body) >= 2, "두 글자 이상 작성해 주세요.")
+            code = field(d, "sku") or o["lines"][0]["id"]
+            require(
+                any(l["id"] == code for l in o["lines"]), "구매한 상품을 선택해 주세요."
+            )
+            o["reviews"].append(
+                dict(
+                    body=body,
+                    time=now(),
+                    sku=code,
+                    share=d.get("share") is True,
+                    approved=False,
+                )
+            )
+        elif action == "exception":
+            require(
+                field(d, "owner") and field(d, "detail"),
+                "담당자와 안내 내용을 입력해 주세요.",
+            )
+            o["incident"] = True
+            o["history"].append([field(d, "detail"), now(), field(d, "owner")])
+        else:
+            raise ValueError("처리 방식을 확인해 주세요.")
+        self.put(c, "order", o["id"], o)
+
+    def masked(self, o, admin=False):
+        out = {k: v for k, v in o.items() if k not in ("sid", "customer", "member")}
+        if not admin:
+            out.pop("costs", None)
+            out.pop("need", None)
+            out["lines"] = [self.public_sku(p) for p in o["lines"]]
+        return out
+
+    def profit(self, o):
+        return (
+            o["total"]
+            - sum(r["amount"] for r in o["refunds"])
+            - sum(o["costs"].values())
+        )

@@ -1,0 +1,508 @@
+import {
+  $,
+  api,
+  db,
+  esc,
+  link,
+  sku,
+  saveCart,
+  toast,
+  track,
+  wrap,
+  theme,
+} from "./shared.js";
+import {
+  shell,
+  hero,
+  home,
+  shop,
+  item,
+  gallery,
+  notes,
+  cart,
+  checkout,
+} from "./storefront.js";
+let auth, orders, order, help, alertPage, admin, farm, orderList;
+async function loadView(page) {
+  if (
+    !auth &&
+    [
+      "orders",
+      "order",
+      "complete",
+      "help",
+      "alert",
+      "login",
+      "join",
+      "admin",
+      "farm",
+    ].includes(page)
+  )
+    ({ auth, orders, order, help, alertPage } = await import("./customer.js"));
+  if (!admin && ["admin", "farm"].includes(page))
+    ({ admin, farm, orderList } = await import("./admin.js"));
+}
+let revision = 0,
+  current = "",
+  orderData = null,
+  adminData = null,
+  lock = false,
+  noteObserver = null;
+const source = new URLSearchParams(location.search).get("utm_source");
+if (source) sessionStorage.setItem("harvest-source", source.slice(0, 50));
+const route = () =>
+  location.hash.slice(1) ||
+  { "/admin": "admin", "/farm": "farm" }[location.pathname] ||
+  (location.pathname.startsWith("/item/")
+    ? location.pathname.slice(1)
+    : "home");
+const go = (path) => {
+  if (route() === path) render();
+  else location.hash = path;
+};
+const offer = () => sessionStorage.getItem("harvest-offer") || "";
+const getSource = () => sessionStorage.getItem("harvest-source") || "direct";
+function resetAttempt() {
+  sessionStorage.removeItem("harvest-attempt");
+}
+function attempt() {
+  let k = sessionStorage.getItem("harvest-attempt");
+  if (!k) {
+    k = crypto.randomUUID();
+    sessionStorage.setItem("harvest-attempt", k);
+  }
+  return k;
+}
+function saved() {
+  saveCart();
+  resetAttempt();
+  if (!Object.keys(db.cart).length) sessionStorage.removeItem("harvest-offer");
+}
+function zipCheck(el) {
+  if (!el) return;
+  const v = el.value,
+    denied =
+      v.length === 5 && db.catalog.config.blocked.some((s) => v.startsWith(s));
+  el.setCustomValidity(
+    denied ? "이 우편번호는 예시 배송 제외 지역입니다." : "",
+  );
+  const hint = $("#zipcheck");
+  if (hint) {
+    hint.classList.toggle("warn", denied);
+    hint.textContent =
+      v.length !== 5
+        ? ""
+        : denied
+          ? "배송 제외 지역입니다. 다른 수령지를 입력해 주세요."
+          : "예시 배송 가능 지역입니다.";
+  }
+}
+function errorAt(el, msg) {
+  const target = el?.querySelector(".feedback") || $("#main .feedback");
+  if (target) {
+    target.textContent = msg;
+    target.scrollIntoView({ block: "nearest" });
+  } else toast(msg);
+}
+async function render(refresh = false) {
+  const rev = ++revision,
+    [page, id] = route().split("/");
+  const main = $("#main");
+  const changed = current !== route();
+  const existingY = scrollY;
+  const openKeys = refresh
+    ? new Set(
+        Array.from(main.querySelectorAll("details[open]>summary")).map(
+          (s) => s.textContent.match(/GB-[A-F0-9]+/)?.[0] || s.textContent,
+        ),
+      )
+    : new Set();
+  main.setAttribute("aria-busy", "true");
+  try {
+    const [data] = await Promise.all([api("catalog"), loadView(page)]);
+    if (rev !== revision) return;
+    db.catalog = data;
+    shell(page);
+    let html, title;
+    const snapshot = route();
+    if (page === "home") {
+      html = home();
+      title = "제철 상점";
+      if (changed) track("view_home");
+    } else if (page === "shop") {
+      html = shop();
+      title = "제철 상점";
+    } else if (page === "notes") {
+      html = notes();
+      title = "선별 노트";
+      if (changed) track("view_selection_note", "mandarin");
+    } else if (page === "item" && sku(id)) {
+      if (changed) db.qty = 1;
+      db.qty = Math.max(1, Math.min(db.qty, sku(id).stock, sku(id).limit));
+      html = item(sku(id));
+      title = sku(id).name;
+      if (changed) track("view_item", id);
+    } else if (page === "cart") {
+      html = cart();
+      title = "장바구니";
+    } else if (page === "checkout") {
+      try {
+        db.quote = await api("quote", { cart: db.cart, offer: offer() });
+        html = checkout(db.quote);
+        title = "주문서";
+        if (changed) track("begin_checkout");
+      } catch (e) {
+        html = wrap(
+          "주문서를 열 수 없습니다",
+          '<p class="notice">' +
+            esc(e.message) +
+            "</p>" +
+            link("cart", "장바구니 조정", "btn primary"),
+        );
+        title = "주문서 확인";
+      }
+    } else if (page === "orders") {
+      html = orders((await api("orders")).orders);
+      title = "주문 조회";
+    } else if (["order", "complete"].includes(page)) {
+      const out = await api("order", { id });
+      orderData = out.order;
+      html = order(orderData, out.lookup, page === "complete");
+      title = "주문 상세";
+    } else if (page === "help") {
+      html = help((await api("inquiries")).rows);
+      title = "이용 안내";
+    } else if (page === "alert") {
+      html = alertPage();
+      title = "출시 알림";
+    } else if (["login", "join"].includes(page)) {
+      html = auth(page);
+      title = "회원 계정";
+    } else if (page === "admin") {
+      if (data.role === "operator") {
+        adminData = await api("admin/data");
+        html = admin(adminData);
+      } else html = auth("admin");
+      title = "운영 센터";
+    } else if (page === "farm") {
+      html = ["farm", "operator"].includes(data.role)
+        ? farm((await api("admin/farm")).rows)
+        : auth("farm");
+      title = "농가 발주서";
+    } else {
+      html = wrap(
+        "페이지를 찾을 수 없습니다",
+        link("home", "상점으로", "btn primary"),
+      );
+      title = "페이지 안내";
+    }
+    if (rev !== revision || snapshot !== route()) return;
+    main.innerHTML = html;
+    for (const s of main.querySelectorAll("details>summary"))
+      if (
+        openKeys.has(s.textContent.match(/GB-[A-F0-9]+/)?.[0] || s.textContent)
+      )
+        s.parentElement.open = true;
+    document.title = title + " · " + theme()[0];
+    current = snapshot;
+    noteObserver?.disconnect();
+    if (changed && page === "item" && $("#record")) {
+      noteObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            track("view_selection_note", id);
+            noteObserver.disconnect();
+          }
+        },
+        { threshold: 0.25 },
+      );
+      noteObserver.observe($("#record"));
+    }
+    if (page === "checkout") {
+      let draft = {};
+      try {
+        draft = JSON.parse(sessionStorage.getItem("harvest-form") || "{}");
+      } catch {}
+      for (const [k, v] of Object.entries(draft)) {
+        const el = $("#checkout")?.elements[k];
+        if (el && el.type !== "checkbox") el.value = v;
+      }
+      zipCheck($("#checkout [name=zip]"));
+    }
+    if (changed && !refresh) {
+      window.scrollTo(0, 0);
+      main.focus({ preventScroll: true });
+    } else window.scrollTo(0, existingY);
+  } catch (e) {
+    if (rev === revision) {
+      main.innerHTML = wrap(
+        "화면을 열 수 없습니다",
+        '<p class="notice">' +
+          esc(e.message) +
+          '</p><button class="btn" data-retry>다시 시도</button> ' +
+          link("home", "상점으로", "btn"),
+      );
+    }
+  } finally {
+    if (rev === revision) main.setAttribute("aria-busy", "false");
+  }
+}
+function add(id, count) {
+  const p = sku(id),
+    n = (db.cart[id] || 0) + count;
+  if (!p || n > Math.min(p.stock, p.limit))
+    throw Error(
+      "담을 수 있는 수량을 초과했습니다. 장바구니 수량을 확인해 주세요.",
+    );
+  db.cart[id] = n;
+  saved();
+  track("add_to_cart", id);
+  shell(route().split("/")[0]);
+}
+document.addEventListener("click", async (event) => {
+  if (event.target.closest(".skip")) {
+    event.preventDefault();
+    $("#main").focus();
+    return;
+  }
+  const b = event.target.closest("button");
+  if (!b || (b.type === "submit" && b.closest("form")) || b.disabled) return;
+  try {
+    if (b.hasAttribute("data-slide")) {
+      const direction = b.dataset.slide;
+      db.slide = (db.slide + Number(direction) + 3) % 3;
+      $("#heroarea").innerHTML = hero();
+      $('#heroarea button[data-slide="' + direction + '"]').focus({
+        preventScroll: true,
+      });
+    } else if (b.hasAttribute("data-photo")) {
+      const i = Number(b.dataset.photo);
+      $(".gallery").innerHTML = gallery(sku(route().split("/")[1]), i);
+      $('.gallery [data-photo="' + i + '"]').focus({ preventScroll: true });
+    } else if (b.dataset.filter) {
+      db.filter = b.dataset.filter;
+      $("#main").innerHTML = shop();
+      $('#main [data-filter="' + db.filter + '"]').focus();
+    } else if (b.dataset.qty) {
+      const n = Number(b.dataset.qty),
+        id = b.dataset.id;
+      if (id) {
+        db.cart[id] = Math.max(1, db.cart[id] + n);
+        saved();
+        $("#main").innerHTML = cart();
+      } else {
+        db.qty += n;
+        $("#main").innerHTML = item(sku(route().split("/")[1]));
+      }
+      const next =
+        $('[data-qty="' + n + '"][data-id="' + id + '"]:not(:disabled)') ||
+        $('[data-id="' + id + '"][data-qty]:not(:disabled)');
+      next?.focus({ preventScroll: true });
+    } else if (b.dataset.add) {
+      add(b.dataset.add, b.dataset.detail ? db.qty : 1);
+      toast("장바구니에 담았습니다.");
+      if (b.dataset.detail) go("cart");
+    } else if (b.dataset.remove) {
+      delete db.cart[b.dataset.remove];
+      saved();
+      render(true);
+    } else if (b.hasAttribute("data-go-checkout")) {
+      await api("quote", { cart: db.cart, offer: offer() });
+      go("checkout");
+    } else if (b.dataset.reviews) {
+      const r = await api("reviews", { sku: b.dataset.reviews });
+      b.parentElement.querySelector(".reviewrows").innerHTML = r.rows.length
+        ? r.rows.map((v) => "<p>" + esc(v.body) + "</p>").join("")
+        : "아직 공개된 사용 기록이 없습니다.";
+      b.hidden = true;
+    } else if (b.dataset.jump) {
+      const el = document.getElementById(b.dataset.jump);
+      el.tabIndex = -1;
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: "start" });
+    } else if (b.dataset.tab) {
+      db.adminTab = b.dataset.tab;
+      $("#main").innerHTML = admin(adminData);
+      $('#main [data-tab="' + b.dataset.tab + '"]').focus({
+        preventScroll: true,
+      });
+    } else if (b.hasAttribute("data-logout")) {
+      await api("logout");
+      sessionStorage.removeItem("harvest-form");
+      go("home");
+      toast("로그아웃했습니다.");
+    } else if (b.hasAttribute("data-rebuy")) {
+      const copy = { ...db.cart };
+      for (const p of orderData.lines) {
+        const cur = sku(p.id);
+        if (!cur || p.qty + (copy[p.id] || 0) > Math.min(cur.limit, cur.stock))
+          throw Error(p.name + "의 수량을 다시 선택해 주세요.");
+        copy[p.id] = (copy[p.id] || 0) + p.qty;
+      }
+      const origin =
+        orderData.marketing && orderData.offer && !orderData.offer.redeemed
+          ? orderData.id
+          : "";
+      await api("quote", { cart: copy, offer: origin });
+      if (origin) sessionStorage.setItem("harvest-offer", origin);
+      else sessionStorage.removeItem("harvest-offer");
+      db.cart = copy;
+      saved();
+      for (const p of orderData.lines) track("add_to_cart", p.id);
+      go("cart");
+    } else if (b.dataset.orderact) {
+      await api("customer-action", {
+        id: orderData.id,
+        action: b.dataset.orderact,
+      });
+      await render(true);
+      if (b.dataset.orderact === "unsubscribe")
+        sessionStorage.removeItem("harvest-offer");
+      toast("요청을 기록했습니다.");
+    } else if (b.hasAttribute("data-retry")) render();
+  } catch (e) {
+    errorAt(b.closest("form") || $("#main"), e.message);
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "capWeek") {
+    db.capWeek = e.target.value;
+    $("#main").innerHTML = admin(adminData);
+  }
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "adminSearch") {
+    db.search = e.target.value;
+    $("#orderlist").innerHTML = orderList(adminData);
+  }
+  if (e.target.closest("#checkout")) {
+    if (e.target.name === "zip") zipCheck(e.target);
+    const f = $("#checkout");
+    const d = Object.fromEntries(new FormData(f));
+    delete d.agree;
+    sessionStorage.setItem("harvest-form", JSON.stringify(d));
+  }
+});
+document.addEventListener("submit", async (e) => {
+  const f = e.target;
+  if (!(f instanceof HTMLFormElement)) return;
+  e.preventDefault();
+  if (lock) return;
+  lock = true;
+  const b = e.submitter || f.querySelector("button[type=submit]");
+  b.disabled = true;
+  const label = b.textContent;
+  b.textContent = "처리 중…";
+  const d = Object.fromEntries(new FormData(f));
+  const feedback = f.querySelector(".feedback");
+  if (feedback) feedback.textContent = "";
+  try {
+    if (f.id === "checkout") {
+      const out = await api("checkout", {
+        ...d,
+        cart: db.cart,
+        expected: db.quote.total,
+        method: d.method,
+        agree: !!d.agree,
+        marketing: !!d.marketing,
+        offer: offer(),
+        source: getSource(),
+        attempt: attempt(),
+      });
+      if (out.failed) throw Error(out.failed);
+      db.cart = {};
+      saved();
+      sessionStorage.removeItem("harvest-offer");
+      sessionStorage.removeItem("harvest-form");
+      go("complete/" + out.id);
+    } else if (f.id === "auth") {
+      await api("auth", { ...d, mode: f.dataset.mode });
+      if (f.dataset.mode === "operator" || f.dataset.mode === "farm")
+        await render(true);
+      else go(Object.keys(db.cart).length ? "checkout" : "orders");
+    } else if (f.id === "lookup") {
+      await api("lookup", d);
+      go("order/" + d.id.toUpperCase().trim());
+    } else if (["claim", "review", "diary"].includes(f.id)) {
+      await api("customer-action", {
+        ...d,
+        id: orderData.id,
+        action: f.id,
+        day: Number(f.dataset.day || 0),
+        share: !!d.share,
+      });
+      await render(true);
+      toast("기록을 저장했습니다.");
+    } else if (f.id === "alert") {
+      await api("alert", {
+        ...d,
+        agree: !!d.agree,
+        marketing: !!d.marketing,
+        source: getSource(),
+      });
+      f.innerHTML =
+        '<p class="notice" role="status">출시 알림 신청을 저장했습니다. 실제 이메일은 발송하지 않습니다.</p>' +
+        link("home", "상점으로", "btn");
+    } else if (f.id === "inquiry") {
+      await api("inquiry", d);
+      await render(true);
+      toast("문의를 접수했습니다.");
+    } else if (f.dataset.op) {
+      let units = {},
+        components = {};
+      for (const el of f.elements) {
+        if (el.type === "number" && el.name) {
+          d[el.name] = Number(el.value);
+          if (el.name.startsWith("part_"))
+            components[el.name.slice(5)] = Number(el.value);
+          if (el.name.startsWith("unit_"))
+            units[el.name.slice(5)] = Number(el.value);
+        }
+      }
+      if (Object.keys(units).length) d.units = units;
+      if (Object.keys(components).length) d.components = components;
+      if ("paused" in d) d.paused = d.paused === "true";
+      if (f.dataset.op === "farm-proof") d.verified = !!d.verified;
+      const r = await api("admin/" + f.dataset.op, d);
+      await render(true);
+      toast(
+        r.reconciliation
+          ? r.reconciliation
+          : r.prepared !== undefined
+            ? r.prepared + "건의 주문 안내를 준비했습니다."
+            : r.countOrders !== undefined
+              ? r.countOrders + "건에 회수 안내를 기록했습니다."
+              : r.duplicate
+                ? "이미 반영된 주문입니다."
+                : r.count !== undefined
+                  ? r.count + "건의 수령 정보를 지웠습니다."
+                  : "운영 기록에 반영했습니다.",
+      );
+    }
+  } catch (err) {
+    errorAt(f, err.message);
+  } finally {
+    lock = false;
+    if (b.isConnected) {
+      b.disabled = false;
+      b.textContent = label;
+    }
+  }
+});
+window.addEventListener("hashchange", () => render());
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) render(true);
+});
+async function start() {
+  const m = location.hash.match(/^#access\/(operator|farm)\/([\w-]+)$/);
+  if (m) {
+    history.replaceState(null, "", m[1] === "farm" ? "/farm" : "/admin");
+    try {
+      await api("auth", { mode: "launch", password: m[2] });
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+  await render();
+}
+start();

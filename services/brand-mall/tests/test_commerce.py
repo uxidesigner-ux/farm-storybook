@@ -1,0 +1,429 @@
+import sys, tempfile, threading, unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import hashlib, hmac, json, time
+from datetime import datetime, timedelta
+from server import serve
+from commerce import KST, digest, token
+from catalog import THEMES
+from urllib import request, error
+from http.cookiejar import CookieJar
+
+
+class Browser:
+    def __init__(self, server):
+        self.base = "http://127.0.0.1:" + str(server.server_port) + "/api/"
+        self.client = request.build_opener(request.HTTPCookieProcessor(CookieJar()))
+        self.call("catalog")
+
+    def call(self, path, **d):
+        req = request.Request(
+            self.base + path,
+            json.dumps(d).encode(),
+            {"Content-Type": "application/json"},
+        )
+        try:
+            with self.client.open(req) as r:
+                return json.load(r)
+        except error.HTTPError as e:
+            raise ValueError(str(e.code) + " " + json.load(e)["error"])
+
+
+class Flow(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.s = serve(0, self.tmp.name)
+        self.t = threading.Thread(target=self.s.serve_forever, daemon=True)
+        self.t.start()
+        self.a = Browser(self.s)
+        self.b = Browser(self.s)
+        self.admin = Browser(self.s)
+        self.admin.call("auth", mode="operator", password=self.s.store.adminpass)
+
+    def tearDown(self):
+        self.s.shutdown()
+        self.s.server_close()
+        self.tmp.cleanup()
+
+    def payload(self, cart=None, **over):
+        cart = cart or {"mandarin": 1}
+        q = self.a.call("quote", cart=cart)
+        return dict(
+            dict(
+                cart=cart,
+                expected=q["total"],
+                agree=True,
+                name="시험 고객",
+                phone="01000000000",
+                zip="04524",
+                address="시험로 10 가상 주소",
+                method="mock",
+                attempt=token(),
+            ),
+            **over
+        )
+
+    def buy(self, cart=None):
+        return self.a.call("checkout", **self.payload(cart))
+
+    def stock(self):
+        return self.a.call("catalog")["items"][0]["stock"]
+
+    def action(self, oid, action, **kw):
+        return self.admin.call("admin/action", id=oid, action=action, **kw)
+
+    def claim(self, oid, reason):
+        self.a.call("customer-action", id=oid, action="claim", reason=reason)
+
+    def cap(self, n):
+        w = self.a.call("catalog")["config"]["week"]
+        self.admin.call(
+            "admin/cap",
+            week=w,
+            comp="M",
+            cap=n,
+            confirmed=n,
+            brand=n,
+            smart=0,
+            safety=0,
+        )
+
+    def ship(self, i):
+        for j in range(3):
+            self.action(i, "advance")
+        self.action(i, "advance", tracking="1234567890")
+
+    def test_01_concurrent_last_unit(self):
+        self.cap(2)
+        self.assertEqual(self.stock(), 1)
+        p = self.payload()
+
+        def run(b):
+            try:
+                return b.call("checkout", **p).get("id")
+            except ValueError:
+                return None
+
+        with ThreadPoolExecutor(2) as pool:
+            out = list(pool.map(run, [self.a, self.b]))
+        self.assertEqual(sum(bool(x) for x in out), 1)
+        self.assertEqual(self.stock(), 0)
+
+    def test_02_stale_cart_and_bundle(self):
+        self.cap(3)
+        p = self.payload({"mandarin": 2})
+        self.buy({"duo": 1})
+        with self.assertRaisesRegex(ValueError, "수량"):
+            self.a.call("checkout", **p)
+        with self.assertRaisesRegex(ValueError, "구성품"):
+            self.a.call("quote", cart={"mandarin": 1, "duo": 1})
+
+    def test_03_payment_failure_retry_idempotent(self):
+        p = self.payload()
+        n = self.stock()
+        self.assertIn("failed", self.a.call("checkout", **dict(p, method="fail")))
+        self.assertEqual(self.stock(), n)
+        first = self.a.call("checkout", **p)
+        self.assertEqual(first, self.a.call("checkout", **p))
+        self.assertEqual(self.stock(), n - 1)
+
+    def test_04_cancel_before_shipping(self):
+        n = self.stock()
+        i = self.buy()["id"]
+        self.claim(i, "출고 전 취소")
+        o = self.a.call("order", id=i)["order"]
+        self.action(i, "refund", amount=o["total"])
+        self.assertEqual(self.stock(), n)
+        self.assertEqual(self.a.call("order", id=i)["order"]["status"], "환불완료")
+
+    def test_05_post_ship_return(self):
+        n = self.stock()
+        i = self.buy()["id"]
+        self.ship(i)
+        with self.assertRaisesRegex(ValueError, "반품"):
+            self.claim(i, "출고 전 취소")
+        self.claim(i, "단순 변심")
+        self.action(i, "refund", amount=22400)
+        self.assertEqual(self.stock(), n - 1)
+
+    def test_06_partial_refund_no_duplicate(self):
+        n = self.stock()
+        i = self.buy({"mandarin": 2})["id"]
+        self.claim(i, "출고 전 취소")
+        self.action(i, "refund", amount=18900, units={"mandarin": 1})
+        self.assertEqual(self.stock(), n - 1)
+        with self.assertRaises(ValueError):
+            self.action(i, "refund", amount=18900)
+        self.claim(i, "출고 전 취소")
+        o = self.a.call("order", id=i)["order"]
+        self.action(i, "refund", amount=o["total"] - 18900)
+        self.assertEqual(self.stock(), n)
+        o = self.admin.call("admin/data")["orders"][0]
+        self.assertEqual(o["profit"], 0)
+
+    def test_07_address_invalid_and_excluded(self):
+        p = self.payload()
+        for z in ["12", "63000"]:
+            with self.assertRaises(ValueError):
+                self.a.call("checkout", **dict(p, zip=z))
+        self.assertEqual(self.a.call("orders")["orders"], [])
+
+    def test_08_missing_tracking(self):
+        i = self.buy()["id"]
+        for _ in range(3):
+            self.action(i, "advance")
+        with self.assertRaisesRegex(ValueError, "송장"):
+            self.action(i, "advance")
+        self.assertEqual(self.a.call("order", id=i)["order"]["status"], "포장")
+
+    def test_09_quality_reship(self):
+        i = self.buy()["id"]
+        self.ship(i)
+        self.action(i, "advance")
+        self.claim(i, "품질 불량")
+        self.action(i, "reship", tracking="9876543210", cost=5000)
+        self.action(i, "reship_delivered")
+        o = self.admin.call("admin/data")["orders"][0]
+        self.assertEqual(o["costs"]["reship"], 5000)
+        self.assertTrue(o["incident"])
+        self.assertEqual(o["status"], "배송완료")
+
+    def test_10_guest_order_access(self):
+        o = self.buy()
+        for path, d in [
+            ("order", {"id": o["id"]}),
+            ("customer-action", {"id": o["id"], "action": "claim"}),
+            ("lookup", {"id": o["id"], "lookup": "wrong"}),
+            ("admin/data", {}),
+        ]:
+            with self.assertRaisesRegex(ValueError, "403"):
+                self.b.call(path, **d)
+        self.b.call("lookup", **o)
+        self.assertEqual(self.b.call("order", id=o["id"])["order"]["id"], o["id"])
+        self.b.call("logout")
+        self.assertEqual(self.b.call("orders")["orders"], [])
+
+    def test_11_stop_and_confirmed_shortfall(self):
+        p = self.payload()
+        self.admin.call("admin/sku", id="mandarin", paused=True)
+        with self.assertRaises(ValueError):
+            self.a.call("checkout", **p)
+        self.cap(0)
+        self.assertEqual(self.a.call("catalog")["items"][-1]["stock"], 0)
+
+    def test_12_channel_dedup_and_farm_scope(self):
+        d = dict(
+            external="smart-123",
+            map="EX-MANDARIN",
+            qty=1,
+            name="모의 농가",
+            phone="01000000000",
+            zip="04524",
+            address="가상 주소 123",
+        )
+        i = self.admin.call("admin/import", **d)["id"]
+        self.assertTrue(self.admin.call("admin/import", **d)["duplicate"])
+        key = hmac.new(
+            self.s.store.adminpass.encode(), b"farm", hashlib.sha256
+        ).hexdigest()[:24]
+        self.b.call("auth", mode="farm", password=key)
+        self.assertEqual(self.b.call("admin/farm")["rows"], [])
+        self.action(i, "advance")
+        self.assertEqual(len(self.b.call("admin/farm")["rows"]), 1)
+        self.b.call("admin/ack", id=i)
+        with self.assertRaisesRegex(ValueError, "403"):
+            self.b.call("admin/data")
+
+    def test_13_member_and_theme(self):
+        d = dict(email="sample@example.invalid", password="local-pass123")
+        self.a.call("auth", mode="join", **d)
+        i = self.buy()["id"]
+        self.b.call("auth", mode="login", **d)
+        self.assertEqual(self.b.call("order", id=i)["order"]["id"], i)
+        for theme in THEMES:
+            self.admin.call("admin/config", theme=theme)
+            self.assertEqual(self.a.call("catalog")["config"]["theme"], theme)
+
+    def test_14_integer_totals_and_price_change(self):
+        p = self.payload()
+        self.admin.call("admin/sku", id="mandarin", price=19900)
+        with self.assertRaisesRegex(ValueError, "금액"):
+            self.a.call("checkout", **p)
+
+    def test_15_metrics_and_consent(self):
+        self.a.call("event", event="view_item")
+        i = self.buy()["id"]
+        self.a.call(
+            "alert", email="sample@example.invalid", agree=True, marketing=False
+        )
+        out = self.admin.call("admin/data")
+        self.assertEqual(len(out["metrics"]), 9)
+        self.assertEqual(out["metrics"][6]["value"], 100)
+        self.assertEqual(out["alerts"], 1)
+
+    def test_16_batch_snapshot_and_recall(self):
+        i = self.buy()["id"]
+        self.admin.call(
+            "admin/note", batch="CIT-02", checked=200, selected=190, excluded="갈라짐"
+        )
+        o = self.a.call("order", id=i)["order"]
+        self.assertEqual(o["lines"][0]["note"]["selected"], 86)
+        self.assertEqual(o["lines"][0]["batch"], "CIT-01")
+        r = self.admin.call(
+            "admin/recall",
+            batch="CIT-01",
+            id="mandarin",
+            detail="예시 회수. 문의 창구에서 환불을 접수하세요.",
+        )
+        self.assertEqual(r["countOrders"], 1)
+        with self.assertRaisesRegex(ValueError, "회수"):
+            self.action(i, "advance")
+        self.assertTrue(self.a.call("order", id=i)["order"]["messages"])
+        self.assertGreater(self.stock(), 0)
+
+    def test_17_separate_public_data_and_consent(self):
+        i = self.buy()["id"]
+        self.assertNotIn("cost", self.a.call("catalog")["items"][0])
+        self.assertNotIn("costs", self.a.call("order", id=i)["order"])
+        with self.assertRaises(ValueError):
+            self.a.call("alert", email="a@example.invalid", agree=False)
+        self.a.call("inquiry", detail="예시 보관 문의")
+        self.assertFalse(self.b.call("inquiries")["rows"])
+
+    def test_18_marketing_and_diary(self):
+        p = self.payload(marketing=True)
+        i = self.a.call("checkout", **p)["id"]
+        self.ship(i)
+        self.action(i, "advance")
+        with self.assertRaisesRegex(ValueError, "기록일"):
+            self.a.call(
+                "customer-action", id=i, action="diary", day=3, detail="절반 사용"
+            )
+        with self.s.store.tx() as c:
+            o = self.s.store.get(c, "order", i)
+            o["delivered"] = (datetime.now(KST) - timedelta(days=8)).isoformat()
+            self.s.store.put(c, "order", i, o)
+        self.a.call("customer-action", id=i, action="diary", day=3, detail="절반 사용")
+        self.assertEqual(self.admin.call("admin/second-table")["prepared"], 1)
+        self.assertEqual(self.admin.call("admin/second-table")["prepared"], 0)
+        self.a.call("customer-action", id=i, action="unsubscribe")
+        with self.assertRaisesRegex(ValueError, "4%"):
+            self.admin.call("admin/second-table")
+
+    def test_19_shipping_offer_profit_and_single_use(self):
+        p = self.payload(marketing=True)
+        i = self.a.call("checkout", **p)["id"]
+        with self.s.store.tx() as c:
+            o = self.s.store.get(c, "order", i)
+            o["offer"] = {"limit": 3500, "group": "안내+배송 혜택"}
+            self.s.store.put(c, "order", i, o)
+        q = self.a.call("quote", cart={"mandarin": 1}, offer=i)
+        self.assertEqual(q["total"], 18900)
+        o = self.a.call("checkout", **self.payload(offer=i, expected=q["total"]))
+        paid = self.admin.call("admin/data")["orders"][0]
+        self.assertEqual(paid["profit"], q["total"] - sum(paid["costs"].values()))
+        self.assertEqual(paid["benefit"], 3500)
+        with self.assertRaises(ValueError):
+            self.a.call("quote", cart={"mandarin": 1}, offer=i)
+
+    def test_20_farm_partial_quantity(self):
+        i = self.buy({"mandarin": 2})["id"]
+        self.claim(i, "출고 전 취소")
+        self.action(i, "refund", amount=18900, units={"mandarin": 1})
+        self.action(i, "advance")
+        self.assertEqual(self.admin.call("admin/farm")["rows"][0]["lines"][0][1], 1)
+
+    def test_21_smart_reservation_shared_cap(self):
+        week = self.a.call("catalog")["config"]["week"]
+        self.admin.call(
+            "admin/cap",
+            week=week,
+            comp="M",
+            cap=4,
+            confirmed=4,
+            brand=2,
+            smart=2,
+            safety=0,
+        )
+        self.buy({"mandarin": 2})
+        d = dict(
+            external="smart-001",
+            map="EX-MANDARIN",
+            qty=1,
+            name="시험 고객",
+            phone="01000000000",
+            zip="04524",
+            address="예시 도로 90",
+        )
+        with self.assertRaisesRegex(ValueError, "수량"):
+            self.admin.call("admin/import", **d)
+
+    def test_22_cutoff_holiday_and_week(self):
+        c = self.a.call("catalog")
+        ship = c["ship"]
+        self.admin.call("admin/config", holidays=ship)
+        self.assertGreaterEqual(self.a.call("catalog")["ship"], ship)
+        self.assertNotEqual(self.a.call("catalog")["ship"], ship)
+
+    def test_23_public_feedback_requires_consent_and_review(self):
+        i = self.buy()["id"]
+        self.ship(i)
+        self.action(i, "advance")
+        self.a.call(
+            "customer-action",
+            id=i,
+            action="review",
+            detail="모의 사용 기록입니다.",
+            share=True,
+            sku="mandarin",
+        )
+        self.assertEqual(self.b.call("reviews", sku="mandarin")["rows"], [])
+        self.admin.call("admin/review", id=i, approve="yes")
+        self.assertEqual(len(self.b.call("reviews", sku="mandarin")["rows"]), 1)
+
+    def test_24_optional_farm_evidence(self):
+        with self.assertRaises(ValueError):
+            self.admin.call(
+                "admin/farm-proof", id="mandarin", verified=True, producer="예시"
+            )
+        self.admin.call(
+            "admin/farm-proof",
+            id="mandarin",
+            verified=True,
+            producer="예시 농가",
+            origin="예시 원산지",
+            reference="MOCK",
+        )
+        self.assertTrue(self.a.call("catalog")["items"][0]["verified"])
+        self.admin.call("admin/farm-proof", id="mandarin", verified=False)
+        self.assertEqual(self.a.call("catalog")["items"][0]["producer"], "")
+
+    def test_25_scoped_notes_and_bundle_recall(self):
+        o = self.buy({"duo": 1})
+        self.assertIn(
+            "CIT-01",
+            self.a.call("order", id=o["id"])["order"]["lines"][0]["componentBatches"],
+        )
+        self.assertIsNone(self.a.call("catalog")["items"][1]["note"])
+        r = self.admin.call(
+            "admin/recall", batch="CIT-01", id="mandarin", detail="회수 시험"
+        )
+        self.assertEqual(r["countOrders"], 1)
+        self.assertEqual(self.a.call("catalog")["items"][3]["stock"], 0)
+
+    def test_26_staff_one_use_grant(self):
+        grant = token()
+        with self.s.store.tx() as c:
+            self.s.store.put(
+                c, "grant", digest(grant), dict(role="farm", until=time.time() + 60)
+            )
+        self.a.call("auth", mode="launch", password=grant)
+        self.a.call("admin/farm")
+        with self.assertRaisesRegex(ValueError, "403"):
+            self.b.call("auth", mode="launch", password=grant)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

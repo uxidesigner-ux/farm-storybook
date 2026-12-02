@@ -1,0 +1,654 @@
+import {
+  db,
+  esc,
+  money,
+  date,
+  icon,
+  link,
+  input,
+  select,
+  submit,
+  pair,
+  fold,
+  wrap,
+  crumb,
+  statusbox,
+} from "./shared.js";
+const tabs = [
+  "주문",
+  "수확·재고",
+  "상품",
+  "문의",
+  "정산·지표",
+  "운영 설정",
+  "채널",
+];
+const num = (label, key, val) =>
+  input(label, key, "number", val, 'required min="0" step="1"');
+const form = (op, body, label, attrs = "") =>
+  '<form class="adminform" data-op="' +
+  op +
+  '" ' +
+  attrs +
+  ">" +
+  body +
+  submit(label) +
+  "</form>";
+const hidden = (k, v) =>
+  '<input type="hidden" name="' + k + '" value="' + esc(v) + '">';
+const opts = (vs, v) =>
+  vs
+    .map(
+      (x) =>
+        "<option " + (x === v ? "selected" : "") + ">" + esc(x) + "</option>",
+    )
+    .join("");
+function oneOrder(o, cfg) {
+  const row = o.lines
+    .map((p) => esc(p.name) + " × " + p.qty + " · " + esc(p.batch))
+    .join("<br>");
+  const next = {
+    결제완료: "농가에 발주 전달",
+    발주전달: "농가 수신 확인",
+    농가수신: "포장 시작",
+    포장: "송장 등록·출고",
+    출고: "배송 완료",
+    재발송: "재발송 배송 완료",
+  }[o.status];
+  const pre = hidden("id", o.id);
+  let actions = "";
+  if (next && !o.hold)
+    actions += form(
+      "action",
+      pre +
+        hidden(
+          "action",
+          o.status === "재발송" ? "reship_delivered" : "advance",
+        ) +
+        (o.status === "포장"
+          ? input(
+              "송장 번호",
+              "tracking",
+              "text",
+              "",
+              'required inputmode="numeric" pattern="[0-9]{8,18}"',
+            )
+          : ""),
+      next,
+    );
+  if (o.claims.some((a) => !a.resolved)) {
+    const a = o.claims.at(-1),
+      remaining = o.total - o.refunds.reduce((n, r) => n + r.amount, 0);
+    actions +=
+      '<p class="notice">' +
+      esc(a.reason) +
+      " · " +
+      esc(a.detail) +
+      "</p>" +
+      form(
+        "action",
+        pre +
+          hidden("action", "refund") +
+          num(
+            "환불할 금액 (잔액 " + money(remaining) + ")",
+            "amount",
+            remaining,
+          ) +
+          (!o.shipped
+            ? o.lines
+                .map((p) =>
+                  num(
+                    esc(p.name) + " 복원 수량 (차액 보상은 0)",
+                    "unit_" + p.id,
+                    0,
+                  ),
+                )
+                .join("")
+            : "") +
+          select("비용 부담", "burden", ["브랜드", "농가", "택배사"]),
+        "모의 환불 처리",
+      );
+    if (o.shipped)
+      actions += form(
+        "action",
+        pre +
+          hidden("action", "reship") +
+          input(
+            "재발송 송장",
+            "tracking",
+            "text",
+            "",
+            'required pattern="[0-9]{8,18}"',
+          ) +
+          num("재발송 총원가", "cost", cfg.freight),
+        "재발송 등록",
+      );
+    actions += form(
+      "action",
+      pre + hidden("action", "close"),
+      "안내 후 요청 종결",
+    );
+  }
+  return fold(
+    o.status + "　" + o.id + "　" + money(o.total),
+    "<p>" +
+      row +
+      "</p><dl>" +
+      pair(
+        "수령 정보",
+        esc(o.name) +
+          " · " +
+          esc(o.phone) +
+          "<br>" +
+          esc(o.zip) +
+          " " +
+          esc(o.address),
+      ) +
+      pair("출고 약속", date(o.ship)) +
+      pair("채널", o.channel === "brand" ? "브랜드몰" : "스마트스토어 예시") +
+      pair("송장", esc(o.tracking || "미등록")) +
+      "</dl>" +
+      actions +
+      (o.reviews[0]?.share
+        ? fold(
+            "공개 동의 사용 기록",
+            form(
+              "review",
+              pre +
+                "<p>" +
+                esc(o.reviews[0].body) +
+                "</p>" +
+                select(
+                  "공개 상태",
+                  "approve",
+                  [
+                    ["no", "보류"],
+                    ["yes", "공개"],
+                  ],
+                  o.reviews[0].approved ? "yes" : "no",
+                ),
+              "후기 상태 저장",
+            ),
+          )
+        : "") +
+      fold(
+        "배송 예외·고객 안내 기록",
+        form(
+          "action",
+          pre +
+            hidden("action", "exception") +
+            input("담당자", "owner", "text", "", "required") +
+            input("고객에게 표시할 안내", "detail", "text", "", "required"),
+          "예외 기록",
+        ),
+      ) +
+      fold(
+        "처리 기록",
+        o.history
+          .map(
+            (h) =>
+              "<p>" +
+              esc(h[0]) +
+              " · " +
+              esc(h[1]) +
+              " · " +
+              esc(h[2]) +
+              "</p>",
+          )
+          .join(""),
+      ),
+  );
+}
+function inventory(a) {
+  const c = a.config,
+    week = db.capWeek || c.week;
+  return (
+    '<p>창립 예약은 확약량과 주간 상한 중 작은 값의 70%까지 받습니다. 혼합 상자는 구성품별 잔여량을 함께 사용합니다.</p><label>편집할 주차<select id="capWeek">' +
+    opts(Object.keys(c.weeks), week) +
+    "</select></label>" +
+    Object.entries(c.weeks[week])
+      .map(([id, v]) =>
+        fold(
+          { M: "온주밀감", O: "오렌지", L: "레몬" }[id] +
+            " · 상한 " +
+            v.cap +
+            "단위",
+          form(
+            "cap",
+            hidden("comp", id) +
+              hidden("week", week) +
+              '<div class="fields two">' +
+              [
+                ["주간 상한", "cap"],
+                ["농가 확약", "confirmed"],
+                ["브랜드몰 배분", "brand"],
+                ["스마트스토어 배분", "smart"],
+                ["안전 여유", "safety"],
+              ]
+                .map(([l, k]) => num(l, k, v[k]))
+                .join("") +
+              "</div><p>확정 사용량 · 브랜드몰 " +
+              v.usedBrand +
+              " / 스마트스토어 " +
+              v.usedSmart +
+              "</p>",
+            "주간 배분 저장",
+          ),
+          id === "M",
+        ),
+      )
+      .join("")
+  );
+}
+function goods(a) {
+  const c = a.config;
+  const record = fold(
+    "배치 선별 기록 편집",
+    a.items
+      .map((p) => {
+        const n = c.notesBySku[p.id];
+        return fold(
+          p.name + " · " + n.batch,
+          form(
+            "note",
+            hidden("id", p.id) +
+              input("현재 배치", "batch", "text", n.batch, "required") +
+              num("확인 수량", "checked", n.stats?.checked || 0) +
+              num("선택 수량", "selected", n.stats?.selected || 0) +
+              input(
+                "제외 기준",
+                "excluded",
+                "text",
+                n.stats?.excluded || "",
+                "required",
+              ),
+            "선별 기록 저장",
+          ),
+        );
+      })
+      .join(""),
+  );
+  const recall = fold(
+    "문제 배치 판매 중단·회수 안내",
+    form(
+      "recall",
+      select(
+        "대상 상품",
+        "id",
+        a.items.map((p) => [p.id, p.name]),
+      ) +
+        input("대상 배치", "batch", "text", c.batch, "required") +
+        input("고객 주문에 남길 안내", "detail", "text", "", "required") +
+        '<label class="check"><input type="checkbox" required> 해당 배치 및 구성품을 사용하는 현재 상품의 판매 중단을 확인합니다.</label>',
+      "중단·회수 기록",
+    ),
+  );
+  const proof = fold(
+    "원산지·생산자 근거 등록",
+    form(
+      "farm-proof",
+      select(
+        "상품",
+        "id",
+        a.items.map((p) => [p.id, p.name]),
+      ) +
+        input("생산자명", "producer") +
+        input("원산지", "origin") +
+        input("내부 증빙 참조", "reference") +
+        '<label class="check"><input name="verified" type="checkbox"> 증빙과 공개 동의를 확인했습니다. 체크 해제 시 정보를 숨깁니다.</label>',
+      "표시 상태 저장",
+    ),
+  );
+  return (
+    record +
+    recall +
+    proof +
+    a.items
+      .map((p) =>
+        fold(
+          p.name +
+            " · " +
+            money(p.price) +
+            " · " +
+            (p.paused ? "중단" : "예약 설정"),
+          "<p>SKU " +
+            esc(p.id) +
+            " · 구성 " +
+            esc(
+              Object.entries(p.parts)
+                .map(([k, n]) => k + " × " + n)
+                .join(" + "),
+            ) +
+            "</p>" +
+            form(
+              "sku",
+              hidden("id", p.id) +
+                hidden("paused", p.paused ? "false" : "true"),
+              p.paused ? "예약 재개" : "판매 중단",
+            ) +
+            form(
+              "sku",
+              hidden("id", p.id) +
+                '<div class="fields two">' +
+                [
+                  ["상품명", "name"],
+                  ["중량", "weight"],
+                  ["중량 편차", "tolerance"],
+                  ["선별 기준", "criterion"],
+                  ["보관 안내", "storage"],
+                  ["섭취 방법", "serve"],
+                  ["소진 분량 예시", "portion"],
+                  ["손질 시간 예시", "prepTime"],
+                  ["채널 옵션 코드", "map"],
+                ]
+                  .map(([l, k]) => input(l, k, "text", p[k], "required"))
+                  .join("") +
+                num("단가 (원)", "price", p.price) +
+                num("원물 원가", "cost", p.cost) +
+                num("주문당 상한", "limit", p.limit) +
+                (p.id === "duo"
+                  ? Object.keys(c.weeks[c.week])
+                      .map((k) =>
+                        num(
+                          "구성품 " + k + " 단위",
+                          "part_" + k,
+                          p.parts[k] || 0,
+                        ),
+                      )
+                      .join("")
+                  : "") +
+                "</div>",
+              "상품 저장",
+            ),
+        ),
+      )
+      .join("")
+  );
+}
+function settings(a) {
+  const c = a.config;
+  return (
+    form(
+      "config",
+      select(
+        "미리보기 브랜드",
+        "theme",
+        Object.entries(db.catalog.themes).map(([k, v]) => [k, v[0]]),
+        c.theme,
+      ) +
+        select("예약 대상 주차", "week", Object.keys(c.weeks), c.week) +
+        '<div class="fields two">' +
+        num("배송비", "shipping", c.shipping) +
+        num("무료 배송 기준", "free", c.free) +
+        input("마감 시각", "cutoff", "time", c.cutoff, "required") +
+        num("준비 영업일", "shipDays", c.shipDays) +
+        num("소진 안내까지 일수", "useDays", c.useDays ?? 7) +
+        input(
+          "휴일 (YYYY-MM-DD, 쉼표 구분)",
+          "holidays",
+          "text",
+          c.holidays.join(","),
+        ) +
+        input(
+          "제외 우편번호 앞자리 (쉼표 구분)",
+          "blocked",
+          "text",
+          c.blocked.join(","),
+        ) +
+        input("응대 시간", "replyHours", "text", c.replyHours) +
+        num("건당 환불 승인 한도", "refundLimit", c.refundLimit) +
+        num("종료 후 수령 정보 보관일", "retention", c.retention) +
+        "</div>" +
+        input("매장 공지", "notice", "text", c.notice),
+      "운영 설정 저장",
+    ) +
+    fold(
+      "두 번째 식탁 안내",
+      form(
+        "second-table",
+        "<p>출시 알림 신청 " +
+          a.alerts +
+          "건. 선택 동의한 첫 구매 고객 중 소진 시점이 지난 주문에 안내를 기록합니다. 실제 발송은 별도 연동 전입니다.</p>",
+        "모의 안내 준비",
+      ) +
+        "<dl>" +
+        a.cohorts
+          .map((v) =>
+            pair(
+              v.group,
+              "안내 " +
+                v.prepared +
+                " · 재구매 " +
+                v.used +
+                " · 거부 " +
+                v.optout,
+            ),
+          )
+          .join("") +
+        "</dl>",
+    ) +
+    fold(
+      "보관 기간이 지난 수령 정보",
+      form(
+        "purge",
+        '<p>보관 기한이 지난 종료 주문에서 이름·전화·주소·배송 메모를 지웁니다.</p><label class="check"><input type="checkbox" required> 삭제 범위를 확인했습니다.</label>',
+        "기한 경과 정보 삭제",
+      ),
+    )
+  );
+}
+function kpis(a) {
+  const labels = {
+    raw: "원물",
+    labor: "작업",
+    packCost: "포장",
+    freight: "운임",
+    fee: "결제 수수료",
+    reship: "재발송",
+    waste: "폐기",
+  };
+  return (
+    '<p>로컬 모의 주문 기준입니다. 방문은 30분 비활동 기준, 비회원 고객은 입력 연락처를 기준으로 묶습니다. 분모가 0이면 측정 대기로 표시합니다.</p><div class="metrics">' +
+    a.metrics
+      .map(
+        (m) =>
+          "<div><small>" +
+          esc(m.name) +
+          "</small><strong>" +
+          (m.value === null
+            ? "측정 대기"
+            : Number(m.value).toLocaleString("ko-KR") + esc(m.unit)) +
+          "</strong><span>" +
+          esc(m.period) +
+          " · 기준 수 " +
+          m.den +
+          "<br>목표 " +
+          esc(m.target) +
+          "</span></div>",
+      )
+      .join("") +
+    "</div><h3>주문별 비용 대조</h3>" +
+    a.orders
+      .map((o) =>
+        fold(
+          o.id + " · 기여이익 " + money(o.profit),
+          "<dl>" +
+            pair(
+              "상품 / 배송비",
+              money(o.subtotal) + " / " + money(o.shipping),
+            ) +
+            pair("환불", money(o.refunds.reduce((v, r) => v + r.amount, 0))) +
+            "</dl>" +
+            form(
+              "costs",
+              hidden("id", o.id) +
+                '<div class="fields two">' +
+                Object.entries(o.costs)
+                  .map(([k, v]) => num(labels[k], k, v))
+                  .join("") +
+                "</div>",
+              "대조 결과 저장",
+            ),
+        ),
+      )
+      .join("")
+  );
+}
+export function admin(a) {
+  const t = db.adminTab,
+    c = a.config;
+  const sections = {
+    주문: () =>
+      input(
+        "주문번호·배치 검색",
+        "search",
+        "search",
+        db.search || "",
+        'id="adminSearch"',
+      ) +
+      '<div id="orderlist">' +
+      orderList(a) +
+      "</div>",
+    "수확·재고": () => inventory(a),
+    상품: () => goods(a),
+    문의: () =>
+      a.inquiries
+        .map((r) =>
+          fold(
+            r.id + " · " + (r.answer ? "답변 완료" : "접수"),
+            "<p>" +
+              esc(r.body) +
+              "</p>" +
+              form(
+                "reply",
+                hidden("id", r.id) +
+                  input(
+                    "고객에게 보일 답변",
+                    "answer",
+                    "text",
+                    r.answer,
+                    "required",
+                  ),
+                "답변 저장",
+              ),
+          ),
+        )
+        .join("") ||
+      '<p class="notice">접수된 일반 문의가 없습니다. 주문 관련 요청은 주문 탭에 표시합니다.</p>',
+    "정산·지표": () => kpis(a),
+    "운영 설정": () => settings(a),
+    채널: () =>
+      "<p>스마트스토어 수집 예시입니다. 동일한 외부 주문번호는 한 번만 반영합니다.</p>" +
+      form(
+        "import",
+        input("채널 주문번호", "external", "text", "", "required") +
+          select(
+            "채널 옵션",
+            "map",
+            a.items.map((p) => [p.map, p.map + " · " + p.name]),
+          ) +
+          num("수량", "qty", 1) +
+          input("예시 수령인", "name", "text", "시험 고객", "required") +
+          input("예시 전화", "phone", "text", "01000000000", "required") +
+          input("예시 우편번호", "zip", "text", "04524", "required") +
+          input(
+            "예시 주소",
+            "address",
+            "text",
+            "시험로 10 예시 주소",
+            "required",
+          ),
+        "모의 주문 수집",
+      ) +
+      fold(
+        "채널 상태 대조",
+        form(
+          "reconcile",
+          input("대조할 채널 주문번호", "external", "text", "", "required") +
+            select("채널 출고 상태", "status", [
+              "결제완료",
+              "발주전달",
+              "농가수신",
+              "포장",
+              "출고",
+              "배송완료",
+              "환불완료",
+            ]) +
+            input("채널 송장 (선택)", "tracking"),
+          "상태 대조",
+        ),
+      ),
+  };
+  return (
+    '<section class="wide admin">' +
+    crumb("운영 센터") +
+    '<div class="sectitle"><div><h1>수확 운영 센터</h1><p>' +
+    esc(c.week) +
+    ' 주간 · 모의 운영</p></div><button class="btn" data-logout>로그아웃</button></div><div class="admintabs">' +
+    tabs
+      .map(
+        (x) =>
+          '<button data-tab="' +
+          esc(x) +
+          '" aria-pressed="' +
+          (x === t) +
+          '">' +
+          x +
+          "</button>",
+      )
+      .join("") +
+    '</div><section class="adminbody"><h2>' +
+    t +
+    "</h2>" +
+    sections[t]() +
+    "</section></section>"
+  );
+}
+export function orderList(a) {
+  const term = (db.search || "").toLowerCase();
+  return (
+    a.orders
+      .filter((o) =>
+        [
+          o.id,
+          ...o.lines.flatMap((l) => [l.batch, ...(l.componentBatches || [])]),
+        ].some((x) => x.toLowerCase().includes(term)),
+      )
+      .map((o) => oneOrder(o, a.config))
+      .join("") ||
+    '<div class="empty"><h3>표시할 주문이 없습니다</h3><p>모의 결제를 완료하면 여기서 발주·출고·정산을 확인할 수 있습니다.</p></div>'
+  );
+}
+export function farm(rows) {
+  return wrap(
+    "농가 발주서",
+    "<p>전달된 발주와 포장에 필요한 수령 정보만 표시합니다.</p>" +
+      rows
+        .map((o) =>
+          fold(
+            o.ship + " · " + o.id,
+            o.lines
+              .map(
+                ([n, q, b]) =>
+                  "<p>" + esc(n) + " × " + q + " · " + esc(b) + "</p>",
+              )
+              .join("") +
+              "<p>" +
+              esc(o.name) +
+              " · " +
+              esc(o.phone) +
+              "<br>" +
+              esc(o.address) +
+              " · " +
+              esc(o.memo) +
+              "</p>" +
+              (o.status === "발주전달"
+                ? form("ack", hidden("id", o.id), "발주 수신 확인")
+                : "수신 확인됨"),
+          ),
+        )
+        .join("") +
+      (!rows.length ? '<p class="notice">전달된 발주가 없습니다.</p>' : "") +
+      '<button class="btn" data-logout>로그아웃</button>',
+  );
+}

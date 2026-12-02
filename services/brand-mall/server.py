@@ -1,0 +1,753 @@
+#!/usr/bin/env python3
+"""Run the private local harvest shop using only Python's standard library."""
+import argparse, gzip, hashlib, hmac, html, json, mimetypes, re, secrets, threading, time
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, unquote
+from commerce import (
+    CommerceAdapter,
+    KST,
+    digest,
+    field,
+    integer,
+    now,
+    password,
+    require,
+    token,
+)
+from catalog import THEMES
+from metrics import metrics
+
+ROOT = Path(__file__).resolve().parent
+failures = {}
+guard = threading.Lock()
+
+
+class Forbidden(Exception):
+    pass
+
+
+def allowed(ok):
+    if not ok:
+        raise Forbidden()
+
+
+def login_limit(sid, success=False):
+    with guard:
+        old = [v for v in failures.get(sid, []) if time.time() - v < 600]
+        if success:
+            failures.pop(sid, None)
+            return
+        require(len(old) < 20, "시도가 많습니다. 10분 후 다시 시도하세요.")
+        failures[sid] = old + [time.time()]
+
+
+def dispatch(store, c, path, d, sid):
+    s = store.session(c, sid)
+    cfg = store.cfg(c)
+    role = s.get("role", "")
+    result = {}
+    if path == "instance":
+        return {"instance": digest(store.adminpass)[:20]}
+    if path == "catalog":
+        return {**store.catalog(c), "signed": bool(s.get("member")), "role": role}
+    if path == "event":
+        e = field(d, "event")
+        require(
+            e
+            in (
+                "view_home",
+                "view_item",
+                "view_selection_note",
+                "add_to_cart",
+                "begin_checkout",
+            ),
+            "지원하지 않는 기록입니다.",
+        )
+        store.log(c, e, sid, sku=field(d, "sku"))
+    elif path == "auth":
+        mode = field(d, "mode")
+        login_limit(sid)
+        if mode == "launch":
+            key = digest(field(d, "password"))
+            grant = store.get(c, "grant", key)
+            allowed(grant and grant["until"] > time.time())
+            s["role"] = grant["role"]
+            c.execute("delete from records where kind='grant' and key=?", (key,))
+        elif mode in ("operator", "farm"):
+            valid = (
+                store.adminpass
+                if mode == "operator"
+                else hmac.new(
+                    store.adminpass.encode(), b"farm", hashlib.sha256
+                ).hexdigest()[:24]
+            )
+            allowed(hmac.compare_digest(valid.encode(), field(d, "password").encode()))
+            s["role"] = mode
+        elif mode in ("join", "login"):
+            email = field(d, "email").lower()
+            pw = field(d, "password")
+            require(
+                re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) and len(pw) >= 8,
+                "이메일과 8자 이상 비밀번호를 확인해 주세요.",
+            )
+            key = digest(email)
+            acct = store.get(c, "member", key)
+            if mode == "join":
+                require(not acct, "다른 이메일을 사용하거나 로그인해 주세요.")
+                salt = token()
+                store.put(c, "member", key, dict(salt=salt, hash=password(pw, salt)))
+            else:
+                allowed(
+                    acct
+                    and hmac.compare_digest(password(pw, acct["salt"]), acct["hash"])
+                )
+            s["member"] = key
+        else:
+            raise ValueError("로그인 방식을 확인해 주세요.")
+        store.put(c, "session", sid, s)
+        login_limit(sid, True)
+    elif path == "logout":
+        store.put(c, "session", sid, {})
+    elif path == "quote":
+        q = store.apply_offer(c, store.quote(c, d.get("cart")), sid, field(d, "offer"))
+        q.pop("need")
+        q["lines"] = [store.public_sku(p) for p in q["lines"]]
+        return q
+    elif path == "checkout":
+        return store.charge(c, d, sid)
+    elif path == "lookup":
+        login_limit(sid)
+        o = store.get(c, "order", field(d, "id").upper())
+        allowed(
+            o
+            and hmac.compare_digest(
+                store.guestkey(c, o).encode(), field(d, "lookup").encode()
+            )
+        )
+        s["grants"] = list(set(s.get("grants", []) + [o["id"]]))
+        store.put(c, "session", sid, s)
+        login_limit(sid, True)
+    elif path == "orders":
+        return {
+            "orders": [
+                store.masked(o)
+                for o in reversed(store.all(c, "order"))
+                if store.owns(c, sid, o)
+            ]
+        }
+    elif path == "order":
+        o = store.get(c, "order", field(d, "id"))
+        allowed(store.owns(c, sid, o))
+        return dict(order=store.masked(o), lookup=store.guestkey(c, o))
+    elif path == "customer-action":
+        o = store.get(c, "order", field(d, "id"))
+        allowed(store.owns(c, sid, o))
+        action = field(d, "action")
+        require(
+            action in ("claim", "arrive", "review", "diary", "unsubscribe"),
+            "요청을 확인해 주세요.",
+        )
+        store.change(c, o, action, d, "고객")
+    elif path == "reviews":
+        code = field(d, "sku")
+        require(store.get(c, "sku", code), "상품을 확인해 주세요.")
+        return {
+            "rows": [
+                {"body": r["body"], "time": r["time"]}
+                for o in store.all(c, "order")
+                if o["delivered"]
+                for r in o["reviews"]
+                if r.get("sku") == code and r.get("share") and r.get("approved")
+            ]
+        }
+    elif path == "alert":
+        email = field(d, "email").lower()
+        require(
+            re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) and d.get("agree") is True,
+            "이메일과 출시 안내 동의를 확인해 주세요.",
+        )
+        store.put(
+            c,
+            "alert",
+            digest(email),
+            dict(
+                email=email,
+                launch=True,
+                marketing=d.get("marketing") is True,
+                source=field(d, "source") or "direct",
+                time=now(),
+                version="demo-1",
+            ),
+        )
+        store.log(c, "signup_launch_alert", sid)
+    elif path == "inquiry":
+        require(
+            len(field(d, "detail", 500)) >= 3, "문의 내용을 세 글자 이상 적어 주세요."
+        )
+        key = "CS-" + secrets.token_hex(3).upper()
+        store.put(
+            c,
+            "inquiry",
+            key,
+            dict(
+                id=key,
+                sid=sid,
+                body=field(d, "detail", 500),
+                time=now(),
+                answer="",
+                resolved="",
+            ),
+        )
+        store.log(c, "cs_open", sid)
+        return {"id": key}
+    elif path == "inquiries":
+        return {"rows": [a for a in store.all(c, "inquiry") if a["sid"] == sid]}
+    elif path.startswith("admin/"):
+        allowed(
+            role == "operator"
+            or (role == "farm" and path in ("admin/farm", "admin/ack"))
+        )
+        if path == "admin/second-table":
+            orders = store.all(c, "order")
+            sent = [o for o in orders if o.get("offer")]
+            require(
+                not sent
+                or sum(bool(o.get("optout")) for o in sent) / len(sent) <= 0.04,
+                "수신 거부율이 4%를 초과해 안내를 중단했습니다.",
+            )
+            count = 0
+            for o in orders:
+                if (
+                    o.get("offer")
+                    or not o.get("marketing")
+                    or o["repeat"]
+                    or o["incident"]
+                    or o["status"] != "배송완료"
+                ):
+                    continue
+                if (
+                    datetime.now(KST).date() - date.fromisoformat(o["delivered"][:10])
+                ).days < cfg.get("useDays", 7):
+                    continue
+                group = int(o["customer"][-2:], 16) % 2
+                grant = (
+                    min(cfg["shipping"], max(0, store.profit(o) - 1)) if group else 0
+                )
+                o["offer"] = {
+                    "group": "안내+배송 혜택" if group else "안내만",
+                    "limit": grant,
+                    "time": now(),
+                }
+                o.setdefault("messages", []).append(
+                    "지난 상자를 다 드셨나요? 같은 구성과 새 출고일을 확인하세요."
+                )
+                store.put(c, "order", o["id"], o)
+                count += 1
+            return {"prepared": count}
+        if path == "admin/review":
+            o = store.get(c, "order", field(d, "id"))
+            require(
+                o and o["reviews"] and o["reviews"][0].get("share"),
+                "공개에 동의한 후기를 확인해 주세요.",
+            )
+            o["reviews"][0]["approved"] = d.get("approve") == "yes"
+            store.put(c, "order", o["id"], o)
+            return {"ok": True}
+        if path == "admin/farm-proof":
+            p = store.get(c, "sku", field(d, "id"))
+            require(p, "상품을 선택해 주세요.")
+            verified = d.get("verified") is True
+            if verified:
+                require(
+                    all(field(d, k) for k in ("producer", "origin", "reference")),
+                    "생산자·원산지·검토 근거를 모두 입력해 주세요.",
+                )
+            p.update(
+                verified=verified,
+                producer=field(d, "producer") if verified else "",
+                origin=field(d, "origin") if verified else "",
+            )
+            store.put(c, "sku", p["id"], p)
+            store.put(
+                c,
+                "evidence",
+                p["id"],
+                {
+                    "reference": field(d, "reference"),
+                    "approved": verified,
+                    "time": now(),
+                },
+            )
+            return {"ok": True}
+        if path == "admin/reconcile":
+            key = field(d, "external")
+            oid = store.get(c, "channel", key)
+            require(
+                oid,
+                "수집되지 않은 주문입니다. 옵션 매핑을 확인하고 수집을 재시도하세요.",
+            )
+            o = store.get(c, "order", oid)
+            same = o["status"] == field(d, "status") and o["tracking"] == field(
+                d, "tracking"
+            )
+            return {
+                "reconciliation": (
+                    "일치"
+                    if same
+                    else "차이 있음 · 운영 기록 "
+                    + o["status"]
+                    + " / "
+                    + (o["tracking"] or "송장 미등록")
+                ),
+                "id": oid,
+            }
+        if path == "admin/data":
+            orders = store.all(c, "order")
+            cohorts = [
+                {
+                    "group": group,
+                    "prepared": sum(
+                        o.get("offer", {}).get("group") == group
+                        for o in orders
+                        if o.get("offer")
+                    ),
+                    "used": sum(
+                        bool(o["offer"].get("redeemed"))
+                        for o in orders
+                        if o.get("offer") and o["offer"]["group"] == group
+                    ),
+                    "optout": sum(
+                        bool(o.get("optout"))
+                        for o in orders
+                        if o.get("offer") and o["offer"]["group"] == group
+                    ),
+                }
+                for group in ("안내만", "안내+배송 혜택")
+            ]
+            return dict(
+                config=cfg,
+                cohorts=cohorts,
+                items=store.all(c, "sku"),
+                orders=[
+                    {**store.masked(o, True), "profit": store.profit(o)}
+                    for o in reversed(orders)
+                ],
+                metrics=metrics(store, c),
+                inquiries=[
+                    {k: v for k, v in a.items() if k != "sid"}
+                    for a in store.all(c, "inquiry")
+                ],
+                alerts=len(store.all(c, "alert")),
+            )
+        if path == "admin/farm":
+            return {
+                "rows": [
+                    {
+                        k: o[k]
+                        for k in (
+                            "id",
+                            "ship",
+                            "name",
+                            "phone",
+                            "zip",
+                            "address",
+                            "memo",
+                            "status",
+                        )
+                    }
+                    | {
+                        "lines": [
+                            [
+                                p["name"],
+                                p["qty"] - o["returned"].get(p["id"], 0),
+                                p["batch"],
+                            ]
+                            for p in o["lines"]
+                            if p["qty"] > o["returned"].get(p["id"], 0)
+                        ]
+                    }
+                    for o in store.all(c, "order")
+                    if o["status"] in ("발주전달", "농가수신", "포장")
+                ]
+            }
+        if path in ("admin/action", "admin/ack"):
+            o = store.get(c, "order", field(d, "id"))
+            require(o, "주문을 확인해 주세요.")
+            if path.endswith("ack"):
+                require(o["status"] == "발주전달", "수신할 발주서를 확인해 주세요.")
+            store.change(
+                c,
+                o,
+                "advance" if path.endswith("ack") else field(d, "action"),
+                d,
+                "농가" if role == "farm" else "운영자",
+            )
+        elif path == "admin/recall":
+            batch = field(d, "batch")
+            sku = store.get(c, "sku", field(d, "id"))
+            reason = field(d, "detail")
+            require(batch and sku and reason, "상품·배치·안내를 입력해 주세요.")
+            hits = 0
+            parts = set(sku["parts"])
+            for product in store.all(c, "sku"):
+                descriptor = store.describe(c, cfg, product)
+                if batch in [
+                    descriptor["batch"],
+                    *descriptor["componentBatches"],
+                ] and parts.intersection(product["parts"]):
+                    product["paused"] = True
+                    store.put(c, "sku", product["id"], product)
+            for o in store.all(c, "order"):
+                if (
+                    any(
+                        batch in [p["batch"], *p.get("componentBatches", [])]
+                        and parts.intersection(p["parts"])
+                        for p in o["lines"]
+                    )
+                    and o["status"] != "환불완료"
+                ):
+                    o["incident"] = True
+                    o["hold"] = True
+                    o["history"].append(["회수 안내 · " + reason, now(), "운영자"])
+                    o.setdefault("messages", []).append("회수 안내 · " + reason)
+                    store.put(c, "order", o["id"], o)
+                    hits += 1
+            return {"countOrders": hits}
+        elif path == "admin/note":
+            checked = integer(d.get("checked"), 1)
+            selected = integer(d.get("selected"), 0, checked)
+            excluded = field(d, "excluded")
+            require(excluded and field(d, "batch"), "배치와 제외 기준을 확인해 주세요.")
+            key = field(d, "id") or "mandarin"
+            require(key in cfg["notesBySku"], "선별 대상 상품을 확인해 주세요.")
+            cfg["notesBySku"][key] = {
+                "batch": field(d, "batch"),
+                "stats": dict(
+                    checked=checked, selected=selected, excluded=excluded, sample=True
+                ),
+            }
+            if key == "mandarin":
+                cfg["batch"] = field(d, "batch")
+                cfg["noteStats"] = cfg["notesBySku"][key]["stats"]
+            store.put(c, "cfg", "store", cfg)
+        elif path == "admin/costs":
+            o = store.get(c, "order", field(d, "id"))
+            require(o, "주문을 확인해 주세요.")
+            for k in o["costs"]:
+                if k in d:
+                    o["costs"][k] = integer(d[k])
+            o["history"].append(["비용 대조", now(), "운영자"])
+            store.put(c, "order", o["id"], o)
+        elif path == "admin/reply":
+            a = store.get(c, "inquiry", field(d, "id"))
+            require(a and field(d, "answer", 500), "답변을 입력해 주세요.")
+            a.update(answer=field(d, "answer", 500), resolved=now())
+            store.put(c, "inquiry", a["id"], a)
+            store.log(c, "cs_resolved", a["sid"])
+        elif path == "admin/sku":
+            p = store.get(c, "sku", field(d, "id"))
+            require(p, "상품을 확인해 주세요.")
+            for k in (
+                "name",
+                "weight",
+                "tolerance",
+                "criterion",
+                "storage",
+                "serve",
+                "portion",
+                "prepTime",
+                "map",
+            ):
+                if k in d:
+                    require(field(d, k), k + " 값을 입력해 주세요.")
+                    p[k] = field(d, k)
+            for k in ("price", "cost", "limit"):
+                if k in d:
+                    p[k] = integer(d[k], 1)
+            if "paused" in d:
+                p["paused"] = bool(d["paused"])
+            if "components" in d:
+                parts = {
+                    k: integer(d["components"].get(k, 0), 0, 10)
+                    for k in cfg["weeks"][cfg["week"]]
+                }
+                require(any(parts.values()), "구성품을 한 가지 이상 선택해 주세요.")
+                p["parts"] = {k: v for k, v in parts.items() if v}
+            require(
+                all(
+                    v["id"] == p["id"] or v["map"] != p["map"]
+                    for v in store.all(c, "sku")
+                ),
+                "이미 연결한 채널 옵션입니다.",
+            )
+            store.put(c, "sku", p["id"], p)
+        elif path == "admin/cap":
+            week = field(d, "week")
+            comp = field(d, "comp")
+            require(
+                week in cfg["weeks"] and comp in cfg["weeks"][week],
+                "주차와 원물 구성을 확인해 주세요.",
+            )
+            cap = cfg["weeks"][week][comp]
+            for k in ("cap", "confirmed", "brand", "smart", "safety"):
+                cap[k] = integer(d.get(k))
+            require(
+                cap["cap"] == 0
+                or cap["brand"] + cap["smart"] + cap["safety"] <= cap["cap"],
+                "채널 배분과 안전 여유의 합이 상한을 초과합니다.",
+            )
+            store.put(c, "cfg", "store", cfg)
+        elif path == "admin/config":
+            if "theme" in d:
+                require(d["theme"] in THEMES, "테마를 확인해 주세요.")
+                cfg["theme"] = d["theme"]
+            if "week" in d:
+                require(d["week"] in cfg["weeks"], "등록한 주차를 선택해 주세요.")
+                cfg["week"] = d["week"]
+            for k in (
+                "shipping",
+                "free",
+                "refundLimit",
+                "shipDays",
+                "retention",
+                "useDays",
+            ):
+                if k in d:
+                    cfg[k] = integer(
+                        d[k], 0, 365 if k in ("retention", "shipDays") else 10000000
+                    )
+            if "cutoff" in d:
+                require(
+                    re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", field(d, "cutoff")),
+                    "마감 시간을 확인해 주세요.",
+                )
+                cfg["cutoff"] = field(d, "cutoff")
+            for k in ("notice", "replyHours"):
+                if k in d:
+                    cfg[k] = field(d, k)
+            for k in ("holidays", "blocked"):
+                if k in d:
+                    values = [
+                        s.strip() for s in field(d, k, 500).split(",") if s.strip()
+                    ]
+                    if k == "holidays":
+                        for v in values:
+                            date.fromisoformat(v)
+                    else:
+                        require(
+                            all(re.fullmatch(r"\d{1,5}", v) for v in values),
+                            "우편번호 앞자리를 확인해 주세요.",
+                        )
+                    cfg[k] = values
+            store.put(c, "cfg", "store", cfg)
+        elif path == "admin/import":
+            key = field(d, "external")
+            require(re.fullmatch(r"[\w-]{3,50}", key), "채널 주문번호를 입력해 주세요.")
+            prior = store.get(c, "channel", key)
+            if prior:
+                return {"id": prior, "duplicate": True}
+            match = next(
+                (p for p in store.all(c, "sku") if p["map"] == field(d, "map")), None
+            )
+            require(match, "채널 옵션 매핑을 확인하고 재처리하세요.")
+            cart = {match["id"]: integer(d.get("qty"), 1, match["limit"])}
+            q = store.quote(c, cart, "smart")
+            out = store.charge(
+                c,
+                {
+                    **d,
+                    "attempt": "channel-" + key,
+                    "cart": cart,
+                    "expected": q["total"],
+                    "method": "channel",
+                    "source": "smart",
+                    "agree": True,
+                },
+                "smart-import",
+                "smart",
+            )
+            store.put(c, "channel", key, out["id"])
+            return {"id": out["id"]}
+        elif path == "admin/purge":
+            days = cfg["retention"]
+            threshold = (datetime.now(KST) - timedelta(days=days)).isoformat()
+            n = 0
+            for o in store.all(c, "order"):
+                closed = o["delivered"] or (
+                    o["history"][-1][1] if o["status"] == "환불완료" else ""
+                )
+                if (
+                    closed
+                    and closed < threshold
+                    and o["name"]
+                    and not any(not a["resolved"] for a in o["claims"])
+                ):
+                    for k in ("name", "phone", "address", "zip", "memo"):
+                        o[k] = ""
+                    store.put(c, "order", o["id"], o)
+                    n += 1
+            return {"count": n}
+        else:
+            raise ValueError("지원하지 않는 관리 작업입니다.")
+    else:
+        raise ValueError("페이지 주소를 확인해 주세요.")
+    return {"ok": True}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "HarvestDemo"
+
+    def log_message(self, *args):
+        pass
+
+    def response(self, code, content, mime, extra=None):
+        encode = (
+            "gzip" in self.headers.get("Accept-Encoding", "")
+            and len(content) > 1000
+            and (mime.startswith("text/") or "javascript" in mime or "json" in mime)
+        )
+        if encode:
+            content = gzip.compress(content, compresslevel=5)
+        self.send_response(code)
+        if encode:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header(
+            "Cache-Control",
+            "public,max-age=3600" if "/assets/" in self.path else "no-store",
+        )
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+        )
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(content)
+
+    def do_GET(self):
+        path = unquote(urlsplit(self.path).path)
+        root = (ROOT / "static").resolve()
+        file = (root / path.lstrip("/")).resolve()
+        if not file.is_relative_to(root):
+            return self.send_error(404)
+        if (
+            path == "/"
+            or path == "/admin"
+            or path == "/farm"
+            or path.startswith("/item/")
+        ):
+            file = root / "index.html"
+        if not file.is_file():
+            return self.send_error(404)
+        body = file.read_bytes()
+        if path.startswith("/item/") and file.name == "index.html":
+            with self.server.store.tx() as c:
+                p = self.server.store.get(c, "sku", path[6:])
+            if not p:
+                return self.send_error(404)
+            im = p["photo"] if p["photo"] != "duo" else "bowl"
+            preload = (
+                '<link rel="preload" as="image" href="/assets/'
+                + im
+                + '-400.webp" imagesrcset="/assets/'
+                + im
+                + "-400.webp 400w, /assets/"
+                + im
+                + '-820.webp 820w" imagesizes="(max-width: 700px) 100vw, 70vw" fetchpriority="high">'
+            )
+            body = (
+                body.decode()
+                .replace(
+                    "<title>고운밭 · 제철 상점</title>",
+                    preload
+                    + "<title>"
+                    + html.escape(p["name"])
+                    + " · 창립 수확 예약</title>",
+                )
+                .encode()
+            )
+        self.response(
+            200, body, mimetypes.guess_type(file)[0] or "application/octet-stream"
+        )
+
+    def do_POST(self):
+        headers = {}
+        status = 200
+        try:
+            host = self.headers.get("Host", "")
+            allowed(
+                host in self.server.hosts
+                and self.headers.get("Origin", "http://" + host) == "http://" + host
+            )
+            require(
+                self.path.startswith("/api/")
+                and self.headers.get("Content-Type", "").startswith("application/json"),
+                "JSON 요청을 확인해 주세요.",
+            )
+            length = int(self.headers.get("Content-Length", 0))
+            require(0 < length <= 64000, "요청 크기를 확인해 주세요.")
+            d = json.loads(self.rfile.read(length))
+            require(isinstance(d, dict), "요청 형식을 확인해 주세요.")
+            cookies = SimpleCookie()
+            cookies.load(self.headers.get("Cookie", ""))
+            raw = cookies["harvest"].value if "harvest" in cookies else ""
+            if not re.fullmatch(r"[\w-]{32}", raw):
+                raw = token()
+                headers["Set-Cookie"] = (
+                    "harvest="
+                    + raw
+                    + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000"
+                )
+            sid = digest(raw)
+            with self.server.store.tx() as c:
+                out = dispatch(self.server.store, c, self.path[5:], d, sid)
+            if self.path == "/api/logout":
+                headers["Set-Cookie"] = (
+                    "harvest=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+                )
+        except Forbidden:
+            status = 403
+            out = {"error": "권한 또는 조회 정보가 일치하지 않습니다."}
+        except (ValueError, TypeError, KeyError) as e:
+            status = 400
+            out = {"error": str(e)}
+        except Exception:
+            import traceback
+
+            traceback.print_exc()
+            status = 500
+            out = {"error": "처리 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요."}
+        self.response(
+            status,
+            json.dumps(out, ensure_ascii=False).encode(),
+            "application/json; charset=utf-8",
+            headers,
+        )
+
+
+def serve(port, folder):
+    app = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    app.store = CommerceAdapter(folder)
+    p = app.server_address[1]
+    app.hosts = {"127.0.0.1:" + str(p), "localhost:" + str(p)}
+    return app
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=4387)
+    ap.add_argument("--data", default=str(ROOT / ".local"))
+    args = ap.parse_args()
+    app = serve(args.port, args.data)
+    (app.store.folder / "port").write_text(str(app.server_port))
+    print("http://127.0.0.1:" + str(app.server_port), flush=True)
+    print("운영 키 위치", app.store.passfile, flush=True)
+    app.serve_forever()

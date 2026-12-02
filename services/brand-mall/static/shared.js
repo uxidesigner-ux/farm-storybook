@@ -1,0 +1,208 @@
+export const $ = (s) => document.querySelector(s);
+export const esc = (v) =>
+  String(v ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+export const money = (n) => Number(n).toLocaleString("ko-KR") + "원";
+export const date = (v) =>
+  v
+    ? new Intl.DateTimeFormat("ko-KR", {
+        month: "long",
+        day: "numeric",
+        weekday: "short",
+        timeZone: "Asia/Seoul",
+      }).format(new Date(v.length === 10 ? v + "T12:00:00+09:00" : v))
+    : "미정";
+export async function api(path, data = {}) {
+  let res;
+  try {
+    res = await fetch("/api/" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+  } catch {
+    throw Error("연결이 끊겼습니다. 연결 후 다시 시도해 주세요.");
+  }
+  const out = await res.json();
+  if (!res.ok) throw Error(out.error || "요청을 다시 시도해 주세요.");
+  return out;
+}
+export function track(event, sku = "") {
+  api("event", { event, sku }).catch(() => {});
+}
+export const db = {
+  catalog: null,
+  cart: JSON.parse(localStorage.getItem("harvest-cart") || "{}"),
+  slide: 0,
+  qty: 1,
+  filter: "전체",
+  adminTab: "주문",
+  attempt: "",
+  quote: null,
+};
+export const saveCart = () =>
+  localStorage.setItem("harvest-cart", JSON.stringify(db.cart));
+export const icon = (name, size = 22) => {
+  const paths = {
+    bag: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+    person:
+      '<circle cx="12" cy="7" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',
+    next: '<path d="m9 5 7 7-7 7"/>',
+    prev: '<path d="m15 5-7 7 7 7"/>',
+    arrow: '<path d="M3 12h17m-7-7 7 7-7 7"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+    leaf: '<path d="M20 3C9 2 3 6 4 13c1 7 11 7 14-1 1-2 2-6 2-9ZM4 21 15 9"/>',
+    book: '<path d="M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2ZM12 6v15"/>',
+    truck:
+      '<path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+    check: '<path d="m4 12 5 5L20 6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+    box: '<path d="m12 2 9 5v11l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v11M8 4l9 5"/>',
+  };
+  return (
+    '<svg aria-hidden="true" width="' +
+    size +
+    '" height="' +
+    size +
+    '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">' +
+    (paths[name] || "") +
+    "</svg>"
+  );
+};
+export const link = (url, label, cls = "btn") =>
+  '<a href="#' + esc(url) + '" class="' + cls + '">' + label + "</a>";
+export const input = (label, name, type = "text", value = "", extra = "") =>
+  "<label>" +
+  label +
+  '<input name="' +
+  name +
+  '" type="' +
+  type +
+  '" value="' +
+  esc(value) +
+  '" ' +
+  extra +
+  "></label>";
+export const select = (label, name, entries, selected = "") =>
+  "<label>" +
+  label +
+  '<select name="' +
+  name +
+  '">' +
+  entries
+    .map((v) => {
+      const a = Array.isArray(v) ? v : [v, v];
+      return (
+        '<option value="' +
+        esc(a[0]) +
+        '" ' +
+        (a[0] === selected ? "selected" : "") +
+        ">" +
+        esc(a[1]) +
+        "</option>"
+      );
+    })
+    .join("") +
+  "</select></label>";
+export const statusbox = (text = "") =>
+  '<p class="feedback" role="alert">' + esc(text) + "</p>";
+export const submit = (label) =>
+  '<button type="submit" class="btn primary">' +
+  label +
+  "</button>" +
+  statusbox();
+export const pair = (k, v) =>
+  '<div class="pair"><dt>' + esc(k) + "</dt><dd>" + v + "</dd></div>";
+export const fold = (title, html, open = false) =>
+  "<details " +
+  (open ? "open" : "") +
+  "><summary>" +
+  esc(title) +
+  '</summary><div class="fold">' +
+  html +
+  "</div></details>";
+export const crumb = (title, back = "home", label = "상점") =>
+  '<div class="crumb">' +
+  link(back, label, "plain") +
+  " <span>/</span> " +
+  esc(title) +
+  "</div>";
+export const wrap = (title, body, back = "home", label = "상점") =>
+  '<section class="wrap narrow">' +
+  crumb(title, back, label) +
+  "<h1>" +
+  esc(title) +
+  "</h1>" +
+  body +
+  "</section>";
+export const photo = (name, alt = "", big = false, priority = false) => {
+  if (name === "duo")
+    return (
+      '<div class="duophoto">' +
+      photo("bowl", "밀감 예시") +
+      photo("orange", "오렌지 예시") +
+      "</div>"
+    );
+  const widths = ["orchard", "grove"].includes(name)
+    ? [480, 960, 1680]
+    : [400, 820];
+  return (
+    '<img class="ph ph-' +
+    esc(name) +
+    '" alt="' +
+    esc(alt) +
+    '" src="/assets/' +
+    name +
+    "-" +
+    widths[0] +
+    '.webp" srcset="' +
+    widths
+      .map((w) => "/assets/" + name + "-" + w + ".webp " + w + "w")
+      .join(",") +
+    '" sizes="' +
+    (big ? "(max-width: 700px) 100vw, 70vw" : "(max-width: 700px) 48vw, 28vw") +
+    '" ' +
+    (priority ? 'fetchpriority="high"' : 'loading="lazy"') +
+    ">"
+  );
+};
+export function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove("show"), 3300);
+}
+export const sku = (id) => db.catalog.items.find((p) => p.id === id);
+export const theme = () => db.catalog.themes[db.catalog.config.theme];
+export const brand = () =>
+  '<img class="wordmark wordmark-' +
+  db.catalog.config.theme +
+  '" src="/assets/' +
+  db.catalog.config.theme +
+  '.png" alt="' +
+  esc(theme()[0]) +
+  '">';
+export const qty = (n, max, id = "") =>
+  '<div class="qty" aria-label="수량"><button data-qty="-1" data-id="' +
+  id +
+  '" aria-label="수량 줄이기" ' +
+  (n <= 1 ? "disabled" : "") +
+  ">" +
+  icon("minus", 16) +
+  "</button><output>" +
+  n +
+  '</output><button data-qty="1" data-id="' +
+  id +
+  '" aria-label="수량 늘리기" ' +
+  (n >= max ? "disabled" : "") +
+  ">" +
+  icon("plus", 16) +
+  "</button></div>";
