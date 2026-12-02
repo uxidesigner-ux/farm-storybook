@@ -1,23 +1,23 @@
 import { tableboxRecipe } from "./tablebox-recipe.js";
 import { db, esc, fold, customPack, productPhoto, storyPhoto, sku, theme } from "./shared.js";
-import { seasonalGuide, shelfLine } from "./seasonal-copy.js";
+import { seasonalGuide } from "./seasonal-copy.js";
 import { experience } from "./brands.js";
 
 // The recipes are serving suggestions. Pack weights and contents come from the live catalog.
 const guides = {
   rocket: {
-    title: "따뜻한 한 조각에 얹는 알싸한 잎",
+    title: "치즈와 잘 어울리는 루꼴라",
     intro:
-      "루꼴라는 씹을 때 올라오는 후추 같은 향이 매력입니다. 치즈나 달걀처럼 부드러운 재료 곁에 조금씩 얹으면 작은 잎 한 줌으로도 접시의 맛이 달라져요.",
+      "루꼴라는 쌉싸름한 맛과 알싸한 향이 특징이에요. 샐러드에는 올리브유와 함께, 따뜻한 피자에는 굽고 난 뒤에 곁들이면 좋아요.",
     rawAlt: "줄기와 잎의 모양이 보이는 루꼴라 원물",
     points: [
       [
-        "잎과 줄기를 함께 보세요",
-        "잎의 폭과 갈라진 모양은 포기마다 조금씩 달라요. 한데 겹친 잎을 살짝 펼쳐 물러진 부분과 짓눌린 줄기가 있는지 살펴보세요.",
+        "루꼴라 잎의 모양",
+        "잎 가장자리가 갈라져 있는 것은 루꼴라의 자연스러운 특징이에요. 잎의 크기와 모양은 조금씩 다를 수 있어요.",
       ],
       [
-        "열을 마지막에 만나게",
-        "피자나 토스트를 먼저 굽고 접시에 옮긴 뒤 잎을 얹어보세요. 뜨거운 팬에 오래 두면 잎이 숨을 잃어, 생잎의 향과 식감을 즐길 시간이 짧아져요.",
+        "따뜻한 요리에 곁들이는 법",
+        "피자나 토스트는 먼저 굽고 마지막에 루꼴라를 얹으세요. 여린 잎의 향과 식감을 즐기기 좋아요.",
       ],
     ],
     handling: [
@@ -58,7 +58,7 @@ const guides = {
     ],
   },
   butterhead: {
-    title: "겹친 잎을 한 장씩, 부드러운 한 포기",
+    title: "샐러드와 샌드위치에 좋은 버터헤드레터스",
     intro:
       "버터헤드레터스는 넓은 잎이 포개져 자라는 상추입니다. 겉잎은 빵 사이를 채우기 좋고, 안쪽의 작은 잎은 그대로 떼어 접시에 올리기 알맞아요.",
     rawAlt: "포개진 버터헤드 잎과 포기 모양",
@@ -110,13 +110,13 @@ const guides = {
     ],
   },
   tomato: {
-    title: "한입 크기에 담긴 과즙, 대추방울토마토",
+    title: "간식으로 즐기기 좋은 대추방울토마토",
     intro:
       "길쭉한 열매는 통째로 집어 먹기에도, 길게 반을 갈라 접시에 펼치기에도 좋아요. 익은 정도에 따라 단맛과 산미도 조금씩 달라요. 과즙까지 소스에 살리고 싶다면 자른 단면이 위로 오도록 담아보세요.",
     rawAlt: "길쭉한 대추방울토마토와 세로로 가른 단면",
     points: [
       [
-        "크기보다 표면을 살펴요",
+        "토마토의 크기와 상태",
         "길이와 굵기는 열매마다 차이가 있어요. 갈라진 곳이나 눌려 즙이 나온 부분이 있는지 확인하고 나머지 열매와 구분해 주세요.",
       ],
       [
@@ -207,13 +207,13 @@ const guides = {
 const brandComments = {
   gounbat: {
     tomato:
-      "꼭지 주변과 팩 바닥을 함께 살펴보세요. 같은 팩에서도 열매가 맞닿은 자리에 눌림이 먼저 보일 수 있어요.",
+      "대추방울토마토는 껍질의 갈라짐과 과육의 눌림을 선별 기준으로 삼아요.",
     rocket:
-      "잎 한 줌을 살짝 펼쳐보세요. 윗면과 함께 아래쪽에 겹친 잎의 눌림도 확인할 수 있어요.",
+      "루꼴라의 선별 기준은 잎의 무름과 줄기의 눌림이에요.",
     butterhead:
-      "포기의 겉모양을 보고 나면 바깥 잎을 한 장 들어보세요. 안쪽에 겹친 잎의 가장자리까지 살피기 쉽습니다.",
+      "버터헤드레터스는 잎이 눌리거나 가장자리가 마른 정도를 선별 기준으로 삼아요.",
     tablebox:
-      "열매와 잎은 따로 살펴요. 구성표에서 품목을 짚어가며 각 팩의 눌림과 무름을 확인해 보세요.",
+      "토마토는 열매의 눌림을, 루꼴라는 잎의 무름을 기준으로 선별해요.",
   },
   onari: {
     tomato:
@@ -237,11 +237,11 @@ const brandComments = {
   },
   ersa: {
     tomato:
-      "길쭉한 모양과 껍질의 결을 사진에서 먼저 살펴보세요. 실제로 받은 열매의 배치는 주문 상세의 기록과 대조할 수 있어요.",
+      "한 팩은 표시 중량을 기준으로 담아요. 열매 크기에 따라 토마토 개수는 달라질 수 있어요.",
     rocket:
-      "줄기에서 잎 끝까지 따라가 보세요. 폭과 갈라짐은 잎마다 다르므로, 상태를 살필 때는 눌리거나 무른 곳을 함께 확인하세요.",
+      "샌드위치에 넣을 때는 씻은 잎의 물기를 충분히 빼 주세요. 빵이 쉽게 눅눅해지지 않아요.",
     butterhead:
-      "포기를 위에서 보면 잎이 겹치는 방향이 보입니다. 펼친 잎의 가장자리와 밑동을 각각 살펴보세요.",
+      "넓은 겉잎은 샌드위치에, 작은 속잎은 그대로 샐러드에 넣기 좋아요.",
     tablebox:
       "상자 단위 기록과 원물 배치를 구분해 확인하세요. 구성표에서 각 품목의 배치와 중량을 함께 볼 수 있습니다.",
   },
@@ -367,14 +367,15 @@ export function productStory(p, selectionNote) {
   const profile = p.photo.startsWith("mix:")
     ? customBox(p, rows)
     : guides[p.id] || seasonalGuide(p);
+  const seasonalNote = { gounbat: p.criterion, onari: p.portion, hecale: p.serve, ersa: p.storage }[brand];
   const pack = experience(),
     r = profile.recipe;
   return `<article class="pd-article" aria-label="${esc(p.name)} 상품설명">
-  <header class="pd-opening"><figure>${storyPhoto(p, "raw", profile.rawAlt)}<figcaption>채소의 생김새</figcaption></figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(shelfLine(p, brand))}</h2><p>${esc(profile.intro)}</p></div></header>
+  <header class="pd-opening"><figure>${storyPhoto(p, "raw", profile.rawAlt)}<figcaption>채소의 생김새</figcaption></figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(profile.title)}</h2><p>${esc(profile.intro)}</p></div></header>
   <nav class="pd-links" aria-label="상품설명 바로가기"><button type="button" data-jump="insidePack">구성·분량</button><button type="button" data-jump="keeping">손질·보관</button><button type="button" data-jump="recipe">레시피</button></nav>
-  <section class="pd-points"><h2>고를 때 살펴볼 점</h2><dl>${profile.points.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>
+  <section class="pd-points"><h2>구매 전 알아두세요</h2><dl>${profile.points.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>
   ${contentsTable(p, rows)}
-  <aside class="pd-note"><h3>${esc(theme()[0])}의 ${esc(pack.notes)}</h3><p>${esc(brand === "gounbat" && p.photo.startsWith("mix:") ? "구성표의 품목을 하나씩 꺼내 각 팩의 상태를 확인해 보세요. 눌린 곳과 무른 곳은 품목별로 살펴보면 구분하기 쉽습니다." : brandComments[brand][p.id] || shelfLine(p, brand))}</p>${fold("배치 " + p.batch + " 선별 기록 보기", selectionNote)}</aside>
+  <aside class="pd-note"><h3>${esc(theme()[0])}의 ${esc(pack.notes)}</h3><p>${esc(brand === "gounbat" && p.photo.startsWith("mix:") ? "이번 상자의 선별 기준은 구성 품목별로 확인할 수 있어요." : brandComments[brand][p.id] || seasonalNote)}</p>${fold("배치 " + p.batch + " 선별 기록 보기", selectionNote)}</aside>
   <section class="pd-parcel"><figure>${productPhoto(p, { big: true })}<figcaption>포장과 구성</figcaption></figure><div><h2>${esc(theme()[0])}의 포장</h2><p>${esc(packagingCopy(brand, p))}</p><p>판매 구성 · ${esc(p.composition)}. 실제 출하 포장 사양은 농가 확정 후 안내합니다.</p></div></section>
   <section class="pd-care" id="keeping"><h2>${p.photo.startsWith("mix:") ? "원물별 손질과 보관" : "받은 날부터 남은 분량까지"}</h2><dl>${profile.handling.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="pd-storage"><strong>보관 안내</strong> ${esc(p.storage)}</p></section>
   ${recipePanel(p, r, rows)}

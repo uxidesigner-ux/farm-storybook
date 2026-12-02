@@ -101,23 +101,6 @@ export function shell(page) {
     '<a class="plain" href="/assets/produce-credits.txt">사진 출처</a>' +
     "</div></div>";
 }
-export const stories = [
-  {
-    id: "butterhead",
-    title: "겉잎부터 안쪽 잎까지<br>버터헤드레터스",
-    copy: "부드러운 잎을 한 장씩 펼쳐, 눌린 곳과 마른 잎끝을 살펴요.",
-  },
-  {
-    id: "rocket",
-    title: "가벼운 한 줌,<br>루꼴라",
-    copy: "깊게 갈라진 잎을 펼쳐 눌림을 봐요. 먹을 때는 따뜻한 피자에 한 줌 올려 보세요.",
-  },
-  {
-    id: "tomato",
-    title: "한입에 담는<br>대추방울토마토",
-    copy: "꼭지 둘레와 껍질을 살펴요. 단단한 열매는 씻어 그대로 한입에 드세요.",
-  },
-];
 function proof(p) {
   const cfg = db.catalog.config,
     s = p.note;
@@ -133,18 +116,12 @@ function proof(p) {
 export function heroSlides() {
   const store = experience();
   const order = db.catalog.config.theme === "gounbat"
-    ? [...stories.map(story => story.id), "tablebox"]
+    ? ["butterhead", "rocket", "tomato", "tablebox"]
     : store.order;
-  return order.filter(id => sku(id)).map((id, index) => {
-    const p = sku(id);
-    if (!index) return { id, title: store.title, copy: store.intro };
-    const headline = {
-      rocket: "끝에 남는 알싸함,<br>루꼴라",
-      butterhead: "부드러운 잎을 한 장씩,<br>버터헤드레터스",
-      tomato: "한입에 톡,<br>대추방울토마토",
-      tablebox: "토마토와 루꼴라,<br>한 상자에",
-    };
-    return { id, title: headline[id], copy: shelfLine(p, db.catalog.config.theme) };
+  return order.filter(id => sku(id)).map(id => {
+    if (id === store.lead) return { id, title: store.title, copy: store.intro };
+    const [title, copy] = store.campaigns[id];
+    return { id, title, copy };
   });
 }
 export function hero() {
@@ -180,12 +157,13 @@ export function updateCardAvailability() {
 }
 function card(p, popular = false) {
   const target = "#item/" + p.id;
+  const description = shelfLine(p, db.catalog.config.theme);
   const { label, reason, disabled } = cartAction(p);
   return `<article class="${popular ? "product popular-product" : "product"}">
     <a class="${popular ? "popular-link" : "cardlink"}" href="${target}" aria-label="${esc(p.name)} 상품 보기"><div class="cardphoto">${productPhoto(p, { decorative: true })}</div></a>
     <div class="cardtext"><div class="card-heading"><h3><a href="${target}">${esc(p.name)}</a></h3><button type="button" class="quick-cart ${popular ? "popular-add" : "tileadd"}" data-add="${p.id}" title="${esc(label)}" aria-label="${esc(label)}" ${disabled ? "disabled" : ""}>${icon("cart", 19)}</button></div>
     <div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div>
-    <p class="cardmeta">${esc(shelfLine(p, db.catalog.config.theme))}</p>${p.id === "tablebox" ? `<small class="card-parts">${esc(p.composition)}</small>` : ""}<small class="card-availability" ${reason ? "" : "hidden"}>${esc(reason)}</small></div></article>`;
+    ${p.id === "tablebox" && description === p.composition ? "" : `<p class="cardmeta">${esc(description)}</p>`}${p.id === "tablebox" ? `<small class="card-parts">${esc(p.composition)}</small>` : ""}<small class="card-availability" ${reason ? "" : "hidden"}>${esc(reason)}</small></div></article>`;
 }
 const cards = (items, popular = false) =>
   '<div class="grid-products">' + items.map(p => card(p, popular)).join("") + "</div>";
@@ -195,10 +173,10 @@ function popularShelf() {
   const rankedIds = new Set(ranked.map(p => p.id));
   const rest = orderedProducts().filter(p => !rankedIds.has(p.id));
   const items = [...ranked, ...rest.filter(p => p.stock), ...rest.filter(p => !p.stock)].slice(0, 4);
-  const basis = ranked.length >= 4 ? "최근 30일간 주문 수량이 많은 상품이에요."
-    : ranked.length ? `최근 30일간 많이 주문한 ${ranked.length}종과 브랜드가 추천하는 상품이에요.`
-      : history.length ? "많이 주문한 상품은 지금 품절이에요. 함께 살펴볼 제철 상품을 골랐어요."
-      : "최근 30일 주문 기록이 없어 브랜드 추천 상품을 보여드려요.";
+  const basis = ranked.length >= 4 ? "최근 30일 주문 수량 기준"
+    : ranked.length ? `최근 30일 주문 상위 ${ranked.length}종 · 브랜드 추천 ${items.length - ranked.length}종`
+      : history.length ? "인기 상품 품절로 준비한 브랜드 추천 채소"
+      : "브랜드가 고른 추천 채소 4종";
   return `<section class="shelf popular-shelf" aria-labelledby="popular-title"><div class="sectitle"><div><h2 id="popular-title">지금 가장 인기 있는 상품</h2><p>${basis}</p></div></div>${cards(items, true)}</section>`;
 }
 function orderedProducts() {
@@ -257,7 +235,7 @@ export function shop() {
   return (
     '<section class="wide shelf shop">' +
     crumb("제철 상점") +
-    '<h1>제철 상점</h1><p>오늘 먹을 채소를 골라 보세요. 한 팩의 중량과 가격을 함께 표시했어요.</p><div class="chips">' +
+    '<h1>제철 상점</h1><p>샐러드와 볶음, 구이에 어울리는 제철 채소</p><div class="chips">' +
     filters
       .map(
         (v) =>
@@ -342,10 +320,8 @@ export function notes() {
     "<h1>" +
     s.notes +
     '</h1><p class="lead">' +
-    esc(p.use) +
-    " · " +
     esc(p.name) +
-    "의 구성과 보관법을 살펴보세요." +
+    "의 판매 구성과 보관 방법" +
     '</p><div class="notes-layout"><figure class="readingphoto">' +
     productPhoto(p, { big: true, campaign: true, priority: true }) +
     "<figcaption>포장과 구성</figcaption></figure><div class='note-facts'>" +
@@ -358,9 +334,7 @@ export function notes() {
     notebook(p) +
     '</div></div><section class="brandstory"><h2>' +
     esc(theme()[0]) +
-    "의 선별 기록</h2><p>" +
-    esc(theme()[4]) +
-    ". 선별 기록은 주문 상세와 동봉 노트에서도 확인할 수 있어요.</p>" +
+    "의 선별 기록</h2><p>주문한 상품의 선별 기록은 주문 상세와 동봉 노트에서 확인할 수 있어요.</p>" +
     (p.verified
       ? "<p>이번 원물 · " + esc(p.origin) + " " + esc(p.producer) + "</p>"
       : "") +

@@ -34,40 +34,38 @@ function packObservation(p, brand) {
     gounbat: "초록 심벌이 있는 크림색 띠지를 먼저 봤어요.",
     onari: "종이 라벨의 재료 그림을 보고 냉장고에서 찾았어요.",
     hecale: "버건디 띠 옆으로 원물이 보여서 열기 전에 한 번 살폈어요.",
-    ersa: "흰 라벨 옆 투명한 부분으로 원물 색이 그대로 보였어요.",
+    ersa: "투명한 포장이라 냉장고 문을 열면 남은 양이 바로 보여요.",
   };
   return packed[brand] + " " + p.name + " " + p.weight + " 한 팩을 꺼내 놓으니 오늘 쓸 양을 가늠하기 좋았어요.";
 }
 function whyPoints(p, changed) {
-  const current = [p.name, p.weight].join(" · ");
   const name = brandKey();
-  const ingredient = changed ? p.composition : communityNotes[p.id].raw;
-  const dish = changed ? "현재 구성에 맞춰 원물을 나눠 써 보세요." : communityNotes[p.id].dish + "에 쓸 분량과 따로 준비할 재료를 레시피에서 확인하세요.";
+  const recipe = changed ? "구성 채소 오일 샐러드" : communityNotes[p.id].dish;
   const brandPoints = {
     gounbat: [
-      ["무엇을 보고 고르나요", changed ? "이번 구성표에 적힌 품목을 하나씩 꺼내 상태를 확인하세요." : p.criterion],
-      ["한 팩의 기준", current + ". 구성표에서 팩당 중량과 수량을 확인하세요."],
-      ["받고 나서 살필 곳", changed ? p.composition : ingredient + ". 포장을 열어 원물 상태를 하나씩 살펴보세요."],
+      ["선별 기준", changed ? "구성 채소마다 선별 기준이 달라요. 품목별 기록은 동봉 노트에서 볼 수 있어요." : p.criterion],
+      ["판매 구성", p.composition],
+      ["수령 후 보관", p.storage],
     ],
     onari: [
-      ["한 끼에 쓸 분량", p.portion + ". 식사량에 맞춰 먼저 덜어 보세요."],
-      ["도마 앞에서", changed ? "먹을 양을 품목마다 따로 덜어 씻어 주세요." : p.prepTime + "부터 시작해 보세요."],
-      ["오늘 차릴 한 접시", dish],
+      ["한 끼 분량", p.portion],
+      ["재료 손질", changed ? "먹을 만큼 덜어 품목별로 씻어 주세요." : p.prepTime],
+      ["추천 레시피", recipe],
     ],
     hecale: [
-      ["접시에 담는 순서", dish],
-      ["상자에서 꺼낼 재료", p.composition + ". 포장을 열 때 구성표와 맞춰 보세요."],
-      ["곁들임 재료", "레시피의 ‘이 상품에서’와 ‘따로 준비’를 나눠 표시했어요. 접시에 더할 재료만 준비하세요."],
+      ["상차림 메뉴", recipe],
+      ["함께 받는 재료", p.composition],
+      ["따로 준비할 재료", "곁들일 재료와 양념은 레시피의 ‘따로 준비’에서 확인하세요."],
     ],
     ersa: [
-      ["색과 모양을 먼저", ingredient + ". 흰 배경에서 원물의 윤곽을 살펴보세요."],
-      ["팩마다 남긴 기록", "배치 " + p.batch + " · " + current + ". 품목별 배치는 구성표에서 확인하세요."],
-      ["기록된 날짜", p.harvestDate ? "이 상품의 수확 기록은 " + p.harvestDate + "입니다." : "아직 등록된 수확일이 없어요. 확인된 날짜만 상품 정보에 표시해요."],
+      [p.id === "tablebox" ? "한 상자의 구성" : "한 팩의 구성", p.composition],
+      ["상품 배치 번호", p.batch],
+      ["수확일", p.harvestDate || "등록 전"],
     ],
   };
   return [...brandPoints[name],
-    ["품절로 구성이 바뀌면", "대체할 품목·수량·차액을 확인하고 직접 승인할 수 있어요."],
-    ["받은 구성 다시 확인", "주문 조회와 동봉 노트에서 승인한 품목과 포장 수량을 맞춰 보세요."],
+    ["주문 후 품절 안내", "대체할 품목과 수량, 차액을 확인한 뒤 변경을 승인하거나 주문을 취소할 수 있어요."],
+    ["배송받을 구성", "확정된 품목과 수량은 주문 조회와 동봉 노트에서 확인할 수 있어요."],
   ];
 }
 export function whyBrand(p) {
