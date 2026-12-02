@@ -9,6 +9,10 @@ from catalog import PRODUCTS, THEMES, BATCHES, COMPONENTS, cap_defaults, initial
 KST = timezone(timedelta(hours=9))
 
 
+class DispatchChanged(ValueError):
+    """The order changed since the dispatch form was displayed."""
+
+
 class QuoteChanged(ValueError):
     """The customer's reviewed purchase terms changed before the order was placed."""
 
@@ -594,6 +598,14 @@ class CommerceAdapter:
             o["history"].append([state, now(), actor])
 
         stages = ["결제완료", "발주전달", "농가수신", "포장", "출고", "배송완료"]
+        if action in ("advance", "reship_delivered") and "expectedHistory" in d:
+            if (
+                str(len(o["history"])) != str(d["expectedHistory"])
+                or d.get("expectedStatus") != status
+            ):
+                raise DispatchChanged(
+                    "주문이 변경되어 최신 상태를 표시합니다. 배송 정보와 수량을 다시 확인해 주세요."
+                )
         if action == "advance":
             require(
                 not (o.get("cutoffRequired") and status == "결제완료")
@@ -614,6 +626,17 @@ class CommerceAdapter:
                 "회수 대상 주문입니다. 고객과 취소·환불을 처리해 주세요.",
             )
             require(status in stages[:-1], "다음 출고 단계로 진행할 수 없습니다.")
+            if status == "출고" and d.get("expectedStatus") != status:
+                raise DispatchChanged("배송 완료를 확인하려면 최신 주문을 열어 주세요.")
+            if d.get("tracking") and status != "포장":
+                raise DispatchChanged(
+                    "이미 처리되었거나 주문 상태가 바뀌었습니다. 최신 배송 정보를 확인해 주세요."
+                )
+            if status in ("농가수신", "포장"):
+                require(
+                    any(p["qty"] > o["returned"].get(p["id"], 0) for p in o["lines"]),
+                    "포장할 수량이 없습니다. 환불 내역을 확인해 주세요.",
+                )
             nxt = stages[stages.index(status) + 1]
             if nxt == "출고":
                 tr = field(d, "tracking")

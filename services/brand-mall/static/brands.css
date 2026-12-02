@@ -1690,3 +1690,115 @@ html:is([data-page="cart"], [data-page="checkout"])
     overflow-wrap: anywhere;
   }
 }
+
+.waybill,
+.dispatch-head,
+.packing-manifest li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.waybill {
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.waybill b {
+  font: 650 1rem/1.5 var(--sans, sans-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.025em;
+  overflow-wrap: anywhere;
+}
+.purchase-order > .waybill {
+  margin-inline: clamp(12px, 2vw, 20px);
+}
+.dispatch-panel {
+  border-top: 2px solid var(--ink);
+  padding: 14px clamp(12px, 2vw, 22px);
+  background: var(--paper);
+  margin-block: 8px 18px;
+}
+.dispatch-head h3,
+.dispatch-head b {
+  margin: 0;
+}
+.dispatch-head b {
+  color: var(--ink);
+}
+.dispatch-panel > small,
+.packing-manifest small {
+  display: block;
+  color: var(--muted);
+}
+.dispatch-panel .adminform {
+  margin-block: 12px 0;
+}
+.dispatch-panel .feedback:empty {
+  display: none;
+}
+.sent-title {
+  margin: 12px 0 0;
+}
+.packing-manifest {
+  margin-block: 14px 24px;
+}
+.packing-manifest h2 {
+  font-size: 22px;
+  margin: 0 0 10px;
+}
+.packing-manifest ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 2px solid var(--ink);
+}
+.packing-manifest li {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-block: 12px;
+}
+.packing-manifest li > div:not(.packing-thumb) {
+  flex: 1;
+  min-width: 0;
+}
+.packing-manifest li > strong {
+  align-self: center;
+  white-space: nowrap;
+}
+.packing-manifest .line-composition {
+  display: block;
+}
+.crop-note {
+  margin-block: 24px;
+}
+.crop-note h3 {
+  margin: 0 0 6px;
+}
+.crop-note .notebook {
+  padding: clamp(16px, 3vw, 28px);
+  margin: 0;
+}
+.crop-note dl {
+  margin: 0;
+}
+@media print {
+  .packnote .packing-manifest {
+    break-inside: avoid;
+  }
+  .packnote .crop-note {
+    break-inside: avoid;
+    margin-block: 10pt;
+  }
+  .packnote .crop-note .notebook {
+    padding: 8pt;
+  }
+  .packnote .packing-manifest li {
+    padding-block: 5pt;
+  }
+  .packnote h1 {
+    margin-block: 5pt;
+    font-size: 20pt;
+  }
+}

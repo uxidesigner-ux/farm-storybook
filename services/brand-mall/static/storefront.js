@@ -15,6 +15,8 @@ import {
   wrap,
   photo,
   productPhoto,
+  saleUnit,
+  packDescription,
   purchaseLine,
   purchaseHeading,
   customPack,
@@ -200,6 +202,22 @@ export function shop() {
     cards(groups[filters.indexOf(db.filter)]) +
     "</section>"
   );
+}
+export function packedNote(lines, brand) {
+  if (!lines.length) return '<p class="notice">동봉할 상품이 없습니다.</p>';
+  const rows = lines
+    .map(
+      (p) =>
+        `<li data-note-sku="${esc(p.id)}">${p.photo ? `<div class="packing-thumb">${productPhoto(p, { brand, decorative: true })}</div>` : ""}<div><b>${esc(p.name)}</b><span class="line-composition">${packDescription(p)}</span><small>배치 ${esc(p.batch)}</small></div><strong data-note-qty>${p.qty}${saleUnit(p.id)}</strong></li>`,
+    )
+    .join("");
+  const details = lines
+    .map(
+      (p) =>
+        `<section class="crop-note"><h3>${esc(p.name)}</h3>${notebook(p)}<dl>${pair("수확일", esc(p.harvestDate || "미등록"))}${pair("포장일", esc(p.packDate || "미등록"))}${pair("보관", esc(p.storage))}</dl></section>`,
+    )
+    .join("");
+  return `<section class="packing-manifest"><h2>동봉 구성</h2><ul>${rows}</ul></section>${details}`;
 }
 export function notebook(p, stats = p.note, batch = p.batch) {
   if (!stats)

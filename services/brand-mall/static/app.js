@@ -414,8 +414,30 @@ document.addEventListener("click", async (event) => {
       }
       return;
     }
-    if (b.hasAttribute("data-print-note")) window.print();
-    else if (b.hasAttribute("data-slide")) {
+    if (b.hasAttribute("data-print-note")) {
+      const currentNote = route(),
+        el = b.closest(".packnote");
+      b.disabled = true;
+      try {
+        const updated = await api("admin/packing-note", {
+          id: currentNote.split("/")[1],
+        });
+        if (route() !== currentNote || !el.isConnected) return;
+        if (el.dataset.version !== updated.version) {
+          $("#main").innerHTML = packingNote(updated);
+          toast(
+            "포장 수량이나 노트가 변경됐습니다. 새 구성을 확인한 뒤 인쇄해 주세요.",
+          );
+        } else window.print();
+      } catch (err) {
+        if (route() === currentNote) {
+          await render(true);
+          toast(err.message);
+        }
+      } finally {
+        if (b.isConnected) b.disabled = false;
+      }
+    } else if (b.hasAttribute("data-slide")) {
       const direction = b.dataset.slide;
       db.slide = (db.slide + Number(direction) + 3) % 3;
       $("#heroarea").innerHTML = hero();
@@ -678,6 +700,9 @@ document.addEventListener("submit", async (e) => {
         notice.hidden = false;
         notice.focus();
       }
+    } else if (err.code === "dispatch_changed" && route() === "admin") {
+      await render(true);
+      toast(err.message);
     } else errorAt(f, err.message);
   } finally {
     lock = false;

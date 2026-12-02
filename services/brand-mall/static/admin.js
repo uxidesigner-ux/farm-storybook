@@ -14,7 +14,7 @@ import {
   crumb,
   statusbox,
   saleUnit,
-  packDescription,
+  waybill,
 } from "./shared.js";
 import {
   proposalSummary,
@@ -23,10 +23,10 @@ import {
   cutoffDesk,
   farmDocuments,
 } from "./fulfillment.js";
-import { notebook } from "./storefront.js";
+import { packedNote } from "./storefront.js";
 export function packingNote(o) {
   const brand = esc(db.catalog.themes[o.brand][0]);
-  return `<article class="wrap reading packnote"><div class="notetools">${link("farm", "농가 발주서", "btn")}<button class="btn primary" data-print-note>노트 인쇄</button></div><img class="wordmark" src="/assets/${esc(o.brand)}.png" alt="${brand}"><h1>동봉 선별 노트</h1><p>${esc(o.id)} · 모의 포장용</p>${o.lines.map((p) => `<section><h2>${esc(p.name)} · ${esc(p.weight)} × ${p.qty}${saleUnit(p.id)}</h2><div class="line-composition">${packDescription(p)}</div>${notebook(p)}<dl>${pair("수확일", esc(p.harvestDate || "미등록"))}${pair("포장일", esc(p.packDate || "미등록"))}${pair("보관", esc(p.storage))}</dl></section>`).join("")}</article>`;
+  return `<article class="wrap reading packnote" data-version="${esc(o.version)}"><div class="notetools">${link("farm", "농가 발주서", "btn")}<button class="btn primary" data-print-note>노트 인쇄</button></div><img class="wordmark" src="/assets/${esc(o.brand)}.png" alt="${brand}"><h1>동봉 선별 노트</h1><p>${esc(o.id)} · 모의 포장용</p>${packedNote(o.lines, o.brand)}</article>`;
 }
 const tabs = [
   "마감 발주",
@@ -60,10 +60,19 @@ const opts = (vs, v) =>
     .join("");
 function oneOrder(o, cfg, items) {
   const row = o.lines
-    .map(
-      (p) =>
-        esc(p.name) + " × " + p.qty + saleUnit(p.id) + " · " + esc(p.batch),
-    )
+    .map((p) => {
+      const net = p.qty - (o.returned?.[p.id] || 0),
+        unit = saleUnit(p.id);
+      return (
+        esc(p.name) +
+        " × " +
+        net +
+        unit +
+        " · " +
+        esc(p.batch) +
+        (net !== p.qty ? " · 주문 " + p.qty + unit : "")
+      );
+    })
     .join("<br>");
   const next = {
     결제완료: "농가에 발주 전달",
@@ -74,17 +83,22 @@ function oneOrder(o, cfg, items) {
     재발송: "재발송 배송 완료",
   }[o.status];
   const pre = hidden("id", o.id);
+  let dispatchAction = "";
   let actions = "";
   if (
     next &&
+    (!["농가수신", "포장"].includes(o.status) ||
+      o.lines.some((p) => p.qty > (o.returned?.[p.id] || 0))) &&
     !o.hold &&
     o.proposal?.state !== "pending" &&
     !(o.cutoffRequired && o.status === "결제완료") &&
     !(o.farmPo && o.status === "발주전달")
   )
-    actions += form(
+    dispatchAction = form(
       "action",
       pre +
+        hidden("expectedStatus", o.status) +
+        hidden("expectedHistory", o.history.length) +
         hidden(
           "action",
           o.status === "재발송" ? "reship_delivered" : "advance",
@@ -153,9 +167,16 @@ function oneOrder(o, cfg, items) {
       "안내 후 요청 종결",
     );
   }
+  const dispatchActive =
+    ["농가수신", "포장", "출고", "배송완료", "재발송"].includes(o.status) ||
+    Boolean(o.tracking);
+  const dispatchPanel = dispatchActive
+    ? `<section class="dispatch-panel"><div class="dispatch-head"><h3>출고·배송</h3><b>${esc(o.status)}</b></div><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(o.id)}</small>${waybill(o.tracking)}${dispatchAction}</section>`
+    : "";
   return fold(
     o.status + "　" + o.id + "　" + money(o.total),
-    "<p>" +
+    dispatchPanel +
+      "<p>" +
       row +
       "</p><dl>" +
       pair(
@@ -172,7 +193,7 @@ function oneOrder(o, cfg, items) {
       pair("발주 마감", cutoffTime(o.cutoffAt)) +
       pair("출고 약속", date(o.ship)) +
       pair("채널", o.channel === "brand" ? "브랜드몰" : "스마트스토어 예시") +
-      pair("송장", esc(o.tracking || "미등록")) +
+      (dispatchActive ? "" : pair("송장", esc(o.tracking || "미등록"))) +
       "</dl>" +
       (o.shipReview
         ? form(
@@ -186,6 +207,7 @@ function oneOrder(o, cfg, items) {
         : "") +
       proposalSummary(o.proposal) +
       proposalEditor(o, items) +
+      (dispatchActive ? "" : dispatchAction) +
       actions +
       (o.reviews[0]?.share
         ? fold(

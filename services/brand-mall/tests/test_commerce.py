@@ -272,7 +272,7 @@ class Flow(unittest.TestCase):
     def test_09_quality_reship(self):
         i = self.buy()["id"]
         self.ship(i)
-        self.action(i, "advance")
+        self.action(i, "advance", expectedStatus="출고")
         self.claim(i, "품질 불량")
         self.action(i, "reship", tracking="9876543210", cost=5000)
         self.action(i, "reship_delivered")
@@ -389,7 +389,7 @@ class Flow(unittest.TestCase):
         p = self.payload(marketing=True)
         i = self.a.call("checkout", **p)["id"]
         self.ship(i)
-        self.action(i, "advance")
+        self.action(i, "advance", expectedStatus="출고")
         with self.assertRaisesRegex(ValueError, "기록일"):
             self.a.call(
                 "customer-action", id=i, action="diary", day=3, detail="절반 사용"
@@ -463,7 +463,7 @@ class Flow(unittest.TestCase):
     def test_23_public_feedback_requires_consent_and_review(self):
         i = self.buy()["id"]
         self.ship(i)
-        self.action(i, "advance")
+        self.action(i, "advance", expectedStatus="출고")
         self.a.call(
             "customer-action",
             id=i,

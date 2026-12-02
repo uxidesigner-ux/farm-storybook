@@ -285,6 +285,32 @@ def signature(value):
     ).hexdigest()
 
 
+def note_lines(o):
+    """Packing-note fields from the approved order, including only units being sent."""
+    keys = (
+        "id",
+        "name",
+        "batch",
+        "weight",
+        "contents",
+        "photo",
+        "criterion",
+        "serve",
+        "note",
+        "storage",
+        "harvestDate",
+        "packDate",
+        "composition",
+        "tolerance",
+    )
+    return [
+        {key: p.get(key) for key in keys}
+        | {"qty": p["qty"] - o["returned"].get(p["id"], 0)}
+        for p in o["lines"]
+        if p["qty"] > o["returned"].get(p["id"], 0)
+    ]
+
+
 def packing(o):
     return [
         {
@@ -409,6 +435,8 @@ def batch_receipts(store, c):
                     "substituted": o.get("proposal", {}).get("state") == "accepted",
                     "hold": o.get("hold", False),
                     "lines": packable,
+                    "tracking": o.get("tracking", ""),
+                    "shippedLines": packing(o) if o.get("shipped") else [],
                     "recipient": (
                         {k: o[k] for k in ("name", "phone", "zip", "address", "memo")}
                         if packable

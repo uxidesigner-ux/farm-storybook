@@ -9,6 +9,7 @@ from urllib.parse import urlsplit, unquote
 from commerce import (
     CommerceAdapter,
     QuoteChanged,
+    DispatchChanged,
     review_signature,
     KST,
     digest,
@@ -165,7 +166,11 @@ def dispatch(store, c, path, d, sid):
         o = store.get(c, "order", field(d, "id"))
         allowed(same_brand(o) and store.owns(c, sid, o))
         return dict(
-            order={**store.masked(o), "shipReview": ff.needs_ship_date(o)},
+            order={
+                **store.masked(o),
+                "shipReview": ff.needs_ship_date(o),
+                "noteLines": ff.note_lines(o),
+            },
             lookup=store.guestkey(c, o),
         )
     elif path == "proposal-decision":
@@ -437,30 +442,10 @@ def dispatch(store, c, path, d, sid):
                 and o["status"] in ("발주전달", "농가수신", "포장")
                 and not o.get("hold")
             )
-            lines = [
-                {
-                    k: p.get(k)
-                    for k in (
-                        "id",
-                        "name",
-                        "batch",
-                        "weight",
-                        "contents",
-                        "criterion",
-                        "serve",
-                        "note",
-                        "storage",
-                        "harvestDate",
-                        "packDate",
-                        "composition",
-                        "tolerance",
-                    )
-                }
-                | {"qty": p["qty"] - o["returned"].get(p["id"], 0)}
-                for p in o["lines"]
-                if p["qty"] > o["returned"].get(p["id"], 0)
-            ]
-            return dict(id=o["id"], brand=o["brand"], lines=lines)
+            lines = ff.note_lines(o)
+            return dict(
+                id=o["id"], brand=o["brand"], lines=lines, version=ff.signature(lines)
+            )
         if path == "admin/farm":
             return {
                 "batches": ff.batch_receipts(store, c),
@@ -491,6 +476,7 @@ def dispatch(store, c, path, d, sid):
                     }
                     for o in store.all(c, "order")
                     if not o.get("farmPo")
+                    and ff.packing(o)
                     and not o.get("hold")
                     and o["status"] in ("발주전달", "농가수신", "포장")
                 ],
@@ -885,6 +871,9 @@ class Handler(BaseHTTPRequestHandler):
                 headers["Set-Cookie"] = (
                     "harvest=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
                 )
+        except DispatchChanged as e:
+            status = 409
+            out = {"error": str(e), "code": "dispatch_changed"}
         except QuoteChanged as e:
             status = 409
             out = {"error": str(e), "code": "quote_changed"}

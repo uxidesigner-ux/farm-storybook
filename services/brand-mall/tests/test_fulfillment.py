@@ -302,6 +302,45 @@ class Fulfillment(unittest.TestCase):
             self.assertEqual(self.order(second)["status"], "농가수신")
             self.assertNotEqual(self.order(first)["status"], "농가수신")
 
+    def test_partial_pack_manifest_and_concurrent_dispatch(self):
+        oid = self.buy(cart={"tomato": 2})
+        with patch("fulfillment.now", return_value=self.order(oid)["cutoffAt"]):
+            po = self.issue(self.desk()["cutoffs"][0])["po"]
+        farm = self.farm()
+        receipt = farm.call("admin/farm")["batches"][0]
+        farm.call("admin/ack-cutoff", po=po, version=receipt["version"])
+        note = farm.call("admin/packing-note", id=oid)
+        self.a.call("customer-action", id=oid, action="claim", reason="출고 전 취소")
+        self.admin.call(
+            "admin/action", id=oid, action="refund", amount=12900, units={"tomato": 1}
+        )
+        revised = farm.call("admin/packing-note", id=oid)
+        self.assertNotEqual(note["version"], revised["version"])
+        self.assertEqual(self.order(oid)["noteLines"], revised["lines"])
+        self.assertEqual(revised["lines"][0]["qty"], 1)
+        advance = dict(
+            id=oid,
+            action="advance",
+            expectedStatus="농가수신",
+            expectedHistory=len(self.order(oid)["history"]),
+        )
+        self.admin.call("admin/action", **advance)
+        shipping = dict(
+            advance,
+            expectedStatus="포장",
+            expectedHistory=len(self.order(oid)["history"]),
+            tracking="0012345678",
+        )
+        self.admin.call("admin/action", **shipping)
+        for stale in (advance, shipping, dict(id=oid, action="advance")):
+            with self.assertRaises(ValueError):
+                self.admin.call("admin/action", **stale)
+        self.assertEqual(self.order(oid)["status"], "출고")
+        row = farm.call("admin/farm")["batches"][0]["rows"][0]
+        self.assertIsNone(row["recipient"])
+        self.assertEqual(row["shippedLines"][0]["qty"], 1)
+        self.assertEqual(row["tracking"], shipping["tracking"])
+
     def test_inquiries_alerts_and_packing_role(self):
         for brand in ("gounbat", "onari"):
             self.a.call("inquiry", detail=brand + " 문의", storefront=brand)

@@ -262,6 +262,11 @@ export function productPhoto(
     ? photo("campaign-" + brand + "-" + p.id, title, big, priority)
     : pack(p.id, title);
 }
+export function waybill(tracking) {
+  return tracking
+    ? `<div class="waybill"><span>모의 송장번호</span><b>${esc(tracking)}</b></div>`
+    : "";
+}
 export function purchaseHeading(title, lines, brand = db.catalog.config.theme) {
   const total = lines.reduce((n, item) => n + item.qty, 0);
   return `<div class="purchase-heading"><h2>${esc(title)}</h2><span>${esc(db.catalog.themes[brand]?.[0] || "")} · ${lines.length}종 · 총 ${total}개</span></div>`;
