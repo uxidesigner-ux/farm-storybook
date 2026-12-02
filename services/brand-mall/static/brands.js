@@ -78,9 +78,12 @@ export const recorded = (p) =>
 export function signatureHero(slide, pager) {
   const p = sku(slide.id), key = db.catalog.config.theme;
   const changed = p.id === "tablebox" && (!p.contents?.length || customPack(p) || p.photo.startsWith("mix:"));
-  const stem = "/assets/home-" + key + "-" + p.id;
+  const stillLife = key === "ersa";
+  const stem = "/assets/" + (stillLife ? "stilllife-" : "home-") + key + "-" + p.id;
+  const widths = stillLife ? [480, 800, 1200] : [960, 1440, 2160];
+  const sizes = stillLife ? "(max-width: 1440px) 48vw, 680px" : "100vw";
   const image = changed ? productPhoto(p, { big: true, priority: true }) :
-    `<picture><source media="(max-width: 700px)" srcset="${stem}-mobile.webp"><img src="${stem}-1440.webp" srcset="${stem}-960.webp 960w, ${stem}-1440.webp 1440w, ${stem}-2160.webp 2160w" sizes="100vw" width="2160" height="720" alt="${esc(p.name)} · ${esc(p.composition)}" fetchpriority="high"></picture>`;
+    `<picture><source media="(max-width: 700px)" srcset="${stem}-mobile.webp"><img src="${stem}-${widths[1]}.webp" srcset="${widths.map(w => stem + "-" + w + ".webp " + w + "w").join(", ")}" sizes="${sizes}" width="${widths[2]}" height="${stillLife ? 800 : 720}" alt="${esc(p.name)} · ${esc(p.composition)}" fetchpriority="high"></picture>`;
   return `<div class="hero brandcover cover-${key}${changed ? " campaign-mix" : ""}">
     <div class="coverphoto">${image}</div>
     <div class="wide campaign-layout"><div class="covercopy"><h1>${changed ? esc(p.name) : slide.title}</h1><p>${esc(changed ? p.composition : slide.copy)}</p><div class="coveroffer">${esc(p.weight)} · ${money(p.price)}</div>${link("item/" + p.id, "상품 살펴보기 " + icon("arrow", 15), "btn primary")}</div>${pager}</div>

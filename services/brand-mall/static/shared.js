@@ -178,8 +178,9 @@ export const photo = (name, alt = "", big = false, priority = false) => {
     sizes = big ? "(max-width: 700px) 100vw, " + desktop : "96px";
   }
   // Reserve editorial image space before lazy images load.
+  const landscape = name.endsWith("-raw") || name === "story-hecale-tablescape" || name === "story-hecale-prep";
   const dimensions = story
-    ? ` width="1200" height="${name.endsWith("-raw") ? 800 : 1200}"`
+    ? ` width="1200" height="${landscape ? 800 : 1200}"`
     : name.startsWith("pack-") ? ' width="620" height="620"' : "";
   return (
     `<img class="ph ph-${esc(name)}"${dimensions} alt="${esc(alt)}" src="${url(widths[0])}" srcset="${widths.map((w) => url(w) + " " + w + "w").join(",")}" sizes="${sizes}" ` +

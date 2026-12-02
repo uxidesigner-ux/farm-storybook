@@ -1,3 +1,4 @@
+import { hecaleTableNotes } from "./hecale-notes.js";
 import {
   $,
   db,
@@ -331,6 +332,10 @@ export function notebook(p, stats = p.note, batch = p.batch) {
 export function notes() {
   const s = experience(),
     p = sku(s.editorialProduct || s.lead);
+  if (db.catalog.config.theme === "hecale" && p.id === "tablebox" &&
+      p.contents?.length && !customPack(p) && !p.photo.startsWith("mix:")) {
+    return hecaleTableNotes(p, notebook(p));
+  }
   return (
     '<div class="wrap reading">' +
     crumb(s.notes) +

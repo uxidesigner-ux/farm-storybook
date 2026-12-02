@@ -2682,6 +2682,8 @@ html[data-brand="ersa"] {
 #heroarea .cover-hecale { background: #542e34; color: #fff5e2; }
 #heroarea .cover-ersa {
   --campaign-ground: #eeeeee;
+  min-height: 320px;
+  height: clamp(320px, 29vw, 420px);
   background: var(--campaign-ground);
   color: #292929;
 }
@@ -2698,13 +2700,12 @@ html[data-brand="ersa"] {
   height: 100%;
 }
 #heroarea .coverphoto picture img { object-fit: cover; object-position: 50% 50%; }
-#heroarea .cover-ersa .coverphoto {
-  background: radial-gradient(ellipse 37% 120% at 75% 50%, white 45%, var(--campaign-ground) 100%);
-}
-#heroarea .cover-ersa .coverphoto picture {
+#heroarea .cover-ersa:not(.campaign-mix) .coverphoto {
+  inset: 12px auto 36px 50%;
+  width: min(48%, 680px);
   mix-blend-mode: multiply;
-  mask-image: linear-gradient(to right, transparent 30%, black 53%);
 }
+#heroarea .cover-ersa .coverphoto picture img { object-fit: contain; }
 #heroarea .cover-ersa.campaign-mix .live-packs {
   background: transparent;
 }
@@ -2796,6 +2797,9 @@ html[data-brand="ersa"] {
   #heroarea .coverphoto picture img { object-fit: cover; }
   #heroarea .campaign-controls { bottom: 7px; }
   #heroarea .campaign-mix .coverphoto { mask-image: none; }
+  #heroarea .cover-ersa { min-height: 235px; height: auto; }
+  #heroarea .cover-ersa .campaign-layout { min-height: 235px; padding-block: 16px; }
+  #heroarea .cover-ersa:not(.campaign-mix) .coverphoto { inset: 8px auto 45px 51%; width: 48%; }
   .card-heading { gap: 2px; }
   .popular-shelf .sectitle h2 { font-size: clamp(21px, 6.1vw, 30px); }
 }
@@ -2806,3 +2810,63 @@ html[data-brand="ersa"] {
 .campaign-status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .card-availability:not([hidden]) { display: block; margin-top: 6px; color: var(--muted); }
+
+html[data-brand="ersa"]:is([data-page="home"], [data-page="shop"]) #main {
+  background: #f7f7f7;
+}
+html[data-brand="ersa"] .shelf .cardphoto {
+  background: #fff;
+}
+html[data-brand="ersa"] .popular-shelf {
+  padding-top: clamp(28px, 3vw, 46px);
+}
+
+/* Hecale's serving journal follows one box from the kitchen to the table. */
+.table-journal { padding-bottom: clamp(42px, 5vw, 80px); }
+.table-journal h1 { margin-bottom: clamp(16px, 2vw, 30px); }
+.table-journal :is(h2, h3, p) { word-break: keep-all; overflow-wrap: anywhere; }
+.table-journal h2 { margin: 0 0 16px; font-size: clamp(25px, 2.5vw, 42px); line-height: 1.25; }
+.table-journal h3 { margin: 18px 0 4px; font-size: clamp(17px, 1.35vw, 21px); line-height: 1.4; }
+.table-journal p { margin: 0; line-height: 1.75; }
+.table-journal figure { margin: 0; min-width: 0; }
+.table-journal figcaption { padding: 0; background: transparent; margin-top: 8px; color: var(--muted); font-size: 14px; }
+.journal-cover { display: grid; grid-template-columns: 1.15fr 1fr; background: var(--ink); color: var(--paper); }
+.journal-cover > img { height: 100%; min-height: 0; object-fit: cover; }
+.journal-cover > div { align-self: center; padding: clamp(24px, 4vw, 68px); }
+.journal-cover h2 { font-size: clamp(30px, 3.5vw, 58px); color: inherit; letter-spacing: -.04em; }
+.journal-cover .journal-meta { margin-bottom: 14px; font-size: 15px; }
+.journal-row, .journal-keep {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(28px, 6vw, 92px);
+  padding-block: clamp(32px, 4.4vw, 68px);
+  border-bottom: 1px solid var(--line);
+}
+.journal-row .journal-copy { max-width: 60ch; }
+.journal-row figure img { width: 100%; height: auto; object-fit: contain; }
+.journal-pack { width: min(100%, 330px); justify-self: center; }
+.journal-measures { margin: 20px 0 0; }
+.journal-measures > div { display: grid; grid-template-columns: minmax(8em, .8fr) 1.4fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.journal-measures dt { font-weight: 650; }
+.journal-measures dd { margin: 0; }
+.journal-prep figure { grid-area: 1 / 1; }
+.journal-prep .journal-copy { grid-area: 1 / 2; }
+.table-journal .method-list { margin: 0; padding-inline-start: 1.65em; }
+.method-list li { padding-left: 4px; }
+.method-list li::marker { color: var(--ink); font-weight: 700; }
+.journal-serve figure { max-width: 410px; width: 100%; justify-self: center; }
+.journal-keep { grid-template-columns: minmax(0, 68ch) auto; justify-content: space-between; border-bottom: 0; padding-bottom: 0; }
+.journal-keep .btn { justify-self: start; }
+.journal-records { margin-top: 28px; border-top: 1px solid var(--line); }
+.journal-records summary { padding-block: 14px; font-weight: 650; cursor: pointer; }
+.journal-records .notebook { margin: 0; }
+@media (max-width: 760px) {
+  .journal-cover, .journal-row, .journal-keep { grid-template-columns: minmax(0, 1fr); }
+  .journal-cover > img { height: auto; }
+  .journal-cover > div { padding: 22px; }
+  .journal-cover .journal-meta { margin-bottom: 7px; }
+  .journal-row, .journal-keep { gap: 18px; }
+  .journal-prep figure, .journal-prep .journal-copy { grid-area: auto; }
+  .journal-pack, .journal-serve figure { max-width: 360px; }
+}

@@ -59,7 +59,7 @@ tomato-plate | File:Liat Portal for Foodie Disorder - Cherry tomatoes on the vin
 상품별 샘플 후기 사진(review-*)은 각 브랜드의 해당 판매 포장을 참조해 개봉·원물·한 끼 활용 장면을 재현한 AI 연출입니다. 에르사의 상품·원물·조리·홈 사진은 흰 촬영면과 흰 라벨을 사용하는 화이트 시리즈입니다.
 
 Home campaigns, white ERSA still-life photographs and sample review images
-The home-*, review-* and white ERSA product images illustrate each store's packaging and catalog. Generated from the project's brand references. Sample reviews and inquiries contain fictional examples for this local store.
+The home-*, stilllife-ersa-*, story-hecale-tablescape-*, story-hecale-prep-*, review-* and white ERSA product images illustrate each store's packaging and catalog. Generated from the project's brand references. Sample reviews and inquiries contain fictional examples for this local store.
 
 Interface icons are from Font Awesome Free 6.7.2, Copyright Fonticons, Inc., under CC BY 4.0.
 https://fontawesome.com/license/free

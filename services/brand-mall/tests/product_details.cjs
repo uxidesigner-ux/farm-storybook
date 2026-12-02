@@ -413,6 +413,10 @@ let browser;
     await p.locator('.cardlink[href="#item/tablebox"] .live-packs img').count(),
     2,
   );
+  await p.goto(base + "/stores/hecale/#notes");
+  await p.locator(".readingphoto .live-packs").waitFor();
+  assert.equal(await p.locator(".readingphoto .live-packs img").count(), 2);
+  assert.equal(await p.locator(".table-journal, .ph-story-hecale-tablescape").count(), 0);
   for (const brand of ["hecale", "onari"]) {
     await p.goto(base + "/stores/" + brand + "/");
     const editorial = p.locator(".editorial");

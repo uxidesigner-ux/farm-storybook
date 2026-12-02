@@ -1,3 +1,4 @@
+import { tableboxRecipe } from "./tablebox-recipe.js";
 import { db, esc, fold, customPack, productPhoto, storyPhoto, sku, theme } from "./shared.js";
 import { seasonalGuide, shelfLine } from "./seasonal-copy.js";
 import { experience } from "./brands.js";
@@ -189,18 +190,7 @@ const guides = {
         "잎은 마른 타월을 깐 용기에 냉장하고 토마토는 물기를 닦아 별도로 냉장하세요. 조립과 양념은 먹기 직전에 합니다.",
       ],
     ],
-    recipe: {
-      name: "토마토와 루꼴라 오픈 샐러드",
-      portions: "2인분",
-      time: "약 10분",
-      amounts: { tomato: 300, rocket: 50 },
-      pantry: "올리브유 1큰술, 레몬즙 2작은술, 소금 한 꼬집",
-      steps: [
-        "토마토를 씻어 반으로 가른 뒤 볼에 담아 소금과 레몬즙을 넣으세요.",
-        "루꼴라는 흐르는 물에 헹궈 물기를 뺀 뒤 두 접시에 나누어 펼칩니다.",
-        "토마토를 잎 사이로 올리고 볼에 남은 즙과 올리브유를 둘러주세요.",
-      ],
-    },
+    recipe: tableboxRecipe,
     questions: [
       [
         "사진에 보이는 접시와 소품도 받나요?",
