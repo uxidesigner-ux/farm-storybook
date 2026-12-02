@@ -14,6 +14,7 @@ import {
   photo,
 } from "./shared.js";
 import { notebook } from "./storefront.js";
+import { decisionBox } from "./fulfillment.js";
 export function auth(mode = "login") {
   const ops = ["admin", "farm"].includes(mode),
     join = mode === "join";
@@ -67,7 +68,9 @@ export function orders(rows) {
         esc(o.lines[0].name) +
         (o.lines.length > 1 ? " 외 " + (o.lines.length - 1) + "종" : "") +
         "</h3><span>" +
-        esc(o.status) +
+        esc(
+          o.proposal?.state === "pending" ? "대체 구성 선택 필요" : o.status,
+        ) +
         "</span></div><b>" +
         money(o.total) +
         "</b>" +
@@ -151,10 +154,15 @@ export function order(o, key, complete = false) {
     '<div class="receipt">' +
       icon("box", 30) +
       "<div><small>모의 주문 · " +
-      esc(o.status) +
+      esc(
+        o.proposal?.state === "pending"
+          ? "대체 선택 필요 · 발주 보류"
+          : o.status,
+      ) +
       "</small><h2>" +
       esc(o.id) +
       "</h2></div></div>" +
+      decisionBox(o) +
       fold(
         "다른 기기에서 조회할 때",
         '주문번호와 조회 키를 함께 보관하세요.<p class="key">' +
@@ -165,14 +173,21 @@ export function order(o, key, complete = false) {
       messages +
       rows +
       "<dl>" +
-      pair("예상 출고일", date(o.ship)) +
+      pair("예상 출고일", o.shipReview ? "출고일 재확인 중" : date(o.ship)) +
       pair(
         "배송 상태",
-        esc(o.status) +
+        esc(
+          o.proposal?.state === "pending" ? "대체 구성 선택 필요" : o.status,
+        ) +
           (o.tracking ? " · 모의 송장 " + esc(o.tracking) : " · 송장 등록 전"),
       ) +
+      pair("판매 상점", esc(db.catalog.themes[o.brand]?.[0] || "")) +
       pair("배송비", money(o.shipping)) +
       pair("결제 금액", money(o.total)) +
+      pair(
+        "환불 반영 금액",
+        money(o.total - o.refunds.reduce((a, r) => a + r.amount, 0)),
+      ) +
       pair("누적 환불", money(o.refunds.reduce((a, r) => a + r.amount, 0))) +
       "</dl>" +
       (o.tracking
@@ -209,7 +224,16 @@ export function order(o, key, complete = false) {
       ) +
       fold(
         "동봉 선별 노트",
-        o.lines.map((p) => notebook(p, p.note, p.batch)).join(""),
+        o.lines
+          .map(
+            (p) =>
+              notebook(p, p.note, p.batch) +
+              "<dl>" +
+              pair("수확일", esc(p.harvestDate || "미등록")) +
+              pair("포장일", esc(p.packDate || "미등록")) +
+              "</dl>",
+          )
+          .join(""),
       ) +
       (o.status === "배송완료" && !o.arrived
         ? '<button data-orderact="arrive" class="btn">도착 확인</button>'

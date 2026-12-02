@@ -20,11 +20,29 @@ import {
   qty,
   statusbox,
 } from "./shared.js";
+import { experience, signatureHero, brandGuide, recorded } from "./brands.js";
+export { storeDirectory } from "./brands.js";
 export function shell(page) {
   const c = db.catalog.config,
     t = theme();
   document.documentElement.style.setProperty("--ink", t[2]);
   document.documentElement.style.setProperty("--paper", t[3]);
+  document.documentElement.dataset.brand = c.theme;
+  if (page === "stores") {
+    $("#shell").innerHTML =
+      '<header><div class="wide mast"><strong>창립 수확 예약</strong><small>로컬 미리보기</small></div></header>';
+    $("#foot").innerHTML =
+      '<div class="wide footinner"><p>상품·가격·수확 일정은 예시입니다.</p><a class="plain" href="/admin">운영 센터</a></div>';
+    return;
+  }
+  if (["admin", "farm", "farm-note"].includes(page)) {
+    const label = page === "admin" ? "통합 운영" : "농가 출고";
+    $("#shell").innerHTML =
+      `<header><div class="wide opsmast"><strong>창립 수확 예약 <span> / ${label}</span></strong><a class="plain" href="/stores/">브랜드 상점 전체</a></div></header>`;
+    $("#foot").innerHTML =
+      '<div class="wide footinner"><p>네 브랜드 공동 운영 · 로컬 모의 주문</p></div>';
+    return;
+  }
   const count = Object.values(db.cart).reduce((a, b) => a + b, 0);
   const nav = (dest, title, on) =>
     '<a class="' +
@@ -43,7 +61,7 @@ export function shell(page) {
     link("home", brand(), "logo") +
     '<nav aria-label="주요 메뉴">' +
     nav("shop", "제철 상점", ["home", "shop", "item"].includes(page)) +
-    nav("notes", "선별 노트", page === "notes") +
+    nav("notes", experience().notes, page === "notes") +
     nav("help", "이용 안내", page === "help") +
     '</nav><div class="tools">' +
     '<a class="tool" href="#orders" aria-label="주문 조회">' +
@@ -65,6 +83,7 @@ export function shell(page) {
     link("help", "배송·교환 안내", "plain") +
     link("orders", "주문 조회", "plain") +
     link("admin", "운영자", "plain") +
+    '<a class="plain" href="/stores/">브랜드 상점 전체</a>' +
     "<small>출시 전 미리보기 · 결제 준비 중<br>상품, 가격, 선별 기록과 출고 일정은 예시입니다.</small></div></div>";
 }
 export const stories = [
@@ -96,10 +115,11 @@ function proof(p) {
       : "선별 기준 · " + p.criterion,
     onari: "소진 예시 · " + p.portion,
     hecale: "상차림 제안 · " + p.serve,
-    ersa: "배치 " + p.batch + " · 수확일 확인 전",
+    ersa: "배치 " + p.batch + " · " + recorded(p),
   }[cfg.theme];
 }
 export function hero() {
+  if (db.catalog.config.theme !== "gounbat") return signatureHero();
   const i = db.slide,
     s = stories[i],
     p = sku(s.id);
@@ -138,7 +158,13 @@ function card(p) {
     '"><div class="cardphoto">' +
     photo(p.photo, p.name + " 참고 사진") +
     '</div><div class="cardtext"><span class="cardmeta">' +
-    esc(p.id === "duo" ? p.composition : p.use) +
+    esc(
+      p.id === "duo"
+        ? p.composition
+        : db.catalog.config.theme === "gounbat"
+          ? p.use
+          : proof(p),
+    ) +
     "</span><h3>" +
     esc(p.name) +
     '</h3><div class="cardprice"><b>' +
@@ -161,24 +187,33 @@ function card(p) {
 const cards = (items) =>
   '<div class="grid-products">' + items.map(card).join("") + "</div>";
 export function home() {
+  const s = experience();
   return (
     '<div class="wide"><section id="heroarea" aria-label="이번 계절의 상품">' +
     hero() +
-    '</section><section class="shelf"><div class="sectitle"><div><h2>이번 수확</h2><p>어떻게 먹을지 생각하며 고른 겨울 감귤 네 가지.</p></div>' +
+    '</section><section class="shelf"><div class="sectitle"><div><h2>' +
+    s.shelf +
+    "</h2><p>" +
+    s.caption +
+    "</p></div>" +
     link("shop", "전체 상품 " + icon("next", 14), "more") +
     "</div>" +
-    cards(db.catalog.items) +
+    cards(s.order.map(sku)) +
     '</section><section class="editorial">' +
-    photo("slice", "감귤 단면 참고 사진", true) +
-    "<div><h2>한 상자에 담긴<br>선별의 기준</h2><p>어떤 열매를 남기고, 어떤 열매를 골라내는지.<br>이번 원물의 기록을 펼쳐보세요.</p>" +
-    link("notes", "선별 노트 읽기 " + icon("arrow", 16), "textlink") +
+    photo(s.still, "감귤 활용 참고 사진", true) +
+    "<div><h2>" +
+    s.editorial +
+    "</h2><p>" +
+    s.text +
+    "</p>" +
+    link("notes", s.notes + " 읽기 " + icon("arrow", 16), "textlink") +
     "</div></section></div>"
   );
 }
 export function shop() {
   const filters = ["전체", "간식", "식탁·요리", "혼합 구성"];
   const groups = [
-    db.catalog.items,
+    experience().order.map(sku),
     [sku("mandarin")],
     [sku("orange"), sku("lemon")],
     [sku("duo")],
@@ -238,13 +273,24 @@ export function notebook(p, stats = p.note, batch = p.batch) {
   );
 }
 export function notes() {
-  const p = sku("mandarin");
+  const s = experience(),
+    p = sku(s.lead);
   return (
     '<div class="wrap reading">' +
-    crumb("선별 노트") +
-    '<h1>선별 노트</h1><p class="lead">상자를 열기 전부터 마지막 한 알까지,<br>한 배치의 기록을 함께 읽습니다.</p><figure class="readingphoto">' +
-    photo("grove", "감귤 나무 참고 사진", true, true) +
+    crumb(s.notes) +
+    "<h1>" +
+    s.notes +
+    '</h1><p class="lead">' +
+    s.text +
+    '</p><figure class="readingphoto">' +
+    photo(
+      db.catalog.config.theme === "gounbat" ? "grove" : s.still,
+      "겨울 감귤 활용 참고 사진",
+      true,
+      true,
+    ) +
     "<figcaption>겨울 감귤류 참고 사진</figcaption></figure>" +
+    brandGuide(p) +
     notebook(p) +
     '<section class="brandstory"><h2>' +
     esc(theme()[0]) +
@@ -257,7 +303,7 @@ export function notes() {
     "</section><h2>받은 뒤에는</h2><p>" +
     esc(p.storage) +
     "</p>" +
-    link("item/mandarin", "온주밀감 구성 보기", "btn primary") +
+    link("item/" + p.id, p.name + " 구성 보기", "btn primary") +
     "</div>"
   );
 }
@@ -276,10 +322,7 @@ function themeDetails(p) {
       ) + pair("상차림", esc(p.serve))
     );
   if (key === "ersa")
-    return (
-      pair("원물 배치", esc(p.batch)) +
-      pair("수확 기록", "확인된 수확일 등록 전")
-    );
+    return pair("원물 배치", esc(p.batch)) + pair("수확·포장", recorded(p));
   return "";
 }
 function conditions(p) {
@@ -318,7 +361,7 @@ function conditions(p) {
             ? esc(p.origin) + " · " + esc(p.producer)
             : "확인 자료 등록 전",
         ) +
-        pair("수확일·포장일", "확인 기록 등록 전") +
+        pair("수확일·포장일", recorded(p)) +
         pair("보관", esc(p.storage)) +
         "</dl>",
     )
@@ -420,7 +463,10 @@ export function item(p) {
     (available ? "장바구니 담기" : "예약 마감") +
     '</button></div><p class="sample">' +
     esc(proof(p)) +
-    ' · 실결제 준비 중</p></section></div><div class="detailbody"><nav class="detailnav" aria-label="상품 정보 이동"><button data-jump="record">선별 기록</button><button data-jump="keeping">보관·활용</button><button data-jump="conditions">배송·환불</button></nav><div id="record">' +
+    ' · 실결제 준비 중</p></section></div><div class="detailbody"><nav class="detailnav" aria-label="상품 정보 이동"><button data-jump="record">' +
+    experience().notes +
+    '</button><button data-jump="keeping">보관·활용</button><button data-jump="conditions">배송·환불</button></nav><div id="record">' +
+    brandGuide(p) +
     notebook(p) +
     '</div><section class="usepanel" id="keeping">' +
     photo(

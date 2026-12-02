@@ -1,0 +1,359 @@
+.store-directory {
+  padding-block: 52px 80px;
+}
+.directorygrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.directorygrid > a {
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+.directoryphoto {
+  height: clamp(180px, 18vw, 340px);
+  overflow: hidden;
+}
+.directorygrid > a > div:last-child {
+  padding: 22px;
+}
+.directorygrid img:not(.ph) {
+  width: auto;
+  height: 34px;
+  max-width: 100%;
+  object-fit: contain;
+}
+.directorygrid span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.brandcover {
+  display: grid;
+  grid-template-columns: 49% 51%;
+  background: var(--paper);
+  color: var(--ink);
+  height: clamp(390px, 36vw, 555px);
+}
+.covercopy {
+  padding: clamp(26px, 4.4vw, 78px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  grid-row: 1;
+  grid-column: 1;
+  z-index: 1;
+}
+.coverphoto {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.coverphoto > .ph {
+  height: 100%;
+  object-fit: cover;
+}
+.brandcover h1 {
+  font-size: clamp(38px, 3.95vw, 70px);
+  margin: 0 0 16px;
+  line-height: 1.2;
+  color: inherit;
+  letter-spacing: -0.07em;
+}
+.covercopy p {
+  margin: 0 0 18px;
+  max-width: 31em;
+  line-height: 1.65;
+  word-break: keep-all;
+  color: inherit;
+}
+.coveroffer {
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.brandcover .btn.primary {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.cover-onari {
+  background: #f2eadd;
+  border-block: 1px solid #ddd1bf;
+}
+.cover-onari .coverphoto {
+  border-radius: 45% 0 0 0;
+}
+.cover-onari h1 {
+  font-family: inherit;
+  font-weight: 750;
+}
+.cover-hecale {
+  grid-template-columns: 54% 46%;
+  background: #542e34;
+  color: #fff2de;
+}
+.cover-hecale .covercopy {
+  grid-column: 2;
+}
+.cover-hecale .coverphoto {
+  grid-column: 1;
+}
+.cover-hecale .coverphoto > .ph {
+  object-position: 50% 62%;
+}
+.cover-hecale .btn.primary {
+  background: #fff3dc;
+  color: #542e34;
+  border-color: #fff3dc;
+}
+.cover-ersa {
+  background: #182640;
+  color: #f1f4fa;
+  grid-template-columns: 46% 54%;
+}
+.cover-ersa .coverphoto > .ph {
+  object-position: 53% 50%;
+}
+.cover-ersa .covercopy {
+  border-left: 6px solid #a0b6cc;
+}
+.cover-ersa h1 {
+  font-family: inherit;
+  font-weight: 700;
+}
+.cover-ersa .btn.primary {
+  background: #f1f4fa;
+  color: #182640;
+  border-color: #f1f4fa;
+}
+[data-brand="onari"] .cardphoto {
+  border-top-left-radius: 36px;
+}
+[data-brand="hecale"] .cardphoto {
+  aspect-ratio: 1.12;
+}
+[data-brand="ersa"] .cardmeta {
+  font-variant-numeric: tabular-nums;
+}
+[data-brand="ersa"] .editorial {
+  background: #e1e7ef;
+}
+[data-brand="hecale"] .editorial {
+  background: #eee1d6;
+}
+.brandguide,
+.decisionbox,
+.podoc {
+  background: var(--paper);
+  padding: clamp(19px, 3vw, 42px);
+  margin: 24px 0;
+}
+.brandguide dl > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 3fr;
+  gap: 14px;
+  border-top: 1px solid #aaa9a4;
+  padding-block: 12px;
+}
+.brandguide dd {
+  margin: 0;
+}
+.decisionoption,
+.candidate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.decisionoption {
+  position: relative;
+  background: white;
+  color: #24312a;
+  border: 1px solid #aaa9a4;
+  padding: 14px;
+  margin-block: 8px;
+  cursor: pointer;
+}
+.decisionoption:has(input:checked) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.decisionoption input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  flex-shrink: 0;
+  accent-color: var(--ink);
+}
+.decisionoption span {
+  display: grid;
+  gap: 3px;
+}
+.decisionoption small,
+.packlines small {
+  display: block;
+}
+.decisionbox fieldset {
+  margin: 20px 0 12px;
+  padding: 0;
+  border: none;
+}
+.decisionbox legend {
+  font-weight: bold;
+}
+.original,
+.decisionstatus {
+  padding: 15px;
+  border-left: 3px solid var(--ink);
+  background: #f3f2eb;
+  color: #27342e;
+}
+.decisionstatus p {
+  margin: 4px 0;
+}
+.candidate > label:first-child {
+  flex: 1;
+}
+.candidate > label:last-child {
+  width: 6em;
+}
+.podoc > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: static;
+  background: none;
+  border: 0;
+  gap: 14px;
+}
+.podoc h2,
+.podoc h3 {
+  margin: 6px 0 14px;
+  overflow-wrap: anywhere;
+}
+.packlines {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.packlines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #c2c4bc;
+  padding: 10px 0;
+}
+.packlines small {
+  margin: 3px 0;
+  color: #515650;
+}
+.packorder {
+  padding: 12px 0;
+  border-bottom: 1px solid #ccc;
+}
+.packorder:last-child {
+  border: 0;
+}
+@media (max-width: 700px) {
+  .directorygrid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .directoryphoto {
+    height: 180px;
+  }
+  .store-directory {
+    padding-block: 28px;
+  }
+  .brandcover {
+    grid-template-columns: 52% 48%;
+    height: 310px;
+    min-height: 0;
+  }
+  .covercopy {
+    padding: 14px;
+  }
+  .brandcover h1 {
+    font-size: clamp(26px, 6.8vw, 41px);
+    margin-bottom: 9px;
+  }
+  .covercopy p {
+    font-size: 13px;
+    line-height: 1.45;
+    margin-bottom: 9px;
+  }
+  .coveroffer {
+    font-size: 13px;
+    margin-bottom: 7px;
+  }
+  .brandcover .btn {
+    font-size: 13px;
+    padding: 8px 12px;
+    min-height: 44px;
+  }
+  .cover-hecale {
+    grid-template-columns: 43% 57%;
+  }
+  .cover-ersa .covercopy {
+    border-left-width: 3px;
+  }
+  .candidate {
+    align-items: end;
+  }
+  .brandguide,
+  .decisionbox,
+  .podoc {
+    padding: 16px;
+  }
+  .podoc > header {
+    flex-wrap: wrap;
+  }
+  .decisionoption {
+    padding: 10px;
+  }
+  .directorygrid > a > div:last-child {
+    padding: 16px;
+  }
+}
+.notetools {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+@media print {
+  html[data-page="farm-note"] :is(#shell, #foot, #toast, .skip, .notetools) {
+    display: none;
+  }
+  html[data-page="farm-note"] .packnote {
+    max-width: 100%;
+    padding: 0;
+  }
+  .packnote > section {
+    break-inside: avoid;
+  }
+}
+.opsmast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 62px;
+  padding-block: 10px;
+}
+.opsmast strong {
+  font-size: 17px;
+}
+.opsmast span {
+  font-weight: 500;
+  color: var(--muted);
+}
+.opsmast a {
+  font-size: 14px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}

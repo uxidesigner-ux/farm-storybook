@@ -17,13 +17,19 @@ export const date = (v) =>
         timeZone: "Asia/Seoul",
       }).format(new Date(v.length === 10 ? v + "T12:00:00+09:00" : v))
     : "미정";
+export const storeSlug = location.pathname.match(
+  /^\/stores\/(gounbat|onari|hecale|ersa)(?:\/|$)/,
+)?.[1];
+export const storageKey = (key) => (storeSlug ? key + ":" + storeSlug : key);
 export async function api(path, data = {}) {
   let res;
   try {
     res = await fetch("/api/" + path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
+      body: JSON.stringify(
+        storeSlug ? { ...data, storefront: storeSlug } : data,
+      ),
     });
   } catch {
     throw Error("연결이 끊겼습니다. 연결 후 다시 시도해 주세요.");
@@ -37,7 +43,7 @@ export function track(event, sku = "") {
 }
 export const db = {
   catalog: null,
-  cart: JSON.parse(localStorage.getItem("harvest-cart") || "{}"),
+  cart: JSON.parse(localStorage.getItem(storageKey("harvest-cart")) || "{}"),
   slide: 0,
   qty: 1,
   filter: "전체",
@@ -46,7 +52,7 @@ export const db = {
   quote: null,
 };
 export const saveCart = () =>
-  localStorage.setItem("harvest-cart", JSON.stringify(db.cart));
+  localStorage.setItem(storageKey("harvest-cart"), JSON.stringify(db.cart));
 export const icon = (name, size = 22) => {
   const paths = {
     bag: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',

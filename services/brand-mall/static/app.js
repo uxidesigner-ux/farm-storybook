@@ -6,6 +6,8 @@ import {
   link,
   sku,
   saveCart,
+  storeSlug,
+  storageKey,
   toast,
   track,
   wrap,
@@ -16,13 +18,15 @@ import {
   hero,
   home,
   shop,
+  storeDirectory,
   item,
   gallery,
   notes,
   cart,
   checkout,
 } from "./storefront.js";
-let auth, orders, order, help, alertPage, admin, farm, orderList;
+import { experience } from "./brands.js";
+let auth, orders, order, help, alertPage, admin, farm, orderList, packingNote;
 async function loadView(page) {
   if (
     !auth &&
@@ -39,8 +43,8 @@ async function loadView(page) {
     ].includes(page)
   )
     ({ auth, orders, order, help, alertPage } = await import("./customer.js"));
-  if (!admin && ["admin", "farm"].includes(page))
-    ({ admin, farm, orderList } = await import("./admin.js"));
+  if (!admin && ["admin", "farm", "farm-note"].includes(page))
+    ({ admin, farm, orderList, packingNote } = await import("./admin.js"));
 }
 let revision = 0,
   current = "",
@@ -49,34 +53,43 @@ let revision = 0,
   lock = false,
   noteObserver = null;
 const source = new URLSearchParams(location.search).get("utm_source");
-if (source) sessionStorage.setItem("harvest-source", source.slice(0, 50));
+if (source)
+  sessionStorage.setItem(storageKey("harvest-source"), source.slice(0, 50));
+const pathname = storeSlug
+  ? location.pathname.replace("/stores/" + storeSlug, "")
+  : location.pathname;
 const route = () =>
   location.hash.slice(1) ||
-  { "/admin": "admin", "/farm": "farm" }[location.pathname] ||
-  (location.pathname.startsWith("/item/")
-    ? location.pathname.slice(1)
-    : "home");
+  {
+    "/admin": "admin",
+    "/farm": "farm",
+    "/stores": "stores",
+    "/stores/": "stores",
+  }[pathname] ||
+  (pathname.startsWith("/item/") ? pathname.slice(1) : "home");
 const go = (path) => {
   if (route() === path) render();
   else location.hash = path;
 };
-const offer = () => sessionStorage.getItem("harvest-offer") || "";
-const getSource = () => sessionStorage.getItem("harvest-source") || "direct";
+const offer = () => sessionStorage.getItem(storageKey("harvest-offer")) || "";
+const getSource = () =>
+  sessionStorage.getItem(storageKey("harvest-source")) || "direct";
 function resetAttempt() {
-  sessionStorage.removeItem("harvest-attempt");
+  sessionStorage.removeItem(storageKey("harvest-attempt"));
 }
 function attempt() {
-  let k = sessionStorage.getItem("harvest-attempt");
+  let k = sessionStorage.getItem(storageKey("harvest-attempt"));
   if (!k) {
     k = crypto.randomUUID();
-    sessionStorage.setItem("harvest-attempt", k);
+    sessionStorage.setItem(storageKey("harvest-attempt"), k);
   }
   return k;
 }
 function saved() {
   saveCart();
   resetAttempt();
-  if (!Object.keys(db.cart).length) sessionStorage.removeItem("harvest-offer");
+  if (!Object.keys(db.cart).length)
+    sessionStorage.removeItem(storageKey("harvest-offer"));
 }
 function zipCheck(el) {
   if (!el) return;
@@ -122,10 +135,14 @@ async function render(refresh = false) {
     const [data] = await Promise.all([api("catalog"), loadView(page)]);
     if (rev !== revision) return;
     db.catalog = data;
+    document.documentElement.dataset.page = page;
     shell(page);
     let html, title;
     const snapshot = route();
-    if (page === "home") {
+    if (page === "stores") {
+      html = storeDirectory();
+      title = "브랜드 상점";
+    } else if (page === "home") {
       html = home();
       title = "제철 상점";
       if (changed) track("view_home");
@@ -134,8 +151,8 @@ async function render(refresh = false) {
       title = "제철 상점";
     } else if (page === "notes") {
       html = notes();
-      title = "선별 노트";
-      if (changed) track("view_selection_note", "mandarin");
+      title = experience().notes;
+      if (changed) track("view_selection_note", experience().lead);
     } else if (page === "item" && sku(id)) {
       if (changed) db.qty = 1;
       db.qty = Math.max(1, Math.min(db.qty, sku(id).stock, sku(id).limit));
@@ -184,9 +201,12 @@ async function render(refresh = false) {
         html = admin(adminData);
       } else html = auth("admin");
       title = "운영 센터";
+    } else if (page === "farm-note") {
+      html = packingNote(await api("admin/packing-note", { id }));
+      title = "동봉 선별 노트";
     } else if (page === "farm") {
       html = ["farm", "operator"].includes(data.role)
-        ? farm((await api("admin/farm")).rows)
+        ? farm(await api("admin/farm"))
         : auth("farm");
       title = "농가 발주서";
     } else {
@@ -221,7 +241,9 @@ async function render(refresh = false) {
     if (page === "checkout") {
       let draft = {};
       try {
-        draft = JSON.parse(sessionStorage.getItem("harvest-form") || "{}");
+        draft = JSON.parse(
+          sessionStorage.getItem(storageKey("harvest-form")) || "{}",
+        );
       } catch {}
       for (const [k, v] of Object.entries(draft)) {
         const el = $("#checkout")?.elements[k];
@@ -268,7 +290,19 @@ document.addEventListener("click", async (event) => {
   const b = event.target.closest("button");
   if (!b || (b.type === "submit" && b.closest("form")) || b.disabled) return;
   try {
-    if (b.hasAttribute("data-slide")) {
+    if (b.dataset.viewOrder) {
+      db.adminTab = "주문";
+      db.search = b.dataset.viewOrder;
+      await render(true);
+      const row = $("#orderlist>details");
+      if (row) {
+        row.open = true;
+        row.querySelector("summary").focus();
+      }
+      return;
+    }
+    if (b.hasAttribute("data-print-note")) window.print();
+    else if (b.hasAttribute("data-slide")) {
       const direction = b.dataset.slide;
       db.slide = (db.slide + Number(direction) + 3) % 3;
       $("#heroarea").innerHTML = hero();
@@ -328,7 +362,7 @@ document.addEventListener("click", async (event) => {
       });
     } else if (b.hasAttribute("data-logout")) {
       await api("logout");
-      sessionStorage.removeItem("harvest-form");
+      sessionStorage.removeItem(storageKey("harvest-form"));
       go("home");
       toast("로그아웃했습니다.");
     } else if (b.hasAttribute("data-rebuy")) {
@@ -344,8 +378,8 @@ document.addEventListener("click", async (event) => {
           ? orderData.id
           : "";
       await api("quote", { cart: copy, offer: origin });
-      if (origin) sessionStorage.setItem("harvest-offer", origin);
-      else sessionStorage.removeItem("harvest-offer");
+      if (origin) sessionStorage.setItem(storageKey("harvest-offer"), origin);
+      else sessionStorage.removeItem(storageKey("harvest-offer"));
       db.cart = copy;
       saved();
       for (const p of orderData.lines) track("add_to_cart", p.id);
@@ -357,7 +391,7 @@ document.addEventListener("click", async (event) => {
       });
       await render(true);
       if (b.dataset.orderact === "unsubscribe")
-        sessionStorage.removeItem("harvest-offer");
+        sessionStorage.removeItem(storageKey("harvest-offer"));
       toast("요청을 기록했습니다.");
     } else if (b.hasAttribute("data-retry")) render();
   } catch (e) {
@@ -380,12 +414,13 @@ document.addEventListener("input", (e) => {
     const f = $("#checkout");
     const d = Object.fromEntries(new FormData(f));
     delete d.agree;
-    sessionStorage.setItem("harvest-form", JSON.stringify(d));
+    sessionStorage.setItem(storageKey("harvest-form"), JSON.stringify(d));
   }
 });
 document.addEventListener("submit", async (e) => {
   const f = e.target;
   if (!(f instanceof HTMLFormElement)) return;
+  const formId = f.getAttribute("id");
   e.preventDefault();
   if (lock) return;
   lock = true;
@@ -397,7 +432,7 @@ document.addEventListener("submit", async (e) => {
   const feedback = f.querySelector(".feedback");
   if (feedback) feedback.textContent = "";
   try {
-    if (f.id === "checkout") {
+    if (formId === "checkout") {
       const out = await api("checkout", {
         ...d,
         cart: db.cart,
@@ -412,28 +447,28 @@ document.addEventListener("submit", async (e) => {
       if (out.failed) throw Error(out.failed);
       db.cart = {};
       saved();
-      sessionStorage.removeItem("harvest-offer");
-      sessionStorage.removeItem("harvest-form");
+      sessionStorage.removeItem(storageKey("harvest-offer"));
+      sessionStorage.removeItem(storageKey("harvest-form"));
       go("complete/" + out.id);
-    } else if (f.id === "auth") {
+    } else if (formId === "auth") {
       await api("auth", { ...d, mode: f.dataset.mode });
       if (f.dataset.mode === "operator" || f.dataset.mode === "farm")
         await render(true);
       else go(Object.keys(db.cart).length ? "checkout" : "orders");
-    } else if (f.id === "lookup") {
+    } else if (formId === "lookup") {
       await api("lookup", d);
       go("order/" + d.id.toUpperCase().trim());
-    } else if (["claim", "review", "diary"].includes(f.id)) {
+    } else if (["claim", "review", "diary"].includes(formId)) {
       await api("customer-action", {
         ...d,
         id: orderData.id,
-        action: f.id,
+        action: formId,
         day: Number(f.dataset.day || 0),
         share: !!d.share,
       });
       await render(true);
       toast("기록을 저장했습니다.");
-    } else if (f.id === "alert") {
+    } else if (formId === "alert") {
       await api("alert", {
         ...d,
         agree: !!d.agree,
@@ -443,10 +478,19 @@ document.addEventListener("submit", async (e) => {
       f.innerHTML =
         '<p class="notice" role="status">출시 알림 신청을 저장했습니다. 실제 이메일은 발송하지 않습니다.</p>' +
         link("home", "상점으로", "btn");
-    } else if (f.id === "inquiry") {
+    } else if (formId === "inquiry") {
       await api("inquiry", d);
       await render(true);
       toast("문의를 접수했습니다.");
+    } else if (formId === "proposalDecision") {
+      await api("proposal-decision", {
+        id: d.id,
+        proposal: d.proposal,
+        decision: d.choice === "decline" ? "decline" : "accept",
+        selection: d.choice === "decline" ? null : Number(d.choice),
+      });
+      await render(true);
+      toast("선택을 주문에 반영했습니다.");
     } else if (f.dataset.op) {
       let units = {},
         components = {};
@@ -459,6 +503,13 @@ document.addEventListener("submit", async (e) => {
             units[el.name.slice(5)] = Number(el.value);
         }
       }
+      if (f.dataset.op === "propose")
+        d.options = [1, 2, 3]
+          .filter((i) => d["candidate" + i])
+          .map((i) => ({
+            id: d["candidate" + i],
+            qty: Number(d["count" + i]),
+          }));
       if (Object.keys(units).length) d.units = units;
       if (Object.keys(components).length) d.components = components;
       if ("paused" in d) d.paused = d.paused === "true";

@@ -13,6 +13,16 @@ def now():
     return datetime.now(KST).isoformat(timespec="seconds")
 
 
+def cutoff_for(created, cfg):
+    moment = datetime.fromisoformat(created).astimezone(KST)
+    day = moment.date()
+    if moment.strftime("%H:%M") >= cfg["cutoff"]:
+        day += timedelta(days=1)
+    while day.weekday() > 4 or day.isoformat() in cfg["holidays"]:
+        day += timedelta(days=1)
+    return day.isoformat() + "T" + cfg["cutoff"] + ":00+09:00"
+
+
 def token():
     return secrets.token_urlsafe(24)
 
@@ -76,6 +86,26 @@ class CommerceAdapter:
                         portion=default["portion"], prepTime=default["prepTime"]
                     )
                     self.put(c, "sku", item["id"], item)
+            for inquiry in self.all(c, "inquiry"):
+                if "brand" not in inquiry:
+                    inquiry["brand"] = cfg["theme"]
+                    self.put(c, "inquiry", inquiry["id"], inquiry)
+            for alert in self.all(c, "alert"):
+                if "brand" not in alert:
+                    alert["brand"] = cfg["theme"]
+                    key = digest(alert["brand"] + ":" + alert["email"])
+                    if not self.get(c, "alert", key):
+                        self.put(c, "alert", key, alert)
+                    c.execute(
+                        "delete from records where kind='alert' and key=?",
+                        (digest(alert["email"]),),
+                    )
+            for order in self.all(c, "order"):
+                if "cutoffAt" not in order:
+                    order.setdefault("brand", cfg["theme"])
+                    order["cutoffAt"] = cutoff_for(order["created"], cfg)
+                    order["legacyCutoff"] = True
+                    self.put(c, "order", order["id"], order)
         self.passfile = self.folder / "operator.key"
         if not self.passfile.exists():
             fd = os.open(self.passfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -190,6 +220,8 @@ class CommerceAdapter:
             **p,
             "batch": note["batch"],
             "note": note["stats"],
+            "harvestDate": note.get("harvestDate", ""),
+            "packDate": note.get("packDate", ""),
             "componentBatches": batches,
             "composition": " + ".join(components),
         }
@@ -263,12 +295,13 @@ class CommerceAdapter:
             ship=self.shipdate(cfg),
         )
 
-    def apply_offer(self, c, q, sid, origin):
+    def apply_offer(self, c, q, sid, origin, brand=None):
         if not origin:
             return q
         order = self.get(c, "order", origin)
         require(
             self.owns(c, sid, order)
+            and (not brand or order["brand"] == brand)
             and order.get("marketing")
             and order.get("offer")
             and not order["offer"].get("redeemed"),
@@ -308,13 +341,20 @@ class CommerceAdapter:
     def charge(self, c, d, sid, channel="brand"):
         key = field(d, "attempt")
         require(re.fullmatch(r"[\w-]{8,90}", key), "주문서를 다시 열어 주세요.")
-        key = channel + ":" + sid + ":" + key
+        brand = d.get("storefront") or self.cfg(c)["theme"]
+        require(brand in THEMES, "상점 주소를 확인해 주세요.")
+        legacy_key = channel + ":" + sid + ":" + key
+        key = legacy_key + ":" + brand
         prior = self.get(c, "attempt", key)
+        if not prior:
+            old = self.get(c, "attempt", legacy_key)
+            if old and self.get(c, "order", old).get("brand") == brand:
+                prior = old
         if prior:
             o = self.get(c, "order", prior)
             return dict(id=prior, lookup=self.guestkey(c, o))
         q = self.apply_offer(
-            c, self.quote(c, d.get("cart"), channel), sid, field(d, "offer")
+            c, self.quote(c, d.get("cart"), channel), sid, field(d, "offer"), brand
         )
         cfg = self.cfg(c)
         benefit = q.pop("benefit", 0)
@@ -372,6 +412,8 @@ class CommerceAdapter:
         o = dict(
             **q,
             id=oid,
+            brand=brand,
+            cutoffRequired=bool(d.get("storefront")) and channel == "brand",
             channel=channel,
             week=cfg["week"],
             created=now(),
@@ -404,6 +446,7 @@ class CommerceAdapter:
             messages=[],
             offer=None
         )
+        o["cutoffAt"] = cutoff_for(o["created"], cfg)
         if d.get("offer"):
             origin = self.get(c, "order", d["offer"])
             origin["offer"]["redeemed"] = oid
@@ -439,6 +482,20 @@ class CommerceAdapter:
 
         stages = ["결제완료", "발주전달", "농가수신", "포장", "출고", "배송완료"]
         if action == "advance":
+            require(
+                not (o.get("cutoffRequired") and status == "결제완료")
+                or o.get("farmPo"),
+                "마감 발주 탭에서 확정 구성으로 일괄 전달해 주세요.",
+            )
+            require(
+                not o.get("proposal") or o["proposal"]["state"] != "pending",
+                "대체 구성을 고객이 선택할 때까지 발주할 수 없습니다.",
+            )
+            require(
+                not (o.get("farmPo") and status == "발주전달")
+                or actor == "농가 일괄수신",
+                "농가 마감 발주서에서 일괄 수신해 주세요.",
+            )
             require(
                 not o.get("hold"),
                 "회수 대상 주문입니다. 고객과 취소·환불을 처리해 주세요.",
@@ -481,6 +538,8 @@ class CommerceAdapter:
                     reason != "출고 전 취소",
                     "출고된 주문은 반품·품질 문의로 접수해 주세요.",
                 )
+            if o.get("proposal", {}).get("state") == "pending":
+                o["proposal"].update(state="cancelled", decided=now())
             o["claims"].append(
                 dict(
                     reason=reason,
@@ -505,6 +564,8 @@ class CommerceAdapter:
             claim = o["claims"][-1]
             claim["burden"] = field(d, "burden") or "브랜드"
             claim["owner"] = actor
+            if o.get("proposal", {}).get("state") in ("declined", "cancelled"):
+                require(action == "refund", "대체 거절 주문은 환불을 처리해 주세요.")
             if action == "refund":
                 paid = o["total"] - sum(r["amount"] for r in o["refunds"])
                 amount = integer(d.get("amount"), 1, min(paid, cfg["refundLimit"]))
@@ -538,6 +599,15 @@ class CommerceAdapter:
                     for k in ("raw", "packCost", "labor", "freight", "fee"):
                         o["costs"][k] = 0
                 mark("환불완료" if full else claim["previous"])
+                if not full and o.get("proposal", {}).get("state") in (
+                    "declined",
+                    "cancelled",
+                ):
+                    nextclaim = dict(
+                        claim, opened=now(), resolved="", previous=claim["previous"]
+                    )
+                    o["claims"].append(nextclaim)
+                    mark("취소요청")
             elif action == "reship":
                 require(
                     o["shipped"] and claim["reason"] in ("품질 불량", "누락", "오배송"),

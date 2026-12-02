@@ -16,7 +16,13 @@ let browser;
   );
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const result = [];
-  for (const sku of ["mandarin", "orange", "lemon", "duo"]) {
+  const products = [
+    ["gounbat", "mandarin"],
+    ["onari", "lemon"],
+    ["hecale", "duo"],
+    ["ersa", "orange"],
+  ];
+  for (const [store, sku] of products) {
     for (let i = 0; i < 3; i++) {
       const ctx = await browser.newContext({
         viewport: { width: 390, height: 844 },
@@ -47,12 +53,16 @@ let browser;
             });
         }).observe({ type: "largest-contentful-paint", buffered: true });
       });
-      await p.goto(base + "/item/" + sku);
+      await p.goto(base + "/stores/" + store + "/item/" + sku);
       await p.locator(".buybox h1").waitFor();
       await p.waitForLoadState("networkidle");
       await p.evaluate(() => document.fonts.ready);
       await p.waitForTimeout(500);
-      result.push({ sku, ...(await p.evaluate(() => window.paint.at(-1))) });
+      result.push({
+        store,
+        sku,
+        ...(await p.evaluate(() => window.paint.at(-1))),
+      });
       await ctx.close();
     }
   }

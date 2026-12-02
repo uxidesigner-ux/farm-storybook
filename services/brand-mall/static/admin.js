@@ -14,7 +14,20 @@ import {
   crumb,
   statusbox,
 } from "./shared.js";
+import {
+  proposalSummary,
+  proposalEditor,
+  cutoffTime,
+  cutoffDesk,
+  farmDocuments,
+} from "./fulfillment.js";
+import { notebook } from "./storefront.js";
+export function packingNote(o) {
+  const brand = esc(db.catalog.themes[o.brand][0]);
+  return `<article class="wrap reading packnote"><div class="notetools">${link("farm", "농가 발주서", "btn")}<button class="btn primary" data-print-note>노트 인쇄</button></div><img class="wordmark" src="/assets/${esc(o.brand)}.png" alt="${brand}"><h1>동봉 선별 노트</h1><p>${esc(o.id)} · 모의 포장용</p>${o.lines.map((p) => `<section><h2>${esc(p.name)} · ${esc(p.weight)} × ${p.qty}</h2>${notebook(p)}<dl>${pair("수확일", esc(p.harvestDate || "미등록"))}${pair("포장일", esc(p.packDate || "미등록"))}${pair("보관", esc(p.storage))}</dl></section>`).join("")}</article>`;
+}
 const tabs = [
+  "마감 발주",
   "주문",
   "수확·재고",
   "상품",
@@ -43,7 +56,7 @@ const opts = (vs, v) =>
         "<option " + (x === v ? "selected" : "") + ">" + esc(x) + "</option>",
     )
     .join("");
-function oneOrder(o, cfg) {
+function oneOrder(o, cfg, items) {
   const row = o.lines
     .map((p) => esc(p.name) + " × " + p.qty + " · " + esc(p.batch))
     .join("<br>");
@@ -57,7 +70,13 @@ function oneOrder(o, cfg) {
   }[o.status];
   const pre = hidden("id", o.id);
   let actions = "";
-  if (next && !o.hold)
+  if (
+    next &&
+    !o.hold &&
+    o.proposal?.state !== "pending" &&
+    !(o.cutoffRequired && o.status === "결제완료") &&
+    !(o.farmPo && o.status === "발주전달")
+  )
     actions += form(
       "action",
       pre +
@@ -144,10 +163,24 @@ function oneOrder(o, cfg) {
           " " +
           esc(o.address),
       ) +
+      pair("판매 상점", esc(db.catalog.themes[o.brand]?.[0] || "")) +
+      pair("발주 마감", cutoffTime(o.cutoffAt)) +
       pair("출고 약속", date(o.ship)) +
       pair("채널", o.channel === "brand" ? "브랜드몰" : "스마트스토어 예시") +
       pair("송장", esc(o.tracking || "미등록")) +
       "</dl>" +
+      (o.shipReview
+        ? form(
+            "reschedule",
+            pre +
+              hidden("previous", o.ship) +
+              "<p>기존 예상 출고일이 지났습니다. 출고 가능한 날을 확인하면 고객 주문에도 변경일이 표시됩니다.</p>" +
+              input("새 예상 출고일", "ship", "date", "", "required"),
+            "출고일 확정",
+          )
+        : "") +
+      proposalSummary(o.proposal) +
+      proposalEditor(o, items) +
       actions +
       (o.reviews[0]?.share
         ? fold(
@@ -253,6 +286,13 @@ function goods(a) {
             "note",
             hidden("id", p.id) +
               input("현재 배치", "batch", "text", n.batch, "required") +
+              input(
+                "수확일 (선택)",
+                "harvestDate",
+                "date",
+                n.harvestDate || "",
+              ) +
+              input("포장일 (선택)", "packDate", "date", n.packDate || "") +
               num("확인 수량", "checked", n.stats?.checked || 0) +
               num("선택 수량", "selected", n.stats?.selected || 0) +
               input(
@@ -509,6 +549,7 @@ export function admin(a) {
       '<div id="orderlist">' +
       orderList(a) +
       "</div>",
+    "마감 발주": () => cutoffDesk(a),
     "수확·재고": () => inventory(a),
     상품: () => goods(a),
     문의: () =>
@@ -614,15 +655,16 @@ export function orderList(a) {
           ...o.lines.flatMap((l) => [l.batch, ...(l.componentBatches || [])]),
         ].some((x) => x.toLowerCase().includes(term)),
       )
-      .map((o) => oneOrder(o, a.config))
+      .map((o) => oneOrder(o, a.config, a.items))
       .join("") ||
     '<div class="empty"><h3>표시할 주문이 없습니다</h3><p>모의 결제를 완료하면 여기서 발주·출고·정산을 확인할 수 있습니다.</p></div>'
   );
 }
-export function farm(rows) {
+export function farm({ rows, batches }) {
   return wrap(
     "농가 발주서",
-    "<p>전달된 발주와 포장에 필요한 수령 정보만 표시합니다.</p>" +
+    '<p>전달된 발주와 포장에 필요한 수령 정보만 표시합니다.</p><button type="button" class="btn" data-retry>최신 상태 확인</button>' +
+      farmDocuments(batches) +
       rows
         .map((o) =>
           fold(
@@ -648,7 +690,9 @@ export function farm(rows) {
           ),
         )
         .join("") +
-      (!rows.length ? '<p class="notice">전달된 발주가 없습니다.</p>' : "") +
+      (!rows.length && !batches.length
+        ? '<p class="notice">전달된 발주가 없습니다.</p>'
+        : "") +
       '<button class="btn" data-logout>로그아웃</button>',
   );
 }

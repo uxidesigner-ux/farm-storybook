@@ -17,6 +17,7 @@ from commerce import (
     require,
     token,
 )
+import fulfillment as ff
 from catalog import THEMES
 from metrics import metrics
 
@@ -48,11 +49,23 @@ def dispatch(store, c, path, d, sid):
     s = store.session(c, sid)
     cfg = store.cfg(c)
     role = s.get("role", "")
+    slug = d.get("storefront")
+    require(
+        slug is None or isinstance(slug, str) and slug in THEMES,
+        "상점 주소를 확인해 주세요.",
+    )
+
+    def same_brand(o):
+        return o and (not slug or o["brand"] == slug)
+
     result = {}
     if path == "instance":
         return {"instance": digest(store.adminpass)[:20]}
     if path == "catalog":
-        return {**store.catalog(c), "signed": bool(s.get("member")), "role": role}
+        catalog = store.catalog(c)
+        if slug:
+            catalog["config"]["theme"] = slug
+        return {**catalog, "signed": bool(s.get("member")), "role": role}
     if path == "event":
         e = field(d, "event")
         require(
@@ -112,7 +125,13 @@ def dispatch(store, c, path, d, sid):
     elif path == "logout":
         store.put(c, "session", sid, {})
     elif path == "quote":
-        q = store.apply_offer(c, store.quote(c, d.get("cart")), sid, field(d, "offer"))
+        q = store.apply_offer(
+            c,
+            store.quote(c, d.get("cart")),
+            sid,
+            field(d, "offer"),
+            slug or cfg["theme"],
+        )
         q.pop("need")
         q["lines"] = [store.public_sku(p) for p in q["lines"]]
         return q
@@ -122,7 +141,7 @@ def dispatch(store, c, path, d, sid):
         login_limit(sid)
         o = store.get(c, "order", field(d, "id").upper())
         allowed(
-            o
+            same_brand(o)
             and hmac.compare_digest(
                 store.guestkey(c, o).encode(), field(d, "lookup").encode()
             )
@@ -135,16 +154,23 @@ def dispatch(store, c, path, d, sid):
             "orders": [
                 store.masked(o)
                 for o in reversed(store.all(c, "order"))
-                if store.owns(c, sid, o)
+                if same_brand(o) and store.owns(c, sid, o)
             ]
         }
     elif path == "order":
         o = store.get(c, "order", field(d, "id"))
-        allowed(store.owns(c, sid, o))
-        return dict(order=store.masked(o), lookup=store.guestkey(c, o))
+        allowed(same_brand(o) and store.owns(c, sid, o))
+        return dict(
+            order={**store.masked(o), "shipReview": ff.needs_ship_date(o)},
+            lookup=store.guestkey(c, o),
+        )
+    elif path == "proposal-decision":
+        o = store.get(c, "order", field(d, "id"))
+        allowed(same_brand(o) and store.owns(c, sid, o))
+        return ff.decide(store, c, o, d)
     elif path == "customer-action":
         o = store.get(c, "order", field(d, "id"))
-        allowed(store.owns(c, sid, o))
+        allowed(same_brand(o) and store.owns(c, sid, o))
         action = field(d, "action")
         require(
             action in ("claim", "arrive", "review", "diary", "unsubscribe"),
@@ -158,7 +184,7 @@ def dispatch(store, c, path, d, sid):
             "rows": [
                 {"body": r["body"], "time": r["time"]}
                 for o in store.all(c, "order")
-                if o["delivered"]
+                if same_brand(o) and o["delivered"]
                 for r in o["reviews"]
                 if r.get("sku") == code and r.get("share") and r.get("approved")
             ]
@@ -172,8 +198,9 @@ def dispatch(store, c, path, d, sid):
         store.put(
             c,
             "alert",
-            digest(email),
+            digest((slug or cfg["theme"]) + ":" + email),
             dict(
+                brand=slug or cfg["theme"],
                 email=email,
                 launch=True,
                 marketing=d.get("marketing") is True,
@@ -194,6 +221,7 @@ def dispatch(store, c, path, d, sid):
             key,
             dict(
                 id=key,
+                brand=slug or cfg["theme"],
                 sid=sid,
                 body=field(d, "detail", 500),
                 time=now(),
@@ -204,12 +232,32 @@ def dispatch(store, c, path, d, sid):
         store.log(c, "cs_open", sid)
         return {"id": key}
     elif path == "inquiries":
-        return {"rows": [a for a in store.all(c, "inquiry") if a["sid"] == sid]}
+        return {
+            "rows": [
+                a
+                for a in store.all(c, "inquiry")
+                if a["sid"] == sid
+                and (not slug or a.get("brand", cfg["theme"]) == slug)
+            ]
+        }
     elif path.startswith("admin/"):
         allowed(
             role == "operator"
-            or (role == "farm" and path in ("admin/farm", "admin/ack"))
+            or (
+                role == "farm"
+                and path
+                in ("admin/farm", "admin/ack", "admin/ack-cutoff", "admin/packing-note")
+            )
         )
+        if path == "admin/reschedule":
+            return ff.reschedule(store, c, d)
+        if path == "admin/propose":
+            return ff.propose(store, c, d)
+        if path == "admin/issue-cutoff":
+            return ff.issue(store, c, d)
+        if path == "admin/ack-cutoff":
+            allowed(role == "farm")
+            return ff.acknowledge(store, c, d)
         if path == "admin/second-table":
             orders = store.all(c, "order")
             sent = [o for o in orders if o.get("offer")]
@@ -330,9 +378,18 @@ def dispatch(store, c, path, d, sid):
             return dict(
                 config=cfg,
                 cohorts=cohorts,
+                cutoffs=ff.cutoff_groups(orders),
+                holds=ff.cutoff_holds(orders),
+                farmPos=sorted(
+                    store.all(c, "farm-po"), key=lambda p: p["created"], reverse=True
+                ),
                 items=store.all(c, "sku"),
                 orders=[
-                    {**store.masked(o, True), "profit": store.profit(o)}
+                    {
+                        **store.masked(o, True),
+                        "shipReview": ff.needs_ship_date(o),
+                        "profit": store.profit(o),
+                    }
                     for o in reversed(orders)
                 ],
                 metrics=metrics(store, c),
@@ -342,8 +399,40 @@ def dispatch(store, c, path, d, sid):
                 ],
                 alerts=len(store.all(c, "alert")),
             )
+        if path == "admin/packing-note":
+            o = store.get(c, "order", field(d, "id"))
+            allowed(
+                o
+                and o.get("farmPo")
+                and o["status"] in ("발주전달", "농가수신", "포장")
+                and not o.get("hold")
+            )
+            lines = [
+                {
+                    k: p.get(k)
+                    for k in (
+                        "id",
+                        "name",
+                        "batch",
+                        "weight",
+                        "criterion",
+                        "serve",
+                        "note",
+                        "storage",
+                        "harvestDate",
+                        "packDate",
+                        "composition",
+                        "tolerance",
+                    )
+                }
+                | {"qty": p["qty"] - o["returned"].get(p["id"], 0)}
+                for p in o["lines"]
+                if p["qty"] > o["returned"].get(p["id"], 0)
+            ]
+            return dict(id=o["id"], brand=o["brand"], lines=lines)
         if path == "admin/farm":
             return {
+                "batches": ff.batch_receipts(store, c),
                 "rows": [
                     {
                         k: o[k]
@@ -370,8 +459,10 @@ def dispatch(store, c, path, d, sid):
                         ]
                     }
                     for o in store.all(c, "order")
-                    if o["status"] in ("발주전달", "농가수신", "포장")
-                ]
+                    if not o.get("farmPo")
+                    and not o.get("hold")
+                    and o["status"] in ("발주전달", "농가수신", "포장")
+                ],
             }
         if path in ("admin/action", "admin/ack"):
             o = store.get(c, "order", field(d, "id"))
@@ -423,7 +514,28 @@ def dispatch(store, c, path, d, sid):
             require(excluded and field(d, "batch"), "배치와 제외 기준을 확인해 주세요.")
             key = field(d, "id") or "mandarin"
             require(key in cfg["notesBySku"], "선별 대상 상품을 확인해 주세요.")
+            old = cfg["notesBySku"][key]
+            same = old["batch"] == field(d, "batch")
+            dates = {
+                k: d.get(k, old.get(k, "") if same else "")
+                for k in ("harvestDate", "packDate")
+            }
+            for value in dates.values():
+                require(
+                    isinstance(value, str)
+                    and (
+                        not value
+                        or re.fullmatch(r"\d{4}-\d\d-\d\d", value)
+                        and date.fromisoformat(value) <= datetime.now(KST).date()
+                    ),
+                    "기록일은 오늘까지 입력할 수 있습니다.",
+                )
+            require(
+                not all(dates.values()) or dates["harvestDate"] <= dates["packDate"],
+                "포장일은 수확일 이후여야 합니다.",
+            )
             cfg["notesBySku"][key] = {
+                **dates,
                 "batch": field(d, "batch"),
                 "stats": dict(
                     checked=checked, selected=selected, excluded=excluded, sample=True
@@ -634,6 +746,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
+        brand_match = re.fullmatch(r"/stores/([a-z]+)(/item/[a-z]+|/)?", path)
+        brand = None
+        if brand_match:
+            brand = brand_match[1]
+            if brand not in THEMES:
+                return self.send_error(404)
+            path = brand_match[2] or "/"
+        elif path in ("/stores", "/stores/"):
+            path = "/"
         root = (ROOT / "static").resolve()
         file = (root / path.lstrip("/")).resolve()
         if not file.is_relative_to(root):
@@ -672,6 +793,13 @@ class Handler(BaseHTTPRequestHandler):
                     + html.escape(p["name"])
                     + " · 창립 수확 예약</title>",
                 )
+                .encode()
+            )
+        if brand and file.name == "index.html":
+            body = (
+                body.decode()
+                .replace("고운밭 · 제철 상점", THEMES[brand][0] + " · 제철 상점")
+                .replace("#203b31", THEMES[brand][2])
                 .encode()
             )
         self.response(

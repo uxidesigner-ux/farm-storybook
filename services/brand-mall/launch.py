@@ -77,7 +77,7 @@ def launch(role):
                     "서버를 시작할 수 없습니다. .local/server.log를 확인해 주세요."
                 )
         log.close()
-    target = base + "/"
+    target = base + ("/" if role else "/stores/")
     if role:
         grant = token()
         with store.tx() as c:
