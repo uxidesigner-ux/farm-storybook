@@ -208,11 +208,21 @@ class CommerceAdapter:
         note = cfg["notesBySku"][p["id"]]
         components = []
         ingredients = []
+        contents = []
         batches = []
         total_grams = 0
         for code, n in p["parts"].items():
             source = self.get(c, "sku", COMPONENTS[code])
             ingredients.append(source)
+            contents.append(
+                dict(
+                    id=source["id"],
+                    count=n,
+                    name=source["name"],
+                    grams=source["grams"],
+                    weight=source["weight"],
+                )
+            )
             total_grams += source["grams"] * n
             components.append(
                 source["name"]
@@ -270,6 +280,7 @@ class CommerceAdapter:
                 else p["weight"]
             ),
             "componentCount": len(components),
+            "contents": contents,
             "componentBatches": batches,
             "composition": " + ".join(components),
         }
@@ -299,19 +310,28 @@ class CommerceAdapter:
                 dict(
                     self.public_sku(self.describe(c, cfg, p)),
                     stock=self.stock(cfg, p),
-                    contents=[
-                        dict(id=COMPONENTS[code], count=n)
-                        for code, n in p["parts"].items()
-                    ],
                 )
                 for p in self.all(c, "sku")
             ],
         )
 
     def public_sku(self, p):
-        return {
+        result = {
             k: v for k, v in p.items() if k not in ("cost", "map", "parts", "paused")
         }
+
+        # Older order snapshots stored counts in parts, before public content rows existed.
+        parts = p.get("parts", {})
+        if (
+            p["id"] == "tablebox"
+            and "contents" not in p
+            and parts
+            and parts.keys() <= COMPONENTS.keys()
+        ):
+            result["contents"] = [
+                dict(id=COMPONENTS[code], count=count) for code, count in parts.items()
+            ]
+        return result
 
     def quote(self, c, cart, channel="brand"):
         require(

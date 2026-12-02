@@ -1,9 +1,17 @@
-import { db, esc, photo, link, icon, money, sku } from "./shared.js";
+import {
+  db,
+  esc,
+  productPhoto,
+  featuredSku,
+  link,
+  icon,
+  money,
+  sku,
+} from "./shared.js";
 
 export const stores = {
   gounbat: {
-    hero: "gounbat-cover",
-    lead: "butterhead",
+    lead: featuredSku.gounbat,
     title: "겹겹이 고른<br>버터헤드레터스",
     intro: "겹친 잎 사이의 눌림까지 한 포기씩 살펴봅니다.",
     shelf: "이번 주 선별 채소",
@@ -11,12 +19,10 @@ export const stores = {
     order: ["butterhead", "tomato", "rocket", "tablebox"],
     notes: "선별 노트",
     editorial: "손에서 상자로,<br>고운밭의 선별",
-    text: "채소의 모양에 맞춰 띠지와 트레이를 고르는 고운밭의 포장 시안입니다.",
-    still: "gounbat-parcel",
+    text: "크림색 띠지와 초록 심벌로 원물을 표시합니다.",
   },
   onari: {
-    hero: "onari-cover",
-    lead: "tomato",
+    lead: featuredSku.onari,
     title: "오늘의 식탁에<br>토마토 한 줌",
     intro: "간식에서 샐러드까지, 한 팩으로 나누어 쓰는 대추방울토마토.",
     shelf: "한 끼씩 나누는 채소",
@@ -24,12 +30,10 @@ export const stores = {
     order: ["tomato", "rocket", "butterhead", "tablebox"],
     notes: "주방 노트",
     editorial: "상자를 열면<br>한 끼가 보입니다",
-    text: "토마토 봉투와 재료별 칸을 둔 오나리의 포장 시안을 만나보세요.",
-    still: "onari-parcel",
+    text: "재료 그림과 오나리 심벌을 넣은 종이 라벨을 사용합니다.",
   },
   hecale: {
-    hero: "hecale-cover",
-    lead: "tablebox",
+    lead: featuredSku.hecale,
     title: "한 사람을 위한<br>두 가지 채소",
     intro: "토마토와 루꼴라를 한 접시에. 받는 분을 생각하며 준비하는 식탁.",
     shelf: "함께 내는 한 접시",
@@ -37,12 +41,10 @@ export const stores = {
     order: ["tablebox", "rocket", "tomato", "butterhead"],
     notes: "상차림 노트",
     editorial: "식탁에 닿기 전,<br>상자를 여는 순간",
-    text: "버건디 패키지와 동봉 카드로 구성한 헤칼레의 포장 디자인입니다.",
-    still: "hecale-parcel",
+    text: "버건디와 아이보리로 구성한 선물 포장입니다.",
   },
   ersa: {
-    hero: "ersa-cover",
-    lead: "rocket",
+    lead: featuredSku.ersa,
     title: "잎의 결로 읽는<br>루꼴라",
     intro: "잎의 모양과 줄기를 가까이 보고, 원물의 배치 기록을 확인하세요.",
     shelf: "원물 관찰 목록",
@@ -50,8 +52,7 @@ export const stores = {
     order: ["rocket", "butterhead", "tomato", "tablebox"],
     notes: "배치 기록",
     editorial: "포장 너머로<br>잎을 봅니다",
-    text: "원물이 보이는 투명 포장과 이름·유형을 담은 에르사의 라벨 시안입니다.",
-    still: "ersa-parcel",
+    text: "투명 포장과 남색 라벨이 원물의 모양을 드러냅니다.",
   },
 };
 export const experience = () => stores[db.catalog.config.theme];
@@ -60,12 +61,12 @@ export const recorded = (p) =>
     p.harvestDate ? "수확 " + p.harvestDate : "수확일 미등록",
     p.packDate ? "포장 " + p.packDate : "포장일 미등록",
   ].join(" · ");
-export function signatureHero() {
+export function signatureHero(slide, pager = "", caption = "") {
   const s = experience(),
-    p = sku(s.lead),
+    p = sku(slide?.id || s.lead),
     key = db.catalog.config.theme;
   const customBox = p.photo.startsWith("mix:");
-  return `<div class="hero brandcover cover-${key}"><div class="coverphoto">${photo(s.hero, p.name + " 브랜드 연출 시안", true, true)}</div><div class="covercopy"><h1>${customBox ? esc(p.name) : s.title}</h1><p>${customBox ? esc(p.composition) : s.intro}</p><div class="coveroffer">${esc(p.weight)} · ${money(p.price)}</div>${link("item/" + p.id, "상품 살펴보기 " + icon("arrow", 17), "btn primary")}</div></div><div class="herocap"><span>${key === "onari" ? esc(p.prepTime) : key === "ersa" ? esc(p.batch) + " · " + recorded(p) : esc(p.use)}</span><span>포트폴리오 · AI 연출</span></div>`;
+  return `<div class="hero brandcover cover-${key}"><div class="coverphoto">${productPhoto(p, { big: true, priority: true, campaign: true })}</div><div class="covercopy"><h1>${customBox ? esc(p.name) : slide?.title || s.title}</h1><p>${customBox ? esc(p.composition) : esc(slide?.copy || s.intro)}</p><div class="coveroffer">${esc(p.weight)} · ${money(p.price)}</div>${link("item/" + p.id, "상품 살펴보기 " + icon("arrow", 17), "btn primary")}</div>${pager}</div><div class="herocap"><span>${caption || (key === "onari" ? esc(p.prepTime) : key === "ersa" ? esc(p.batch) + " · " + recorded(p) : esc(p.use))}</span><span>상품 구성 · AI 연출</span></div>`;
 }
 export function storeDirectory() {
   return `<section class="wide store-directory"><h1>브랜드 상점</h1><div class="directorygrid">${Object.entries(
@@ -73,7 +74,7 @@ export function storeDirectory() {
   )
     .map(
       ([key, s]) =>
-        `<a href="/stores/${key}/"><div class="directoryphoto">${photo(s.hero, "", true)}</div><div><img src="/assets/${key}.png" alt="${db.catalog.themes[key][0]}"><p>${db.catalog.themes[key][4]}</p><span>상점으로 ${icon("arrow", 16)}</span></div></a>`,
+        `<a href="/stores/${key}/"><div class="directoryphoto">${productPhoto(sku(s.lead), { brand: key, big: true, campaign: true, decorative: true })}</div><div><img src="/assets/${key}.png" alt="${db.catalog.themes[key][0]}"><p>${db.catalog.themes[key][4]}</p><span>상점으로 ${icon("arrow", 16)}</span></div></a>`,
     )
     .join("")}</div></section>`;
 }

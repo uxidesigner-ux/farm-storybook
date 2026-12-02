@@ -163,25 +163,29 @@ export const photo = (name, alt = "", big = false, priority = false) => {
       photo("orange", "오렌지 예시") +
       "</div>"
     );
-  const widths = /-(cover|parcel|table)$/.test(name)
-    ? [480, 960, 1440]
-    : [
-          "tomato",
-          "rocket",
-          "butterhead",
-          "tablebox",
-          "tomato-vine",
-          "tomato-platter",
-          "rocket-pizza",
-          "butterhead-bowl",
-          "tomato-plate",
-          "leaf-field",
-          "salad-serving",
-        ].includes(name)
-      ? [400, 820, 1280]
-      : ["orchard", "grove"].includes(name)
-        ? [480, 960, 1680]
-        : [400, 820];
+  const widths = name.startsWith("pack-")
+    ? [320, 620]
+    : name.startsWith("campaign-")
+      ? [480, 960, 1440]
+      : /-(cover|parcel|table)$/.test(name)
+        ? [480, 960, 1440]
+        : [
+              "tomato",
+              "rocket",
+              "butterhead",
+              "tablebox",
+              "tomato-vine",
+              "tomato-platter",
+              "rocket-pizza",
+              "butterhead-bowl",
+              "tomato-plate",
+              "leaf-field",
+              "salad-serving",
+            ].includes(name)
+          ? [400, 820, 1280]
+          : ["orchard", "grove"].includes(name)
+            ? [480, 960, 1680]
+            : [400, 820];
   return (
     '<img class="ph ph-' +
     esc(name) +
@@ -202,6 +206,57 @@ export const photo = (name, alt = "", big = false, priority = false) => {
     ">"
   );
 };
+// Each signature pack represents one fixed assortment. Draw changed boxes from their current component packs.
+export const featuredSku = {
+  gounbat: "butterhead",
+  onari: "tomato",
+  hecale: "tablebox",
+  ersa: "rocket",
+};
+export function customPack(p) {
+  if (p.id !== "tablebox" || !p.contents?.length) return false;
+  const hasSinglePack = (id, grams) =>
+    p.contents.some(
+      (row) => row.id === id && row.count === 1 && row.grams === grams,
+    );
+  return (
+    p.contents.length !== 2 ||
+    !hasSinglePack("tomato", 1500) ||
+    !hasSinglePack("rocket", 50)
+  );
+}
+export function productPhoto(
+  p,
+  {
+    brand = db.catalog.config.theme,
+    big = false,
+    priority = false,
+    campaign = false,
+    decorative = false,
+  } = {},
+) {
+  const title = decorative
+    ? ""
+    : db.catalog.themes[brand][0] +
+      " · " +
+      p.name +
+      " · " +
+      p.composition +
+      " 포장 연출";
+  const pack = (id, alt) =>
+    photo("pack-" + brand + "-" + id, alt, big, priority);
+  if (!["tomato", "rocket", "butterhead", "tablebox"].includes(p.id))
+    return photo(p.photo, p.name, big, priority);
+  if (p.id === "tablebox" && !p.contents?.length)
+    return photo(p.photo, p.name + " 원물 참고 사진", big, priority);
+  if (customPack(p)) {
+    return `<div class="live-packs" ${decorative ? 'aria-hidden="true"' : 'role="img" aria-label="' + esc(title) + '"'}>${p.contents.map((row) => `<div>${pack(row.id, "")}<small>${esc(row.name || sku(row.id)?.name || "")}${row.weight ? " · " + esc(row.weight) : ""} × ${row.count}</small></div>`).join("")}</div>`;
+  }
+  if (p.photo.startsWith("mix:")) return photo(p.photo, title, big, priority);
+  return campaign && featuredSku[brand] === p.id
+    ? photo("campaign-" + brand + "-" + p.id, title, big, priority)
+    : pack(p.id, title);
+}
 export function toast(msg) {
   const el = $("#toast");
   el.textContent = msg;

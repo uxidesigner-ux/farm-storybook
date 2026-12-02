@@ -14,6 +14,8 @@ import {
   crumb,
   wrap,
   photo,
+  productPhoto,
+  customPack,
   sku,
   brand,
   theme,
@@ -90,21 +92,18 @@ export function shell(page) {
 export const stories = [
   {
     id: "butterhead",
-    img: "gounbat-cover",
     title: "겹겹이 고른<br>버터헤드레터스",
     copy: "부드럽게 겹친 잎을 한 장씩. 한 포기의 선별 기준을 살펴보세요.",
   },
   {
     id: "rocket",
-    img: "rocket",
     title: "가벼운 한 줌,<br>루꼴라",
     copy: "잎과 줄기의 결을 살피고, 피자에 곁들일 양을 고르세요.",
   },
   {
     id: "tomato",
-    img: "tomato",
     title: "한입에 담는<br>대추방울토마토",
-    copy: "탱글한 열매를 나눠 먹기 좋은 1.5 kg 구성입니다.",
+    copy: "간식과 샐러드에 나누어 쓰는 길쭉한 대추방울토마토.",
   },
 ];
 function proof(p) {
@@ -121,38 +120,9 @@ function proof(p) {
 }
 export function hero() {
   if (db.catalog.config.theme !== "gounbat") return signatureHero();
-  const i = db.slide,
-    s = stories[i],
-    p = sku(s.id);
-  return (
-    '<div class="hero slide-' +
-    i +
-    '">' +
-    photo(s.img, "채소와 선별 장면 참고 이미지", true, true) +
-    '<div class="heroShade"></div><div class="heroIn"><h1>' +
-    s.title +
-    "</h1><p>" +
-    esc(s.copy).replace("\n", "<br>") +
-    "</p>" +
-    '<div class="heroprice">' +
-    esc(p.weight) +
-    " <i></i> " +
-    money(p.price) +
-    "</div>" +
-    link("item/" + p.id, "상품 살펴보기 " + icon("arrow", 17), "btn light") +
-    '</div><div class="pager" aria-label="배너 탐색"><button aria-label="이전 배너" data-slide="-1">' +
-    icon("prev", 15) +
-    '</button><span aria-live="polite"><strong>0' +
-    (i + 1) +
-    '</strong> / 03</span><button aria-label="다음 배너" data-slide="1">' +
-    icon("next", 15) +
-    '</button></div></div><div class="herocap"><span>' +
-    icon("leaf", 16) +
-    esc(proof(p)) +
-    "</span><span>" +
-    (i === 0 ? "포트폴리오 · AI 선별 연출" : "원물 참고 사진") +
-    "</span></div>"
-  );
+  const slide = stories[db.slide];
+  const pager = `<div class="pager" aria-label="배너 탐색"><button aria-label="이전 배너" data-slide="-1">${icon("prev", 15)}</button><span aria-live="polite"><strong>0${db.slide + 1}</strong> / 03</span><button aria-label="다음 배너" data-slide="1">${icon("next", 15)}</button></div>`;
+  return signatureHero(slide, pager, esc(proof(sku(slide.id))));
 }
 function per100(p) {
   const unit = p.weight.match(/^([\d.]+)\s*(kg|g)$/i);
@@ -170,7 +140,7 @@ function card(p) {
           hecale: p.use,
           ersa: "배치 " + p.batch,
         }[db.catalog.config.theme];
-  return `<article class="product"><a class="cardlink" href="#item/${p.id}"><div class="cardphoto">${photo(p.photo, p.name + " 원물 참고 사진")}</div><div class="cardtext"><h3>${esc(p.name)}</h3><div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div><p class="cardmeta">${esc(meta)}</p></div></a>
+  return `<article class="product"><a class="cardlink" href="#item/${p.id}"><div class="cardphoto">${productPhoto(p)}</div><div class="cardtext"><h3>${esc(p.name)}</h3><div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div><p class="cardmeta">${esc(meta)}</p></div></a>
  <button class="tileadd" data-add="${p.id}" aria-label="${esc(p.name)} 한 상자 담기" ${p.stock ? "" : "disabled"}>${icon("bag", 16)} ${p.stock ? "담기" : "예약 마감"}</button></article>`;
 }
 const cards = (items) =>
@@ -189,11 +159,12 @@ export function home() {
     "</div>" +
     cards(s.order.map(sku)) +
     '</section><section class="editorial">' +
-    photo(s.still, "브랜드 포장 시안", true) +
+    productPhoto(sku(s.lead), { big: true }) +
     "<div><h2>" +
     s.editorial +
     "</h2><p>" +
-    s.text +
+    esc(sku(s.lead).composition) +
+    " 구성의 브랜드 포장 시안입니다." +
     "</p><small>포트폴리오 · AI 포장 시안</small>" +
     link("notes", s.notes + " 읽기 " + icon("arrow", 16), "textlink") +
     "</div></section></div>"
@@ -210,7 +181,7 @@ export function shop() {
   return (
     '<section class="wide shelf shop">' +
     crumb("제철 상점") +
-    '<h1>제철 상점</h1><p>쓰임과 중량을 비교해 식탁에 맞는 상자를 고르세요.</p><div class="chips">' +
+    '<h1>제철 상점</h1><p>상품 이미지는 판매 구성을 담은 AI 포장 시안입니다.</p><div class="chips">' +
     filters
       .map(
         (v) =>
@@ -270,18 +241,21 @@ export function notes() {
     "<h1>" +
     s.notes +
     '</h1><p class="lead">' +
-    s.text +
-    '</p><figure class="readingphoto">' +
-    photo(
-      db.catalog.config.theme + "-table",
-      "브랜드가 제안하는 식탁 연출 시안",
-      true,
-      true,
-    ) +
-    "<figcaption>브랜드 포트폴리오 · AI 식탁 연출 시안</figcaption></figure>" +
+    esc(p.use) +
+    "에 어울리는 " +
+    esc(p.name) +
+    "의 구성과 선별 기록입니다." +
+    '</p><div class="notes-layout"><figure class="readingphoto">' +
+    productPhoto(p, { big: true, campaign: true, priority: true }) +
+    "<figcaption>판매 구성 · AI 연출 시안</figcaption></figure><div class='note-facts'>" +
+    "<h2>" +
+    esc(p.name) +
+    "</h2><p>" +
+    esc(p.composition) +
+    "</p>" +
     brandGuide(p) +
     notebook(p) +
-    '<section class="brandstory"><h2>' +
+    '</div></div><section class="brandstory"><h2>' +
     esc(theme()[0]) +
     "의 약속</h2><p>" +
     esc(theme()[4]) +
@@ -384,50 +358,26 @@ function conditions(p) {
   );
 }
 export function gallery(p, selected = 0) {
-  const brand = db.catalog.config.theme;
-  const choices = [
-    [p.photo, "원물 보기"],
-    [
-      p.photo.startsWith("mix:")
-        ? p.photo
-        : {
-            tomato: "tomato-platter",
-            rocket: "rocket-pizza",
-            butterhead: "butterhead-bowl",
-            tablebox: "salad-serving",
-          }[p.id],
-      p.photo.startsWith("mix:") ? "구성 원물" : "식탁에서",
-    ],
-    [brand + "-parcel", "포장 시안"],
-  ];
-
-  const pick = choices[selected];
-  return (
-    '<figure class="producthero">' +
-    photo(pick[0], p.name + " " + pick[1] + " 참고 사진", true, true) +
-    "<figcaption>" +
-    (selected === 2
-      ? "포트폴리오 포장 시안 · AI 연출"
-      : selected === 1
-        ? "식탁 활용 참고 사진"
-        : "원물 참고 실사진") +
-    '</figcaption></figure><div class="gallerytabs" aria-label="상품 사진">' +
-    choices
-      .map(
-        ([im, label], i) =>
-          '<button data-photo="' +
-          i +
-          '" aria-pressed="' +
-          (i === selected) +
-          '"><span>' +
-          photo(im, "") +
-          "</span>" +
-          label +
-          "</button>",
-      )
-      .join("") +
-    "</div>"
-  );
+  const choices = [[null, "상품 구성", "상품 구성 · AI 포장 연출"]];
+  if (customPack(p)) {
+    choices.push([p.photo, "구성 원물", "구성 원물 참고 사진"]);
+  } else {
+    const dishes = {
+      tomato: "tomato-platter",
+      rocket: "rocket-pizza",
+      butterhead: "butterhead-bowl",
+      tablebox: "salad-serving",
+    };
+    choices.push(
+      [dishes[p.id], "식탁에서", "식탁 활용 참고 사진"],
+      [null, "포장 시안", "포트폴리오 포장 시안 · AI 연출"],
+      [p.photo, "원물 보기", "원물 참고 실사진"],
+    );
+  }
+  if (!choices[selected]) selected = 0;
+  const [name, label, caption] = choices[selected];
+  return `<figure class="producthero${label === "포장 시안" ? " pack-closeup" : ""}">${name ? photo(name, p.name + " " + label + " 참고 사진", true, true) : productPhoto(p, { big: true, priority: true })}<figcaption>${caption}</figcaption></figure>
+    <div class="gallerytabs" aria-label="상품 사진">${choices.map(([im, text], i) => `<button data-photo="${i}" aria-pressed="${i === selected}"><span aria-hidden="true">${im ? photo(im, "") : productPhoto(p, { decorative: true })}</span>${text}</button>`).join("")}</div>`;
 }
 function detailNavigation(variant) {
   const sections = [
@@ -580,7 +530,7 @@ export function cart() {
       blocked ||= n > Math.min(p.stock, p.limit);
       return (
         '<div class="cartrow"><div class="thumb">' +
-        photo(p.photo, p.name) +
+        productPhoto(p) +
         "</div><div><h3>" +
         link("item/" + id, esc(p.name), "plain") +
         "</h3><small>" +
@@ -683,7 +633,7 @@ export function checkout(q) {
         .map(
           (p) =>
             '<div class="billitem">' +
-            photo(p.photo, p.name) +
+            productPhoto(p) +
             "<span>" +
             esc(p.name) +
             "<small>" +

@@ -42,6 +42,16 @@ class Flow(unittest.TestCase):
         self.admin = Browser(self.s)
         self.admin.call("auth", mode="operator", password=self.s.store.adminpass)
 
+    def test_old_box_keeps_original_component_counts(self):
+        line = {"id": "tablebox", "parts": {"T": 1, "R": 2}}
+        result = self.s.store.public_sku(line)
+        self.assertEqual(
+            result["contents"],
+            [{"id": "tomato", "count": 1}, {"id": "rocket", "count": 2}],
+        )
+        self.assertNotIn("parts", result)
+        self.assertNotIn("contents", line)
+
     def tearDown(self):
         self.s.shutdown()
         self.s.server_close()

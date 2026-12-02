@@ -11,7 +11,7 @@ import {
   pair,
   fold,
   wrap,
-  photo,
+  productPhoto,
 } from "./shared.js";
 import { notebook, flowSteps } from "./storefront.js";
 import { decisionBox } from "./fulfillment.js";
@@ -114,7 +114,7 @@ export function order(o, key, complete = false) {
     .map(
       (p) =>
         '<div class="summaryrow"><div class="thumb">' +
-        photo(p.photo, p.name) +
+        productPhoto(p, { brand: o.brand || db.catalog.config.theme }) +
         "</div><div><b>" +
         esc(p.name) +
         "</b><small>" +
@@ -324,7 +324,7 @@ export function order(o, key, complete = false) {
 export function help(rows) {
   return wrap(
     "이용 안내",
-    '<p class="lead">주문부터 상자를 받는 날까지.</p><p class="notice">' +
+    '<p class="lead">주문부터 상자를 받는 날까지.</p><div class="help-layout"><section class="help-faq"><h2>자주 묻는 질문</h2><p class="notice">' +
       esc(db.catalog.config.notice) +
       "</p>" +
       fold(
@@ -335,14 +335,14 @@ export function help(rows) {
         true,
       ) +
       fold(
-        "받은 과일은 어떻게 보관하나요?",
+        "받은 채소는 어떻게 보관하나요?",
         "상자를 열어 눌림이나 물기를 확인한 뒤 상품 상세의 보관법을 따라 주세요. 주문 상세에서도 같은 선별 노트를 읽을 수 있습니다.",
       ) +
       fold(
         "구성이 달라지거나 품질에 문제가 있으면요?",
         "임의로 대체 발송하지 않습니다. 주문 조회에서 품질·누락·오배송을 접수하거나 변경 거절과 환불을 요청하세요.",
       ) +
-      "<h2>문의 남기기</h2><p>응대 시간 " +
+      '</section><section class="help-inquiry"><h2>문의 남기기</h2><p>응대 시간 ' +
       esc(db.catalog.config.replyHours) +
       ' · 답변은 이 화면에서 확인하세요.</p><form id="inquiry"><label>문의 내용<textarea name="detail" required minlength="3" maxlength="500" placeholder="개인정보는 적지 마세요."></textarea></label>' +
       submit("문의 접수") +
@@ -361,7 +361,8 @@ export function help(rows) {
               "</b>",
           ),
         )
-        .join(""),
+        .join("") +
+      "</section></div>",
   );
 }
 export function alertPage() {

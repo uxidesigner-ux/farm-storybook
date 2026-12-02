@@ -1139,3 +1139,173 @@ html:is([data-page="cart"], [data-page="checkout"]) .wrap.narrow {
   margin: 5px 0;
   white-space: pre-wrap;
 }
+/* Keep the shell aligned across navigation, while keeping help text and form fields readable. */
+@media screen {
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  #main {
+    flex: 1 0 auto;
+    min-width: 0;
+  }
+  #shell,
+  #foot {
+    flex: none;
+  }
+}
+html:is(
+    [data-page="help"],
+    [data-page="cart"],
+    [data-page="orders"],
+    [data-page="checkout"]
+  )
+  .wrap.narrow,
+html[data-page="notes"] .wrap.reading,
+.detail.wide {
+  max-width: var(--wrap);
+}
+html:is([data-page="orders"], [data-page="checkout"], [data-page="cart"])
+  .wrap.narrow
+  > :not(h1, .crumb) {
+  max-width: 850px;
+}
+.help-layout,
+.notes-layout {
+  display: grid;
+  align-items: start;
+  gap: clamp(24px, 4vw, 68px);
+  margin: 28px 0;
+}
+.help-layout {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+.notes-layout {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+}
+.help-layout h2:first-child,
+.note-facts > h2:first-child {
+  margin-top: 0;
+}
+.help-layout section {
+  min-width: 0;
+}
+.help-layout .fold,
+.notes-layout p {
+  max-width: 70ch;
+}
+.notes-layout .readingphoto {
+  margin: 0;
+  height: auto;
+  aspect-ratio: 1.2;
+  overflow: hidden;
+}
+.note-facts .brandguide,
+.note-facts .notebook {
+  margin: 16px 0;
+}
+html[data-page="notes"] .brandstory p,
+html[data-page="notes"] .reading > p {
+  max-width: 70ch;
+}
+.cover-gounbat {
+  background: var(--paper);
+  color: var(--ink);
+}
+.cover-gounbat .pager {
+  color: white;
+  z-index: 2;
+}
+.cover-onari .coverphoto {
+  border-radius: 0;
+}
+.product .cardphoto,
+[data-brand="hecale"] .product .cardphoto,
+.detail .producthero {
+  aspect-ratio: 1;
+  height: auto;
+  overflow: hidden;
+}
+.producthero.pack-closeup > .ph {
+  transform: scale(1.16);
+}
+.live-packs {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+}
+.live-packs > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.live-packs .ph {
+  object-fit: contain;
+}
+.live-packs small {
+  padding: 2px;
+  font-size: clamp(10px, 1vw, 14px);
+  color: var(--text);
+  background: var(--bg);
+  text-align: center;
+}
+.gallerytabs .live-packs small,
+.thumb .live-packs small,
+.billitem .live-packs small {
+  display: none;
+}
+.coverphoto > .live-packs {
+  height: 100%;
+}
+.pd-parcel figure {
+  overflow: hidden;
+}
+.pd-parcel figure .ph,
+.pd-opening figure .live-packs {
+  height: 100%;
+  width: 100%;
+}
+@media (max-width: 800px) {
+  .help-layout,
+  .notes-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .notes-layout .readingphoto {
+    aspect-ratio: 1.5;
+  }
+}
+@media (max-width: 700px) {
+  .hero.brandcover {
+    height: clamp(228px, 59vw, 275px);
+    min-height: 0;
+  }
+  .brandcover .covercopy {
+    padding: clamp(12px, 3.5vw, 20px);
+  }
+  .brandcover .coverphoto > .ph {
+    object-position: center;
+  }
+  .cover-gounbat .pager {
+    bottom: 6px;
+    right: 5px;
+  }
+  .cover-gounbat .pager button {
+    width: 36px;
+    height: 36px;
+  }
+  .pd-parcel figure {
+    width: 100%;
+    aspect-ratio: 1.2;
+  }
+}
+
+.billitem > .live-packs {
+  height: auto;
+  aspect-ratio: 1;
+}

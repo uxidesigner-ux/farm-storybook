@@ -73,6 +73,15 @@ let browser;
         );
         await page.locator(".pd-opening").waitFor();
         assert.equal(await page.locator(".buybox h1").textContent(), names[i]);
+        const packSelector = "img.ph-pack-" + brand + "-" + id;
+        assert.equal(
+          await page.locator(".producthero " + packSelector).count(),
+          1,
+        );
+        assert.equal(
+          await page.locator(".pd-parcel " + packSelector).count(),
+          1,
+        );
         assert.equal(await page.locator(":focus").getAttribute("id"), "record");
         assert.equal(
           await page.locator(".pd-recipe h2").textContent(),
@@ -276,6 +285,10 @@ let browser;
   });
   await buyer.goto(base + "/stores/hecale/item/tablebox");
   await buyer.locator(".pd-recipe").waitFor();
+  assert.equal(
+    await buyer.locator(".gallery .producthero .live-packs small").count(),
+    2,
+  );
   const ingredients = await buyer.locator(".pd-recipe dd").allTextContents();
   assert(ingredients[0].includes("루꼴라 20 g"));
   assert(ingredients[1].includes("루꼴라 30 g"));
@@ -297,6 +310,29 @@ let browser;
   );
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  assert.deepEqual(
+    await p.locator(".producthero .live-packs small").allTextContents(),
+    ["루꼴라 · 50 g × 2", "버터헤드레터스 · 100 g × 1"],
+  );
+  assert.deepEqual(await p.locator(".gallerytabs button").allInnerTexts(), [
+    "상품 구성",
+    "구성 원물",
+  ]);
+  await p.getByRole("button", { name: "구성 원물", exact: true }).click();
+  assert.equal(await p.locator(".producthero .compositephoto img").count(), 2);
+  await p.locator(".mobilebuy [data-detail]").click();
+  await p.locator("[data-go-checkout]").click();
+  await p.locator(".billitem .live-packs").waitFor();
+  assert.equal(
+    await p.locator(".billitem .live-packs small:visible").count(),
+    0,
+  );
+  await p.goto(base + "/stores/hecale/");
+  await p.locator(".coverphoto .live-packs").waitFor();
+  assert.equal(
+    await p.locator('.cardlink[href="#item/tablebox"] .live-packs img').count(),
+    2,
   );
   await p.goto(base + "/stores/gounbat/item/tablebox");
   await p.locator(".pd-note").waitFor();

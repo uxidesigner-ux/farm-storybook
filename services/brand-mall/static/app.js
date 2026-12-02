@@ -149,8 +149,6 @@ async function render(refresh = false) {
       saved();
       toast("판매가 끝난 상품을 장바구니에서 정리했습니다.");
     }
-    document.documentElement.dataset.page = page;
-    shell(page);
     let html, title;
     const snapshot = route();
     if (page === "stores") {
@@ -231,6 +229,8 @@ async function render(refresh = false) {
       title = "페이지 안내";
     }
     if (rev !== revision || snapshot !== route()) return;
+    document.documentElement.dataset.page = page;
+    shell(page);
     main.innerHTML = html;
     for (const s of main.querySelectorAll("details>summary"))
       if (
