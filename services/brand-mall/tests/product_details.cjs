@@ -396,10 +396,14 @@ let browser;
     await p.locator('.cardlink[href="#item/tablebox"] .live-packs img').count(),
     2,
   );
-  await p.goto(base + "/stores/hecale/");
-  await p.locator(".editorial .live-packs img").first().waitFor();
-  assert.equal(await p.locator(".editorial .live-packs img").count(), 2);
-  assert.equal(await p.locator(".editorial .ph-hecale-unboxing").count(), 0);
+  for (const brand of ["hecale", "onari"]) {
+    await p.goto(base + "/stores/" + brand + "/");
+    const editorial = p.locator(".editorial");
+    await editorial.locator(".live-packs img").first().waitFor();
+    assert.equal(await editorial.locator(".live-packs img").count(), 2);
+    assert.equal(await editorial.locator(".ph-" + brand + "-unboxing").count(), 0);
+    assert(!(await editorial.locator("p").innerText()).includes("대추방울토마토"));
+  }
   await p.goto(base + "/stores/gounbat/item/tablebox");
   await p.locator(".pd-note").waitFor();
   assert(!(await p.locator(".pd-note").innerText()).includes("열매"));

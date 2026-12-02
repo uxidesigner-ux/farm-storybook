@@ -19,6 +19,8 @@ export const stores = {
     order: ["butterhead", "tomato", "rocket", "tablebox"],
     notes: "선별 노트",
     editorial: "손에서 상자로,<br>고운밭의 선별",
+    editorialAlt: "손으로 버터헤드레터스의 겉잎을 살피는 모습과 옆에 펼쳐 둔 고운밭 포장",
+    editorialCaption: "잎이 겹친 곳까지 살펴보고, 고른 버터헤드레터스를 한 포기씩 담아요.",
     text: "크림색 띠지와 초록 심벌로 원물을 표시합니다.",
   },
   onari: {
@@ -31,6 +33,9 @@ export const stores = {
     order: ["tomato", "rocket", "butterhead", "tablebox"],
     notes: "주방 노트",
     editorial: "상자를 열면<br>한 끼가 보입니다",
+    editorialProduct: "tablebox",
+    editorialAlt: "주방에서 오나리 상자를 열자 넓은 칸에 대추방울토마토, 옆 칸에 루꼴라가 보이는 모습",
+    editorialCaption: "대추방울토마토 1.5 kg과 루꼴라 50 g을 따로 담았어요. 먹을 만큼씩 덜어 한 접시에 올려 보세요.",
     text: "재료 그림과 오나리 심벌을 넣은 종이 라벨을 사용합니다.",
   },
   hecale: {
@@ -43,6 +48,8 @@ export const stores = {
     order: ["tablebox", "rocket", "tomato", "butterhead"],
     notes: "상차림 노트",
     editorial: "식탁에 닿기 전,<br>상자를 여는 순간",
+    editorialAlt: "식탁에서 헤칼레 상자의 뚜껑을 열어 두 칸에 담긴 대추방울토마토와 루꼴라를 꺼내기 전 모습",
+    editorialCaption: "한쪽에는 대추방울토마토 1.5 kg, 다른 쪽에는 루꼴라 50 g을 담았어요.",
     text: "버건디와 아이보리로 구성한 선물 포장입니다.",
   },
   ersa: {
@@ -56,6 +63,8 @@ export const stores = {
     order: ["rocket", "butterhead", "tomato", "tablebox"],
     notes: "배치 기록",
     editorial: "포장 너머로<br>잎을 봅니다",
+    editorialAlt: "에르사의 투명한 포장 너머로 가늘게 갈라진 루꼴라 잎과 줄기가 보이는 모습",
+    editorialCaption: "투명한 봉투 사이로 루꼴라 잎의 갈라진 가장자리와 가느다란 줄기를 살펴보세요.",
     text: "투명 포장과 남색 라벨이 원물의 모양을 드러냅니다.",
   },
 };

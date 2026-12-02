@@ -156,22 +156,19 @@ function orderedProducts() {
 }
 export function home() {
   const s = experience();
-  const lead = sku(s.lead);
-  const unboxing =
-    db.catalog.config.theme === "hecale" &&
-    lead.id === "tablebox" &&
-    lead.contents?.length &&
-    !customPack(lead);
-  const editorialPhoto = unboxing
+  const subject = sku(s.editorialProduct || s.lead);
+  const matchesPhoto =
+    subject.id !== "tablebox" || (subject.contents?.length && !customPack(subject));
+  const editorialPhoto = matchesPhoto
     ? photo(
-        "hecale-unboxing",
-        "식탁에서 헤칼레 상자의 뚜껑을 열어 두 칸에 담긴 대추방울토마토와 루꼴라를 꺼내기 전 모습",
+        db.catalog.config.theme + "-unboxing",
+        s.editorialAlt,
         true,
       )
-    : productPhoto(lead, { big: true });
-  const editorialCopy = unboxing
-    ? "한쪽에는 대추방울토마토 1.5 kg, 다른 쪽에는 루꼴라 50 g을 담았어요."
-    : esc(lead.composition) + " 구성의 브랜드 포장 시안입니다.";
+    : productPhoto(subject, { big: true });
+  const editorialCopy = matchesPhoto
+    ? s.editorialCaption
+    : esc(subject.composition) + " 구성의 브랜드 포장 시안입니다.";
   return (
     '<div class="wide"><section id="heroarea" aria-label="이번 계절의 상품">' +
     hero() +
@@ -187,7 +184,7 @@ export function home() {
     ) +
     "</div>" +
     cards(orderedProducts()) +
-    `</section><section class="editorial${unboxing ? " unboxing" : ""}">` +
+    '</section><section class="editorial unboxing">' +
     editorialPhoto +
     "<div><h2>" +
     s.editorial +
@@ -280,7 +277,7 @@ export function notebook(p, stats = p.note, batch = p.batch) {
 }
 export function notes() {
   const s = experience(),
-    p = sku(s.lead);
+    p = sku(s.editorialProduct || s.lead);
   return (
     '<div class="wrap reading">' +
     crumb(s.notes) +

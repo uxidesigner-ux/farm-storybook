@@ -194,10 +194,10 @@ export const photo = (name, alt = "", big = false, priority = false) => {
           : ["orchard", "grove"].includes(name)
             ? [480, 960, 1680]
             : [400, 820];
-  const revision = name.startsWith("pack-hecale-") ? "?series=2" : "";
+  const revision = name.startsWith("pack-") ? "?series=2" : "";
   const url = (width) => "/assets/" + name + "-" + width + ".webp" + revision;
   const sizes =
-    name === "hecale-unboxing"
+    name.endsWith("-unboxing")
       ? "(max-width: 700px) 100vw, (max-width: 1392px) 50vw, 696px"
       : big
         ? "(max-width: 700px) 100vw, 70vw"
