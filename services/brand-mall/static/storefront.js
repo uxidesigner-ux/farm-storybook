@@ -318,6 +318,33 @@ function conditions(p) {
   const c = db.catalog.config;
   return (
     fold(
+      "상품 표시 정보",
+      "<dl>" +
+        pair("상품·중량", esc(p.name) + " · " + esc(p.weight)) +
+        pair("구성", esc(p.composition)) +
+        pair(
+          "원산지·생산자",
+          p.verified
+            ? esc(p.origin) + " · " + esc(p.producer)
+            : "확인 자료 등록 전",
+        ) +
+        pair("판매 상점", esc(theme()[0])) +
+        pair("허용 중량 편차", esc(p.tolerance)) +
+        pair(
+          "크기·수량 기준",
+          "원물 크기에 따라 달라지며 표시 중량으로 구성합니다.",
+        ) +
+        pair("출하 포장", "농가 포장 사양 확인 전") +
+        pair(
+          "섭취 안내",
+          "수령 후 원물 상태를 살피고 신선할 때 드세요. 출하 배치의 별도 기한은 등록 전입니다.",
+        ) +
+        pair("수확일·포장일", recorded(p)) +
+        pair("보관", esc(p.storage)) +
+        "</dl>",
+      true,
+    ) +
+    fold(
       "배송 지역과 출고 일정",
       "<dl>" +
         pair("예상 출고일", date(db.catalog.ship) + " (예시)") +
@@ -337,22 +364,22 @@ function conditions(p) {
     ) +
     fold(
       "교환·반품과 구성 변경",
-      "출고 전에는 주문 조회에서 취소를 요청하세요. 출고 후 품질 불량·오배송·누락·단순 변심은 사유를 골라 접수할 수 있습니다. 구성 변경은 먼저 안내하며, 원하지 않으면 취소·환불을 요청할 수 있습니다. 실제 조건은 출시 전 검수 예정입니다.",
-    ) +
-    fold(
-      "상품 표시 정보",
       "<dl>" +
-        pair("상품·중량", esc(p.name) + " · " + esc(p.weight)) +
-        pair("구성", esc(p.composition)) +
         pair(
-          "원산지·생산자",
-          p.verified
-            ? esc(p.origin) + " · " + esc(p.producer)
-            : "확인 자료 등록 전",
+          "출고 전 취소",
+          "주문 조회에서 해당 주문을 열고 취소를 요청하세요. 접수 상태와 처리 결과는 같은 주문에서 확인할 수 있습니다.",
         ) +
-        pair("수확일·포장일", recorded(p)) +
-        pair("보관", esc(p.storage)) +
-        "</dl>",
+        pair(
+          "수령 후 접수",
+          "품질 불량·오배송·누락·단순 변심 중 해당 사유를 골라 접수하세요. 품질 문의에는 수령 당시 어떤 원물에 어떤 문제가 있었는지 적어주세요.",
+        ) +
+        pair(
+          "대체 구성",
+          "수확 사정으로 제안이 오면 후보 품목·수량과 차액을 확인한 뒤 직접 승인하거나 전체 취소를 선택하세요. 선택 대기 중에는 농가 발주가 보류됩니다.",
+        ) +
+        "</dl><p>로컬 모의 주문에 적용하는 절차입니다. " +
+        link("orders", "내 주문 조회", "textlink") +
+        "</p>",
     )
   );
 }
@@ -360,7 +387,17 @@ export function gallery(p, selected = 0) {
   const brand = db.catalog.config.theme;
   const choices = [
     [p.photo, "원물 보기"],
-    [p.id === "tomato" ? "tomato-platter" : "salad-serving", "식탁에서"],
+    [
+      p.photo.startsWith("mix:")
+        ? p.photo
+        : {
+            tomato: "tomato-platter",
+            rocket: "rocket-pizza",
+            butterhead: "butterhead-bowl",
+            tablebox: "salad-serving",
+          }[p.id],
+      p.photo.startsWith("mix:") ? "구성 원물" : "식탁에서",
+    ],
     [brand + "-parcel", "포장 시안"],
   ];
 
@@ -401,7 +438,7 @@ function detailNavigation(variant) {
   ];
   return `<nav class="detailnav ${variant}" aria-label="상품 정보 이동">${sections.map(([id, label]) => `<button type="button" data-jump="${id}">${label}</button>`).join("")}</nav>`;
 }
-export function item(p) {
+export function item(p, productStory) {
   const c = db.catalog.config,
     available = p.stock > 0;
   return (
@@ -473,18 +510,8 @@ export function item(p) {
     ' · 실결제 준비 중</p></section></div><div class="detailbody">' +
     detailNavigation("desktopnav") +
     '<div id="record">' +
-    produceStory(p) +
-    brandGuide(p) +
-    notebook(p) +
-    '</div><section class="usepanel" id="keeping">' +
-    photo("salad-serving", "루꼴라와 토마토 샐러드 활용 참고 사진") +
-    "<div><h2>상자를 여는 날</h2><p>" +
-    esc(p.storage) +
-    "</p><h3>식탁에 올릴 때</h3><p>" +
-    esc(p.serve) +
-    "</p>" +
-    servingGuide(p) +
-    '</div></section><section id="conditions"><h2>구매 전 확인</h2>' +
+    productStory(p, notebook(p)) +
+    '</div><section id="conditions"><h2>상품 상세정보</h2>' +
     conditions(p) +
     '</section><section id="feedbackBlock"><h2>상품 후기</h2>' +
     fold(
@@ -493,8 +520,26 @@ export function item(p) {
         p.id +
         '">사용 기록 불러오기</button><div class="reviewrows" role="status"></div>',
     ) +
-    '</section><section id="inquiryBlock"><h2>상품 문의</h2><p>구성과 배송에 관한 질문을 남기고 답변을 확인하세요.</p>' +
-    link("help", "문의 남기기·답변 보기", "textlink") +
+    '</section><section id="inquiryBlock"><h2>상품 문의</h2><p>' +
+    esc(p.name) +
+    "의 구성·보관·배송에 대해 문의하세요. 응대 시간은 " +
+    esc(c.replyHours) +
+    "입니다.</p>" +
+    fold(
+      "이 상품에 문의 남기기",
+      '<form id="productInquiry" data-sku="' +
+        esc(p.id) +
+        '"><label>문의 내용<textarea name="detail" required minlength="3" maxlength="500" placeholder="개인정보는 적지 마세요."></textarea></label>' +
+        submit("상품 문의 접수") +
+        "</form>",
+    ) +
+    fold(
+      "내 문의와 답변",
+      '<div class="myinquiries" role="status"></div><button type="button" class="btn" data-inquiry-list="' +
+        esc(p.id) +
+        '">다시 조회</button>',
+    ) +
+    link("help", "전체 이용 안내와 문의 내역", "textlink") +
     '<div class="endbuy"><span>' +
     esc(p.name) +
     " · " +
@@ -504,27 +549,15 @@ export function item(p) {
     "</div>"
   );
 }
-function servingGuide(p) {
-  if (p.id !== "tomato" && (p.id !== "tablebox" || p.photo.startsWith("mix:")))
-    return "";
-  return `<h3>토마토와 루꼴라 한 접시</h3><p>한 접시 기준 · 토마토 150 g, 루꼴라 25 g, 올리브유 약간</p><ol class="recipe"><li>토마토와 잎을 씻어 물기를 빼세요.</li><li>토마토를 반으로 잘라 루꼴라 위에 올리세요.</li><li>먹기 직전 올리브유를 가볍게 둘러주세요.</li></ol>`;
+export function updateDetailQuantity(p, delta) {
+  const limit = Math.min(p.limit, p.stock);
+  db.qty = Math.max(1, Math.min(limit, db.qty + delta));
+  $(".choice .qty").outerHTML = qty(db.qty, limit);
+  $(".buyactions>strong").textContent = money(p.price * db.qty);
+  $(".mobilebuy").outerHTML = mobileBuy(p, p.stock > 0);
 }
 function mobileBuy(p, available) {
   return `<div class="mobilebuy"><span><small>${esc(p.weight)} × ${db.qty}</small><b>${money(p.price * db.qty)}</b></span><button class="btn primary" data-detail="1" data-add="${p.id}" ${available ? "" : "disabled"}>${available ? "장바구니에 담기" : "예약 마감"}</button></div>`;
-}
-function produceStory(p) {
-  const s = experience(),
-    brand = db.catalog.config.theme;
-  const photoStory = p.photo.startsWith("mix:")
-    ? [p.photo, p.composition]
-    : {
-        tomato: ["tomato-vine", "송이에 남은 대추형 토마토"],
-        butterhead: ["leaf-field", "포기로 자라는 결구상추"],
-        rocket: ["salad-serving", "씻은 루꼴라를 올린 샐러드"],
-        tablebox: ["salad-serving", "토마토와 잎채소를 담은 접시"],
-      }[p.id];
-  return `<section class="produce-story"><div class="storypic">${photo(photoStory[0], photoStory[1] + " 참고 사진", true)}</div><div class="storytext"><h2>${esc(p.name)}</h2><p>${esc(p.criterion)}</p><dl>${pair("구성", esc(p.composition))}${pair("식탁에서", esc(p.serve))}</dl></div></section>
- <section class="parcel-story"><div>${photo(brand + "-parcel", theme()[0] + " 포장 디자인 시안", true)}</div><section><h2>${esc(theme()[0])}의 포장</h2><p>${s.text}</p><small>포트폴리오 시안 · AI 연출. 판매 구성은 위 상품 정보를 기준으로 합니다.</small></section></section>`;
 }
 export function cart() {
   const c = db.catalog.config,

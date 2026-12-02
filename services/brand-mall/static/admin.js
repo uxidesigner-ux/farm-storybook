@@ -597,7 +597,10 @@ export function admin(a) {
       a.inquiries
         .map((r) =>
           fold(
-            r.id + " · " + (r.answer ? "답변 완료" : "접수"),
+            r.id +
+              " · " +
+              (r.productName ? r.productName + " · " : "") +
+              (r.answer ? "답변 완료" : "접수"),
             "<p>" +
               esc(r.body) +
               "</p>" +

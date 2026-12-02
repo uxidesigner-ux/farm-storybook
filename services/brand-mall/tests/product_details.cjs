@@ -1,0 +1,337 @@
+// Run against a fresh temporary store. QA_OUTPUT enables evidence screenshots.
+const { chromium } = require(process.env.QA_PLAYWRIGHT || "playwright");
+const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "produce-detail-"));
+const server = spawn(
+  "python3",
+  ["-u", "server.py", "--port", "0", "--data", dir],
+  { cwd: path.join(__dirname, "..") },
+);
+const stores = ["gounbat", "onari", "hecale", "ersa"],
+  products = ["tomato", "rocket", "butterhead", "tablebox"];
+const names = [
+  "대추방울토마토",
+  "루꼴라",
+  "버터헤드레터스",
+  "토마토와 루꼴라 상자",
+];
+const recipes = [
+  "레몬 오일 토마토 한 접시",
+  "루꼴라 치즈 피자",
+  "버터헤드 레몬 샐러드",
+  "토마토와 루꼴라 오픈 샐러드",
+];
+const leads = {
+  gounbat: "butterhead",
+  onari: "tomato",
+  hecale: "tablebox",
+  ersa: "rocket",
+};
+let browser;
+(async () => {
+  const base = await new Promise((resolve, reject) => {
+    server.stdout.once("data", (bytes) =>
+      resolve(bytes.toString().split("\n")[0]),
+    );
+    server.once("error", reject);
+  });
+  browser = await chromium.launch({ channel: "chrome" });
+  const issues = [],
+    results = [],
+    a11y = [],
+    out = process.env.QA_OUTPUT;
+  if (out) fs.mkdirSync(out, { recursive: true });
+  for (const width of [390, 1440]) {
+    const ctx = await browser.newContext({
+      viewport: { width, height: width === 390 ? 844 : 960 },
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    page.on("pageerror", (e) => issues.push(e.message));
+    page.on("response", (r) => {
+      if (r.status() >= 400) issues.push(r.status() + " " + r.url());
+    });
+    const shot = async (label) => {
+      if (out) {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: path.join(out, label + ".jpg"),
+          quality: 86,
+        });
+      }
+    };
+    for (const brand of stores)
+      for (const [i, id] of products.entries()) {
+        await page.goto(
+          base + "/stores/" + brand + "/item/" + id + "?section=description",
+        );
+        await page.locator(".pd-opening").waitFor();
+        assert.equal(await page.locator(".buybox h1").textContent(), names[i]);
+        assert.equal(await page.locator(":focus").getAttribute("id"), "record");
+        assert.equal(
+          await page.locator(".pd-recipe h2").textContent(),
+          recipes[i],
+        );
+        assert.equal(await page.locator(".pd-care dl>div").count(), 3);
+        assert.equal(
+          await page.locator(".pd-contents tbody tr").count(),
+          id === "tablebox" ? 2 : 1,
+        );
+        assert.equal(await page.locator(".pd-questions details").count(), 3);
+        const heading = await page.locator(".pd-note h3").innerText();
+        assert(
+          heading.includes(
+            ["고운밭", "오나리", "헤칼레", "에르사"][stores.indexOf(brand)],
+          ),
+        );
+        const capture =
+          leads[brand] === id || (brand === "onari" && id === "rocket");
+        if (capture) await shot(brand + "-" + id + "-" + width + "-본문");
+        await page.getByRole("button", { name: "레시피", exact: true }).click();
+        assert.equal(await page.locator(":focus").getAttribute("id"), "recipe");
+        if (capture) await shot(brand + "-" + id + "-" + width + "-레시피");
+        await page.locator(".pd-questions summary").first().focus();
+        await page.keyboard.press("Enter");
+        assert(
+          await page
+            .locator(".pd-questions details[open] .fold")
+            .first()
+            .isVisible(),
+        );
+        await page
+          .locator('.detailnav:visible [data-jump="conditions"]')
+          .click();
+        assert(
+          await page
+            .getByText("확인 자료 등록 전", { exact: true })
+            .isVisible(),
+        );
+        await page
+          .locator("#conditions summary")
+          .filter({ hasText: "배송 지역과 출고 일정" })
+          .click();
+        await page
+          .locator('.detailnav:visible [data-jump="feedbackBlock"]')
+          .click();
+        await page
+          .getByText("아직 공개된 사용 기록이 없습니다.", { exact: true })
+          .waitFor();
+        assert(
+          await page
+            .getByRole("link", { name: "전체 이용 안내와 문의 내역" })
+            .isVisible(),
+        );
+        assert(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        const bad = await page
+          .locator(".pd-article img")
+          .evaluateAll(async (imgs) => {
+            await Promise.all(imgs.map((img) => img.decode()));
+            return imgs
+              .filter((img) => !img.naturalWidth || !img.alt)
+              .map((img) => img.src);
+          });
+        assert.deepEqual(bad, []);
+        if (process.env.QA_AXE && leads[brand] === id) {
+          await page.evaluate(fs.readFileSync(process.env.QA_AXE, "utf8"));
+          const violations = await page.evaluate(async () =>
+            (
+              await axe.run(document, {
+                runOnly: ["wcag2a", "wcag2aa", "wcag21aa"],
+              })
+            ).violations.map(
+              (v) => v.id + " " + v.nodes.map((n) => n.target).join("; "),
+            ),
+          );
+          a11y.push({ brand, width, violations });
+          assert.deepEqual(violations, [], brand);
+        }
+        await page
+          .locator(
+            width === 390
+              ? ".mobilebuy [data-detail]"
+              : ".buyactions [data-detail]",
+          )
+          .click();
+        await page.locator(".cartrow").first().waitFor();
+        assert(
+          (await page.locator(".cartrow").allInnerTexts()).some((t) =>
+            t.includes(names[i]),
+          ),
+        );
+        results.push({ brand, id, width });
+      }
+    await ctx.close();
+  }
+  const ctx = await browser.newContext({
+    viewport: { width: 320, height: 760 },
+  });
+  const api = async (route, data = {}) => {
+    const r = await ctx.request.post(base + "/api/" + route, { data });
+    assert(r.ok(), await r.text());
+    return r.json();
+  };
+  await api("catalog");
+  await api("auth", {
+    mode: "operator",
+    password: fs.readFileSync(path.join(dir, "operator.key"), "utf8").trim(),
+  });
+  const customer = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  const buyer = await customer.newPage();
+  await buyer.goto(base + "/stores/onari/item/rocket");
+  await buyer.locator('.detailnav:visible [data-jump="inquiryBlock"]').click();
+  // Return a list requested before submission after the refreshed list arrives.
+  let releaseOldList, signalOldList;
+  const holdOldList = new Promise((resolve) => {
+    releaseOldList = resolve;
+  });
+  const oldListReady = new Promise((resolve) => {
+    signalOldList = resolve;
+  });
+  let delayed = false;
+  await buyer.route("**/api/inquiries", async (route) => {
+    if (delayed) return route.continue();
+    delayed = true;
+    const response = await route.fetch();
+    signalOldList();
+    await holdOldList;
+    await route.fulfill({ response });
+  });
+  await buyer.getByText("내 문의와 답변", { exact: true }).click();
+  await oldListReady;
+  await buyer.getByText("이 상품에 문의 남기기", { exact: true }).click();
+  await buyer
+    .locator("#productInquiry textarea")
+    .fill("이번 루꼴라 구성의 보관 방법을 알려주세요.");
+  await buyer.getByRole("button", { name: "상품 문의 접수" }).click();
+  await buyer.locator(".pd-answer").waitFor();
+  const staleResponse = buyer.waitForResponse((response) =>
+    response.url().endsWith("/api/inquiries"),
+  );
+  releaseOldList();
+  await (await staleResponse).finished();
+  await buyer.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+  assert.equal(await buyer.locator(".pd-answer").count(), 1);
+
+  const listed = async (brand, sku) =>
+    (
+      await (
+        await customer.request.post(base + "/api/inquiries", {
+          data: { storefront: brand, sku },
+        })
+      ).json()
+    ).rows;
+  const [question] = await listed("onari", "rocket");
+  assert.equal(question.productName, "루꼴라");
+  assert.equal((await listed("gounbat", "rocket")).length, 0);
+  assert.equal((await listed("onari", "tomato")).length, 0);
+  assert.equal(
+    (await api("inquiries", { storefront: "onari", sku: "rocket" })).rows
+      .length,
+    0,
+  );
+  await api("admin/reply", {
+    id: question.id,
+    answer: "물기를 가볍게 제거한 뒤 냉장 보관하세요.",
+  });
+  await buyer.getByRole("button", { name: "다시 조회", exact: true }).click();
+  await buyer
+    .locator(".pd-answer")
+    .getByText(/물기를 가볍게 제거한 뒤 냉장 보관하세요/)
+    .waitFor();
+  await buyer.getByRole("button", { name: "포장 시안" }).click();
+  await buyer.locator('.choice [data-qty="1"]').click();
+  assert.equal(
+    await buyer.locator('.gallery [aria-pressed="true"]').innerText(),
+    "포장 시안",
+  );
+  assert((await buyer.locator(".pd-answer").innerText()).includes("답변 완료"));
+  await api("admin/sku", { id: "rocket", portion: "10 g씩 5회" });
+  await buyer.reload();
+  await buyer.locator(".pd-contents").waitFor();
+  assert((await buyer.locator(".buybox").innerText()).includes("10 g씩 5회"));
+  assert(
+    (await buyer.locator(".pd-contents").innerText()).includes("10 g씩 5회"),
+  );
+  await api("admin/sku", {
+    id: "rocket",
+    weight: "20 g",
+    portion: "10 g씩 2회",
+  });
+  await buyer.goto(base + "/stores/hecale/item/tablebox");
+  await buyer.locator(".pd-recipe").waitFor();
+  const ingredients = await buyer.locator(".pd-recipe dd").allTextContents();
+  assert(ingredients[0].includes("루꼴라 20 g"));
+  assert(ingredients[1].includes("루꼴라 30 g"));
+  await api("admin/sku", { id: "rocket", weight: "50 g" });
+  await customer.close();
+  await api("admin/sku", { id: "tablebox", components: { T: 0, R: 2, B: 1 } });
+  const p = await ctx.newPage();
+  await p.goto(base + "/stores/hecale/item/tablebox");
+  await p.locator(".pd-contents tbody tr").first().waitFor();
+  assert.deepEqual(
+    await p.locator(".pd-contents tbody tr td:last-child").allTextContents(),
+    ["2팩", "1팩"],
+  );
+  assert.equal(await p.locator(".pd-contents tfoot td").textContent(), "200 g");
+  assert(!(await p.locator(".pd-article").innerText()).includes("토마토"));
+  assert.equal(
+    await p.locator(".pd-recipe h2").textContent(),
+    "구성 채소 오일 샐러드",
+  );
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  await p.goto(base + "/stores/gounbat/item/tablebox");
+  await p.locator(".pd-note").waitFor();
+  assert(!(await p.locator(".pd-note").innerText()).includes("열매"));
+  await ctx.close();
+  assert.deepEqual(issues, []);
+  const report = {
+    pages: results.length,
+    results,
+    a11y,
+    issues,
+    customPack: true,
+    recipeShortfall: true,
+    catalogPortion: true,
+    inquiryReplyAndIsolation: true,
+    quantityPreservesReading: true,
+  };
+  if (out)
+    fs.writeFileSync(
+      path.join(out, "checks.json"),
+      JSON.stringify(report, null, 2),
+    );
+  console.log(
+    "PASS " +
+      results.length +
+      " catalog pages, keyboard FAQ, recipe jumps, reviews, cart, image loading and updated mixed pack. Axe audits " +
+      a11y.length,
+  );
+})()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await browser?.close();
+    server.kill();
+    fs.rmSync(dir, { force: true, recursive: true });
+  });

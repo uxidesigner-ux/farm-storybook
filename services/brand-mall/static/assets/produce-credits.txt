@@ -39,3 +39,9 @@ ersa-cover | V15 ersa 4 | https://uxidesigner-ux.github.io/farm-storybook/showca
 ersa-parcel | V15 ersa 12 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
 
 ersa-table | V15 ersa 19 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+rocket-pizza | File:Carbone rucola e grana.jpg | https://commons.wikimedia.org/wiki/File:Carbone_rucola_e_grana.jpg | Zsiber76 | CC BY-SA 4.0 | https://creativecommons.org/licenses/by-sa/4.0
+
+butterhead-bowl | File:Green butterhead lettuce.jpg | https://commons.wikimedia.org/wiki/File:Green_butterhead_lettuce.jpg | P1898 | CC BY 4.0 | https://creativecommons.org/licenses/by/4.0
+
+tomato-plate | File:Liat Portal for Foodie Disorder - Cherry tomatoes on the vine.jpg | https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Cherry_tomatoes_on_the_vine.jpg | HaJunkiyada | CC BY-SA 4.0 | https://creativecommons.org/licenses/by-sa/4.0

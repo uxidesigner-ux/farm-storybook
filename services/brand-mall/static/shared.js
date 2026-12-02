@@ -172,6 +172,9 @@ export const photo = (name, alt = "", big = false, priority = false) => {
           "tablebox",
           "tomato-vine",
           "tomato-platter",
+          "rocket-pizza",
+          "butterhead-bowl",
+          "tomato-plate",
           "leaf-field",
           "salad-serving",
         ].includes(name)

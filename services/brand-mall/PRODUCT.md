@@ -12,3 +12,9 @@
 - 대추형 방울토마토 후보는 더하드·TY노나리·베타티니다. [방울토마토 스마트팜 재배 가이드](https://gj.koat.or.kr/guides/1/pdf) · [충남농업기술원 품종 자료](https://cnnongup.chungnam.go.kr/home/board/B0003.cs?act=read&articleId=231934&categoryId=0&m=8)
 
 고운밭의 선별과 트레이, 오나리의 토마토 봉투, 헤칼레의 선물 상자와 카드, 에르사의 투명 채소 포장은 V15 보드의 AI 연출 시안이다. 원물에는 별도의 참고 실사진을 사용한다. [프로젝트 포트폴리오](https://uxidesigner-ux.github.io/farm-storybook/showcase/)
+
+## 상품설명과 문의
+
+네 상점의 상세 본문은 선별 포인트, 팩별 중량과 분량, 배치 선별 기록, 브랜드 포장, 손질·보관, 계량 레시피, 구매 전 질문 순으로 읽을 수 있다. 상세 URL에 `?section=description`을 붙이면 본문으로 진입한다. 운영자가 바꾼 혼합 구성과 팩 중량은 구성표와 레시피의 제공량에 반영된다. 상품 문의와 답변은 작성한 고객 세션과 상점·상품에 귀속된다.
+
+정보 구성을 비교한 참고 상품은 대추방울토마토 외에 [뿌리째 수확한 샐러드채소](https://www.kurly.com/goods/1001091890)와 [와일드 루꼴라](https://www.kurly.com/goods/1000120884)다. 식재료와 활용 사진의 출처는 `static/assets/produce-credits.txt`에 기재한다.

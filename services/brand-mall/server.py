@@ -215,6 +215,12 @@ def dispatch(store, c, path, d, sid):
         require(
             len(field(d, "detail", 500)) >= 3, "문의 내용을 세 글자 이상 적어 주세요."
         )
+        item_id = field(d, "sku")
+        product = store.get(c, "sku", item_id) if item_id else None
+        if item_id:
+            require(
+                product and not product.get("archived"), "문의할 상품을 확인해 주세요."
+            )
         key = "CS-" + secrets.token_hex(3).upper()
         store.put(
             c,
@@ -224,6 +230,8 @@ def dispatch(store, c, path, d, sid):
                 id=key,
                 brand=slug or cfg["theme"],
                 sid=sid,
+                sku=item_id,
+                productName=store.describe(c, cfg, product)["name"] if product else "",
                 body=field(d, "detail", 500),
                 time=now(),
                 answer="",
@@ -233,12 +241,20 @@ def dispatch(store, c, path, d, sid):
         store.log(c, "cs_open", sid)
         return {"id": key}
     elif path == "inquiries":
+        item_id = field(d, "sku")
         return {
             "rows": [
                 a
                 for a in store.all(c, "inquiry")
                 if a["sid"] == sid
                 and (not slug or a.get("brand", cfg["theme"]) == slug)
+                and (
+                    not item_id
+                    or (
+                        a.get("sku") == item_id
+                        and a.get("brand", cfg["theme"]) == (slug or cfg["theme"])
+                    )
+                )
             ]
         }
     elif path.startswith("admin/"):

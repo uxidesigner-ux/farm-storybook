@@ -350,7 +350,10 @@ export function help(rows) {
       rows
         .map((a) =>
           fold(
-            a.id + " · " + (a.answer ? "답변 완료" : "접수"),
+            a.id +
+              " · " +
+              (a.productName ? a.productName + " · " : "") +
+              (a.answer ? "답변 완료" : "접수"),
             "<p>" +
               esc(a.body) +
               "</p><b>" +

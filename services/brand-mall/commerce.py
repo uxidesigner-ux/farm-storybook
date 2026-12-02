@@ -222,8 +222,14 @@ class CommerceAdapter:
             )
             batches.append(cfg["notesBySku"][source["id"]]["batch"])
         presentation = {}
+        default = next(item for item in PRODUCTS if item["id"] == p["id"])
+        if (
+            p["id"] != "tablebox"
+            and p["grams"] != default["grams"]
+            and p["portion"] == default["portion"]
+        ):
+            presentation["portion"] = p["weight"] + " 한 팩"
         if p["id"] == "tablebox":
-            default = next(item for item in PRODUCTS if item["id"] == "tablebox")
             if p["parts"] != default["parts"] and p["portion"] == default["portion"]:
                 presentation["portion"] = " + ".join(components)
             if set(p["parts"]) != set(default["parts"]):
@@ -291,7 +297,12 @@ class CommerceAdapter:
             ship=self.shipdate(cfg),
             items=[
                 dict(
-                    self.public_sku(self.describe(c, cfg, p)), stock=self.stock(cfg, p)
+                    self.public_sku(self.describe(c, cfg, p)),
+                    stock=self.stock(cfg, p),
+                    contents=[
+                        dict(id=COMPONENTS[code], count=n)
+                        for code, n in p["parts"].items()
+                    ],
                 )
                 for p in self.all(c, "sku")
             ],

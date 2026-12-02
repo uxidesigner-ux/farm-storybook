@@ -21,13 +21,17 @@ import {
   storeDirectory,
   item,
   gallery,
+  updateDetailQuantity,
   notes,
   cart,
   checkout,
 } from "./storefront.js";
 import { experience } from "./brands.js";
+let productStory;
 let auth, orders, order, help, alertPage, admin, farm, orderList, packingNote;
 async function loadView(page) {
+  if (page === "item" && !productStory)
+    ({ productStory } = await import("./produce-detail.js"));
   if (
     !auth &&
     [
@@ -51,7 +55,7 @@ let revision = 0,
   orderData = null,
   adminData = null,
   lock = false,
-  noteObserver = null;
+  selectionSeen = false;
 const source = new URLSearchParams(location.search).get("utm_source");
 if (source)
   sessionStorage.setItem(storageKey("harvest-source"), source.slice(0, 50));
@@ -122,6 +126,10 @@ async function render(refresh = false) {
     [page, id] = route().split("/");
   const main = $("#main");
   const changed = current !== route();
+  const openDescription =
+    !current &&
+    page === "item" &&
+    new URLSearchParams(location.search).get("section") === "description";
   const existingY = scrollY;
   const openKeys = refresh
     ? new Set(
@@ -162,7 +170,7 @@ async function render(refresh = false) {
     } else if (page === "item" && sku(id)) {
       if (changed) db.qty = 1;
       db.qty = Math.max(1, Math.min(db.qty, sku(id).stock, sku(id).limit));
-      html = item(sku(id));
+      html = item(sku(id), productStory);
       title = sku(id).name;
       if (changed) track("view_item", id);
     } else if (page === "cart") {
@@ -231,19 +239,7 @@ async function render(refresh = false) {
         s.parentElement.open = true;
     document.title = title + " · " + theme()[0];
     current = snapshot;
-    noteObserver?.disconnect();
-    if (changed && page === "item" && $("#record")) {
-      noteObserver = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            track("view_selection_note", id);
-            noteObserver.disconnect();
-          }
-        },
-        { threshold: 0.25 },
-      );
-      noteObserver.observe($("#record"));
-    }
+    if (changed) selectionSeen = false;
     if (page === "checkout") {
       let draft = {};
       try {
@@ -258,8 +254,15 @@ async function render(refresh = false) {
       zipCheck($("#checkout [name=zip]"));
     }
     if (changed && !refresh) {
-      window.scrollTo(0, 0);
-      main.focus({ preventScroll: true });
+      const target = openDescription && $("#record");
+      if (target) {
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "start" });
+      } else {
+        window.scrollTo(0, 0);
+        main.focus({ preventScroll: true });
+      }
     } else window.scrollTo(0, existingY);
   } catch (e) {
     if (rev === revision) {
@@ -287,6 +290,71 @@ function add(id, count) {
   track("add_to_cart", id);
   shell(route().split("/")[0]);
 }
+const inquiryRequests = new WeakMap();
+async function readProductInquiries(button, refresh = false) {
+  if (!button || (button.disabled && !refresh)) return;
+  const request = Symbol();
+  inquiryRequests.set(button, request);
+  const output = button.parentElement.querySelector(".myinquiries");
+  button.disabled = true;
+  output.textContent = "내 문의를 조회하는 중입니다.";
+  try {
+    const { rows } = await api("inquiries", {
+      sku: button.dataset.inquiryList,
+    });
+    if (inquiryRequests.get(button) !== request) return;
+    output.innerHTML = rows.length
+      ? rows
+          .slice()
+          .reverse()
+          .map(
+            (r) =>
+              `<article class="pd-answer"><small>${esc(r.id)} · ${r.answer ? "답변 완료" : "접수"}</small><p>${esc(r.body)}</p><p><b>답변</b> ${esc(r.answer || "답변을 기다리고 있습니다.")}</p></article>`,
+          )
+          .join("")
+      : "이 상품에 접수한 문의가 없습니다.";
+  } catch {
+    if (inquiryRequests.get(button) !== request) return;
+    output.textContent = "내 문의를 불러오지 못했습니다. 다시 조회해 주세요.";
+  } finally {
+    if (inquiryRequests.get(button) === request) button.disabled = false;
+  }
+}
+async function readReviews(button) {
+  if (!button || button.hidden || button.disabled) return;
+  const output = button.parentElement.querySelector(".reviewrows");
+  button.disabled = true;
+  output.textContent = "구매 후기를 불러오는 중입니다.";
+  try {
+    const data = await api("reviews", { sku: button.dataset.reviews });
+    output.innerHTML = data.rows.length
+      ? data.rows.map((review) => "<p>" + esc(review.body) + "</p>").join("")
+      : "아직 공개된 사용 기록이 없습니다.";
+    button.hidden = true;
+  } catch {
+    output.textContent =
+      "후기를 불러오지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.";
+    button.textContent = "후기 다시 불러오기";
+  } finally {
+    button.disabled = false;
+  }
+}
+document.addEventListener(
+  "toggle",
+  (event) => {
+    const element = event.target;
+    if (!(element instanceof HTMLDetailsElement) || !element.open) return;
+    if (element.querySelector("[data-inquiry-list]"))
+      readProductInquiries(element.querySelector("[data-inquiry-list]"));
+    if (element.closest("#feedbackBlock"))
+      readReviews(element.querySelector("[data-reviews]"));
+    if (element.closest(".pd-note") && !selectionSeen) {
+      selectionSeen = true;
+      track("view_selection_note", route().split("/")[1]);
+    }
+  },
+  true,
+);
 document.addEventListener("click", async (event) => {
   if (event.target.closest(".skip")) {
     event.preventDefault();
@@ -331,8 +399,7 @@ document.addEventListener("click", async (event) => {
         saved();
         $("#main").innerHTML = cart();
       } else {
-        db.qty += n;
-        $("#main").innerHTML = item(sku(route().split("/")[1]));
+        updateDetailQuantity(sku(route().split("/")[1]), n);
       }
       const next =
         $('[data-qty="' + n + '"][data-id="' + id + '"]:not(:disabled)') ||
@@ -349,14 +416,13 @@ document.addEventListener("click", async (event) => {
     } else if (b.hasAttribute("data-go-checkout")) {
       await api("quote", { cart: db.cart, offer: offer() });
       go("checkout");
+    } else if (b.dataset.inquiryList) {
+      await readProductInquiries(b);
     } else if (b.dataset.reviews) {
-      const r = await api("reviews", { sku: b.dataset.reviews });
-      b.parentElement.querySelector(".reviewrows").innerHTML = r.rows.length
-        ? r.rows.map((v) => "<p>" + esc(v.body) + "</p>").join("")
-        : "아직 공개된 사용 기록이 없습니다.";
-      b.hidden = true;
+      await readReviews(b);
     } else if (b.dataset.jump) {
       const el = document.getElementById(b.dataset.jump);
+      if (el.id === "feedbackBlock") el.querySelector("details").open = true;
       el.tabIndex = -1;
       el.focus({ preventScroll: true });
       el.scrollIntoView({ block: "start" });
@@ -484,6 +550,19 @@ document.addEventListener("submit", async (e) => {
       f.innerHTML =
         '<p class="notice" role="status">출시 알림 신청을 저장했습니다. 실제 이메일은 발송하지 않습니다.</p>' +
         link("home", "상점으로", "btn");
+    } else if (formId === "productInquiry") {
+      const result = await api("inquiry", {
+        detail: d.detail,
+        sku: f.dataset.sku,
+      });
+      f.reset();
+      if (f.isConnected) {
+        const button = $("#inquiryBlock [data-inquiry-list]");
+        const list = button.closest("details");
+        if (list.open) await readProductInquiries(button, true);
+        else list.open = true;
+        feedback.textContent = "문의가 접수되었습니다. 접수번호 " + result.id;
+      }
     } else if (formId === "inquiry") {
       await api("inquiry", d);
       await render(true);
