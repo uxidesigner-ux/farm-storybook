@@ -1,7 +1,9 @@
+import { claimRecord } from "./returns.js";
 import {
   db,
   esc,
   stageText,
+  shipmentStage,
   money,
   date,
   icon,
@@ -60,6 +62,7 @@ const opts = (vs, v) =>
     )
     .join("");
 function oneOrder(o, cfg, items) {
+  const record = claimRecord(o);
   const row = o.lines
     .map((p) => {
       const net = p.qty - (o.returned?.[p.id] || 0),
@@ -118,39 +121,65 @@ function oneOrder(o, cfg, items) {
   if (o.claims.some((a) => !a.resolved)) {
     const a = o.claims.at(-1),
       remaining = o.total - o.refunds.reduce((n, r) => n + r.amount, 0);
+    const declined = ["declined", "cancelled"].includes(o.proposal?.state);
+    const exact = a.itemReturn || declined;
+    const amount = Math.min(
+      cfg.refundLimit,
+      a.itemReturn ? a.itemReturn.amount - (a.refundedAmount || 0) : remaining,
+    );
+    const revision =
+      hidden("expectedStatus", o.status) +
+      hidden("expectedHistory", o.history.length) +
+      (a.id ? hidden("claimId", a.id) : "");
+    const manual =
+      num(
+        "환불할 금액 (잔액 " + money(remaining) + ")",
+        "amount",
+        Math.min(remaining, cfg.refundLimit),
+      ) +
+      (!o.shipped
+        ? o.lines
+            .map((p) =>
+              num(
+                esc(p.name) + " 복원 수량 (차액 보상은 0)",
+                "unit_" + p.id,
+                0,
+              ),
+            )
+            .join("")
+        : "");
     actions +=
       '<p class="notice">' +
       esc(a.reason) +
-      " · " +
-      esc(a.detail) +
-      "</p>" +
-      form(
-        "action",
-        pre +
-          hidden("action", "refund") +
-          num(
-            "환불할 금액 (잔액 " + money(remaining) + ")",
-            "amount",
-            remaining,
-          ) +
-          (!o.shipped
-            ? o.lines
-                .map((p) =>
-                  num(
-                    esc(p.name) + " 복원 수량 (차액 보상은 0)",
-                    "unit_" + p.id,
-                    0,
-                  ),
-                )
-                .join("")
-            : "") +
-          select("비용 부담", "burden", ["브랜드", "농가", "택배사"]),
-        "모의 환불 처리",
-      );
-    if (o.shipped)
+      (a.detail ? " · " + esc(a.detail) : "") +
+      "</p>";
+    if (!amount) {
+      actions += "<p>건당 환불 한도를 확인해 주세요.</p>";
+    } else {
       actions += form(
         "action",
         pre +
+          revision +
+          hidden("action", "refund") +
+          (exact
+            ? hidden("amount", amount) +
+              `<p>이번 환불액 <b>${money(amount)}</b> · 처리 후 남은 결제액 ${money(remaining - amount)}</p>`
+            : manual) +
+          select("비용 부담", "burden", ["브랜드", "농가", "택배사"]),
+        "모의 환불 처리",
+      );
+    }
+    if (
+      o.shipped &&
+      !a.itemReturn &&
+      !o.settlement.unknown &&
+      o.settlement.lines.some((p) => p.kept) &&
+      ["품질 불량", "누락", "오배송"].includes(a.reason)
+    )
+      actions += form(
+        "action",
+        pre +
+          revision +
           hidden("action", "reship") +
           input(
             "재발송 송장",
@@ -162,24 +191,47 @@ function oneOrder(o, cfg, items) {
           num("재발송 총원가", "cost", cfg.freight),
         "재발송 등록",
       );
-    actions += form(
-      "action",
-      pre + hidden("action", "close"),
-      "안내 후 요청 종결",
-    );
+    if (!declined && !a.refundedAmount)
+      actions += form(
+        "action",
+        pre + revision + hidden("action", "close"),
+        "안내 후 요청 종결",
+      );
   }
   const dispatchActive =
     ["농가수신", "포장", "출고", "배송완료", "재발송"].includes(o.status) ||
     Boolean(o.tracking);
   const dispatchPanel = dispatchActive
-    ? `<section class="dispatch-panel"><div class="dispatch-head"><h3>출고·배송</h3><b>${esc(stageText(o.status))}</b></div><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(o.id)}</small>${waybill(o.tracking)}${dispatchAction}</section>`
+    ? `<section class="dispatch-panel"><div class="dispatch-head"><h3>출고·배송</h3><b>${esc(shipmentStage(o))}</b></div><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(o.id)}</small>${waybill(o.tracking)}${dispatchAction}</section>`
     : "";
   return fold(
-    stageText(o.status) + "　" + o.id + "　" + money(o.total),
-    dispatchPanel +
-      "<p>" +
-      row +
-      "</p><dl>" +
+    stageText(o.status) +
+      "　" +
+      o.id +
+      "　" +
+      (o.refunds.length
+        ? "남은 결제액 " + money(o.settlement.balance)
+        : money(o.total)),
+    record +
+      actions +
+      dispatchPanel +
+      (record
+        ? fold(
+            "주문 당시 구성·배치",
+            o.lines
+              .map(
+                (p) =>
+                  esc(p.name) +
+                  " × " +
+                  p.qty +
+                  saleUnit(p.id) +
+                  " · " +
+                  esc(p.batch),
+              )
+              .join("<br>"),
+          )
+        : "<p>" + row + "</p>") +
+      "<dl>" +
       pair(
         "수령 정보",
         esc(o.name) +
@@ -209,7 +261,6 @@ function oneOrder(o, cfg, items) {
       proposalSummary(o.proposal) +
       proposalEditor(o, items) +
       (dispatchActive ? "" : dispatchAction) +
-      actions +
       (o.reviews[0]?.share
         ? fold(
             "공개 동의 사용 기록",

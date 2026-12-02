@@ -4,6 +4,7 @@ import copy, hashlib, hmac, json, os, re, secrets, sqlite3, statistics
 from contextlib import contextmanager
 from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
+from refunds import item_return, settlement
 from catalog import (
     CATEGORY,
     SHELVES,
@@ -661,13 +662,17 @@ class CommerceAdapter:
             o["history"].append([state, now(), actor])
 
         stages = ["결제완료", "발주전달", "농가수신", "포장", "출고", "배송완료"]
-        if action in ("advance", "reship_delivered") and "expectedHistory" in d:
+        if (
+            action
+            in ("advance", "reship_delivered", "refund", "close", "reship", "claim")
+            and "expectedHistory" in d
+        ):
             if (
                 str(len(o["history"])) != str(d["expectedHistory"])
                 or d.get("expectedStatus") != status
             ):
                 raise DispatchChanged(
-                    "주문이 변경되어 최신 상태를 표시합니다. 배송 정보와 수량을 다시 확인해 주세요."
+                    "주문 상태가 바뀌었습니다. 최신 수량과 금액을 다시 확인해 주세요."
                 )
         if action == "advance":
             require(
@@ -732,6 +737,19 @@ class CommerceAdapter:
                 and not any(not a["resolved"] for a in o["claims"]),
                 "기존 요청의 처리 상황을 확인해 주세요.",
             )
+            selection = None
+            if "itemReturn" in d:
+                require(
+                    "expectedHistory" in d and d.get("expectedStatus") == status,
+                    "최신 주문에서 반품할 수량을 다시 확인해 주세요.",
+                )
+                require(
+                    reason in ("품질 불량", "오배송", "단순 변심"),
+                    "상품 반품 사유를 확인해 주세요.",
+                )
+                spec = d["itemReturn"]
+                require(isinstance(spec, dict), "반품할 상품을 선택해 주세요.")
+                selection = item_return(o, field(spec, "sku"), spec.get("qty"))
             if o["shipped"]:
                 require(
                     reason != "출고 전 취소",
@@ -741,6 +759,8 @@ class CommerceAdapter:
                 o["proposal"].update(state="cancelled", decided=now())
             o["claims"].append(
                 dict(
+                    id=token(),
+                    **({"itemReturn": selection} if selection else {}),
                     reason=reason,
                     detail=field(d, "detail", 500),
                     opened=now(),
@@ -761,15 +781,54 @@ class CommerceAdapter:
                 "접수된 요청이 없습니다.",
             )
             claim = o["claims"][-1]
+            selection = claim.get("itemReturn")
+            if selection or "claimId" in d:
+                require(
+                    d.get("claimId") == claim.get("id"),
+                    "요청이 바뀌었습니다. 최신 내역을 확인해 주세요.",
+                )
+            if selection and claim.get("refundedAmount") and action != "refund":
+                raise ValueError(
+                    "이미 분할 환불을 시작했습니다. 남은 환불액을 처리해 주세요."
+                )
+            if selection and action == "reship":
+                raise ValueError("이 요청은 선택한 상품의 반품 신청입니다.")
             claim["burden"] = field(d, "burden") or "브랜드"
             claim["owner"] = actor
-            if o.get("proposal", {}).get("state") in ("declined", "cancelled"):
+            decline = o.get("proposal", {}).get("state") in ("declined", "cancelled")
+            if decline:
                 require(action == "refund", "대체 거절 주문은 환불을 처리해 주세요.")
             if action == "refund":
                 paid = o["total"] - sum(r["amount"] for r in o["refunds"])
                 amount = integer(d.get("amount"), 1, min(paid, cfg["refundLimit"]))
                 full = amount == paid
                 restored = {}
+                applied = {}
+                cancel_group = o["proposal"]["id"] if decline else None
+                if decline and not ("claimId" in d or "expectedHistory" in d):
+                    require(
+                        not any(
+                            r.get("cancelGroup") == cancel_group
+                            and r["amount"] == amount
+                            for r in o["refunds"]
+                        ),
+                        "이미 같은 금액이 환불됐습니다. 최신 취소 요청을 확인해 주세요.",
+                    )
+                installment = False
+                if selection:
+                    outstanding = selection["amount"] - claim.get("refundedAmount", 0)
+                    require(
+                        amount == min(cfg["refundLimit"], outstanding)
+                        and not d.get("units"),
+                        "신청한 품목의 환불액을 확인해 주세요.",
+                    )
+                    installment = amount < outstanding
+                    if installment or claim.get("refundedAmount"):
+                        require(
+                            "expectedHistory" in d,
+                            "최신 환불 내역을 확인한 뒤 분할 환불해 주세요.",
+                        )
+                    claim["refundedAmount"] = claim.get("refundedAmount", 0) + amount
                 # A price adjustment keeps units consumed. Explicit whole-unit refunds may restore unshipped units.
                 units = d.get("units") or {}
                 require(isinstance(units, dict), "복원할 구성을 확인해 주세요.")
@@ -778,10 +837,26 @@ class CommerceAdapter:
                     "주문 구성을 확인해 주세요.",
                 )
                 value = 0
+                if o["shipped"] and not selection:
+                    require(
+                        not any(units.values()),
+                        "품목 반품은 고객이 선택한 품목과 수량으로 처리해 주세요.",
+                    )
                 for p in o["lines"]:
                     left = p["qty"] - o["returned"].get(p["id"], 0)
-                    q = left if full else integer(units.get(p["id"], 0), 0, left)
-                    if not full:
+                    if o["shipped"]:
+                        q = (
+                            selection["qty"]
+                            if selection
+                            and not installment
+                            and selection["sku"] == p["id"]
+                            else 0
+                        )
+                    else:
+                        q = left if full else integer(units.get(p["id"], 0), 0, left)
+                    if q:
+                        applied[p["id"]] = q
+                    if not full and not selection:
                         value += q * p["price"]
                     if not o["shipped"] and q:
                         o["costs"]["raw"] = max(0, o["costs"]["raw"] - q * p["cost"])
@@ -792,8 +867,26 @@ class CommerceAdapter:
                 for k, n in restored.items():
                     cfg["weeks"][o["week"]][k]["used" + o["channel"].title()] -= n
                 self.put(c, "cfg", "store", cfg)
-                o["refunds"].append(dict(amount=amount, time=now(), restored=restored))
+                if selection:
+                    kind = "반품 분할 환불" if installment else "상품 반품"
+                else:
+                    kind = "출고 전 취소" if applied else "금액 보상"
+                o["refunds"].append(
+                    dict(
+                        kind=kind,
+                        amount=amount,
+                        time=now(),
+                        restored=restored,
+                        units=applied,
+                        claimId=claim.get("id"),
+                        cancelGroup=cancel_group,
+                    )
+                )
                 self.log(c, "refund", o["sid"], order=o["id"])
+                if installment:
+                    o["history"].append(["반품 분할 환불", now(), actor])
+                    self.put(c, "order", o["id"], o)
+                    return
                 if full and not o["shipped"]:
                     for k in ("raw", "packCost", "labor", "freight", "fee"):
                         o["costs"][k] = 0
@@ -803,7 +896,11 @@ class CommerceAdapter:
                     "cancelled",
                 ):
                     nextclaim = dict(
-                        claim, opened=now(), resolved="", previous=claim["previous"]
+                        claim,
+                        id=token(),
+                        opened=now(),
+                        resolved="",
+                        previous=claim["previous"],
                     )
                     o["claims"].append(nextclaim)
                     mark("취소요청")
@@ -817,7 +914,15 @@ class CommerceAdapter:
                     "재발송 송장을 입력해 주세요.",
                 )
                 caps = cfg["weeks"][cfg["week"]]
-                for k, n in o["need"].items():
+                quantities = settlement(o)
+                require(not quantities["unknown"], "이전 반품 수량을 확인해 주세요.")
+                need = {}
+                for line, row in zip(o["lines"], quantities["lines"]):
+                    if row["kept"]:
+                        for comp, count in line["parts"].items():
+                            need[comp] = need.get(comp, 0) + row["kept"] * count
+                require(need, "재발송할 상품 수량이 없습니다.")
+                for k, n in need.items():
                     v = caps[k]
                     require(
                         n
@@ -830,7 +935,7 @@ class CommerceAdapter:
                         ),
                         "재발송 안전 여유가 부족합니다. 농가 확약과 배분을 확인해 주세요.",
                     )
-                for k, n in o["need"].items():
+                for k, n in need.items():
                     caps[k]["reshipUsed"] = caps[k].get("reshipUsed", 0) + n
                 self.put(c, "cfg", "store", cfg)
                 o["tracking"] = field(d, "tracking")
@@ -906,6 +1011,7 @@ class CommerceAdapter:
 
     def masked(self, o, admin=False):
         out = {k: v for k, v in o.items() if k not in ("sid", "customer", "member")}
+        out["settlement"] = settlement(o)
         if not admin:
             out.pop("costs", None)
             out.pop("need", None)

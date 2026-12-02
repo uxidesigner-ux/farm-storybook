@@ -57,6 +57,12 @@ flowchart LR
 
 Playwright와 Chrome이 설치된 검증 환경에서 `QA_SEASONAL=1 node tests/shipping_journey.cjs`를 실행하세요. `QA_PLAYWRIGHT`로 Playwright 설치 경로를 지정하고 `QA_OUTPUT`으로 스크린샷 폴더를 정할 수 있습니다. 모바일과 데스크톱에서 네 브랜드의 주문, 품절 대체 승인, 마감 발주, 포장과 배송 완료를 검사합니다. 검증 서버는 독립된 임시 DB와 모의 시각을 사용합니다.
 
+## 취소와 상품 반품 검증
+
+배송 완료 주문의 **반품할 상품 선택**에서 품목과 수량을 지정할 수 있습니다. 예시 운영 기준은 주문 당시 상품 단가로 환불하고 최초 배송비를 유지합니다. 고객이 대체 구성을 거절하면 전체 취소 요청이 접수되고 운영자가 남은 결제액을 모의 환불합니다. 고객 주문 조회와 운영 주문에서 같은 수량표와 정산 내역을 확인할 수 있습니다.
+
+Chrome과 Playwright가 있는 환경에서 `node tests/refund_journey.cjs`로 네 브랜드의 두 시나리오를 실행하세요. `QA_OUTPUT`은 화면 저장 경로, `QA_PLAYWRIGHT`는 Playwright 경로입니다. 검증용 주문은 독립된 임시 SQLite에 저장됩니다.
+
 ## 구조
 
 - `catalog.py`에 네 브랜드의 토큰, 초기 SKU·구성표 및 예시 운영값이 있습니다. 실제 서비스는 SQLite의 관리자 설정을 읽습니다.

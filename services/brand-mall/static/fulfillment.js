@@ -1,7 +1,7 @@
 import {
   db,
   esc,
-  stageText,
+  shipmentStage,
   fold,
   select,
   input,
@@ -99,7 +99,7 @@ const orderRows = (rows, openOrder = false) =>
   rows
     .map(
       (r) =>
-        `<div class="packorder"><div class="packing-head"><b>${esc(brandName(r.brand))}</b><span>${esc(r.id)}</span></div><small>${esc(r.ship)} 출고 예정일${r.status ? " · " + esc(stageText(r.status)) : ""}${r.hold ? " · 회수 보류" : ""}${r.substituted ? " · 대체 승인 반영" : ""}</small>${waybill(r.tracking)}${r.lines.length ? lines(r.lines, r.brand) : r.shippedLines?.length ? '<h4 class="sent-title">출고 구성</h4>' + lines(r.shippedLines, r.brand) : "<p>현재 포장할 수량이 없습니다.</p>"}${openOrder ? `<button class="textlink" data-view-order="${esc(r.id)}">현재 주문·배송 보기</button>` : ""}${r.recipient ? fold("수령 정보", `<p>${esc(r.recipient.name)} · ${esc(r.recipient.phone)}<br>${esc(r.recipient.zip)} ${esc(r.recipient.address)} ${esc(r.recipient.memo)}</p>`, false, "recipient-" + r.id) + link("farm-note/" + r.id, "동봉 노트 보기", "textlink") : ""}</div>`,
+        `<div class="packorder"><div class="packing-head"><b>${esc(brandName(r.brand))}</b><span>${esc(r.id)}</span></div><small>${esc(r.ship)} 출고 예정일${r.status ? " · " + esc(shipmentStage(r)) : ""}${r.hold ? " · 회수 보류" : ""}${r.substituted ? " · 대체 승인 반영" : ""}</small>${waybill(r.tracking)}${r.lines.length ? lines(r.lines, r.brand) : r.shippedLines?.length ? '<h4 class="sent-title">출고 구성</h4>' + lines(r.shippedLines, r.brand) : "<p>현재 포장할 수량이 없습니다.</p>"}${openOrder ? `<button class="textlink" data-view-order="${esc(r.id)}">현재 주문·배송 보기</button>` : ""}${r.recipient ? fold("수령 정보", `<p>${esc(r.recipient.name)} · ${esc(r.recipient.phone)}<br>${esc(r.recipient.zip)} ${esc(r.recipient.address)} ${esc(r.recipient.memo)}</p>`, false, "recipient-" + r.id) + link("farm-note/" + r.id, "동봉 노트 보기", "textlink") : ""}</div>`,
     )
     .join("");
 function heldOrders(held) {

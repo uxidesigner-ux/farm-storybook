@@ -1571,3 +1571,124 @@ main:focus {
   padding: 0 0 20px;
   margin-top: 24px;
 }
+
+.claim-record {
+  margin: 20px 0;
+  padding: clamp(14px, 2.2vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.claim-record > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  position: static;
+  background: transparent;
+  border: 0;
+  padding: 0 0 14px;
+}
+.claim-record h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.claim-record table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.claim-record th,
+.claim-record td {
+  text-align: right;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.claim-record th:first-child {
+  width: 45%;
+  text-align: left;
+}
+.claim-record thead th {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.claim-product {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.35;
+}
+.claim-product small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.claim-photo {
+  width: 42px;
+  aspect-ratio: 1;
+  flex: none;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.claim-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.claim-record dl {
+  margin: 16px 0 0;
+  display: block;
+}
+.claim-record dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+.claim-record dl div:last-child {
+  font-weight: 700;
+  margin-top: 4px;
+}
+.claim-record dd,
+.claim-record dt {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.claim-record p {
+  margin: 14px 0 0;
+}
+.item-return {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+.item-return p {
+  margin: 0;
+}
+.item-return output {
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .claim-record {
+    padding: 12px 10px;
+  }
+  .claim-photo {
+    display: none;
+  }
+  .claim-record th:first-child {
+    width: 40%;
+  }
+  .claim-record table {
+    font-size: 0.85rem;
+  }
+  .claim-record thead th {
+    font-size: 0.76rem;
+  }
+}

@@ -432,6 +432,8 @@ def batch_receipts(store, c):
                 {
                     **row,
                     "status": o["status"],
+                    "shipped": o["shipped"],
+                    "delivered": o["delivered"],
                     "substituted": o.get("proposal", {}).get("state") == "accepted",
                     "hold": o.get("hold", False),
                     "lines": packable,

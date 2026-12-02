@@ -1,7 +1,9 @@
+import { claimRecord, itemReturnForm } from "./returns.js";
 import {
   db,
   esc,
   customerStage,
+  shipmentStage,
   stageText,
   money,
   date,
@@ -63,8 +65,9 @@ export function orders(rows) {
     .map((o) => {
       const brand = o.brand || db.catalog.config.theme;
       const status = customerStage(o);
+      const record = claimRecord(o);
       const refunded = o.refunds.reduce((sum, r) => sum + r.amount, 0);
-      return `<a class="orderrow purchase-order" href="#order/${esc(o.id)}"><div class="order-band"><span>${esc(date(o.created))} · ${esc(o.id)}</span><b>${esc(status)}</b></div>${waybill(o.tracking)}${purchaseHeading(o.proposal?.state === "accepted" ? "대체 승인을 반영한 상품" : "주문 상품", o.lines, brand)}${o.lines.map((p) => purchaseLine(p, { brand, returned: o.returned?.[p.id] || 0 })).join("")}<div class="order-bottom"><b>${refunded ? "환불 반영 금액" : "결제 금액"} ${money(o.total - refunded)}</b><span>주문 상세 ${icon("next", 16)}</span></div></a>`;
+      return `<a class="orderrow purchase-order" href="#order/${esc(o.id)}"><div class="order-band"><span>${esc(date(o.created))} · ${esc(o.id)}</span><b>${esc(status)}</b></div>${waybill(o.tracking)}${record || `${purchaseHeading(o.proposal?.state === "accepted" ? "대체 승인을 반영한 상품" : "주문 상품", o.lines, brand)}${o.lines.map((p) => purchaseLine(p, { brand, returned: o.returned?.[p.id] || 0 })).join("")}`}<div class="order-bottom"><b>${refunded ? "남은 결제액" : "결제 금액"} ${money(o.total - refunded)}</b><span>주문 상세 ${icon("next", 16)}</span></div></a>`;
     })
     .join("");
   return wrap(
@@ -86,6 +89,7 @@ export function orders(rows) {
   );
 }
 export function order(o, key, complete = false) {
+  const returnForm = itemReturnForm(o);
   const unresolved = o.claims.some((a) => !a.resolved);
   const timeline = o.history
     .map(
@@ -117,9 +121,11 @@ export function order(o, key, complete = false) {
   const rows =
     '<section class="receipt-products">' +
     purchaseHeading(
-      o.proposal?.state === "accepted"
-        ? "대체 승인을 반영한 상품"
-        : "주문 상품",
+      o.claims.length
+        ? "취소·반품 처리 전 주문 구성"
+        : o.proposal?.state === "accepted"
+          ? "대체 승인을 반영한 상품"
+          : "주문 상품",
       o.lines,
       brand,
     ) +
@@ -128,7 +134,9 @@ export function order(o, key, complete = false) {
         purchaseLine(p, {
           brand,
           variant: "summaryrow",
-          returned: o.returned?.[p.id] || 0,
+          returned: o.settlement.unknown
+            ? 0
+            : p.qty - o.settlement.lines.find((line) => line.id === p.id).kept,
         }),
       )
       .join("") +
@@ -167,6 +175,10 @@ export function order(o, key, complete = false) {
       (o.farmPo && o.cutoffAt
         ? `<p class="po-reference">농가 발주서 ${esc(o.farmPo)} · ${esc(cutoffTime(o.cutoffAt))} 마감</p>`
         : "") +
+      (returnForm
+        ? '<button class="btn" data-open-return>반품할 상품 선택</button>'
+        : "") +
+      claimRecord(o) +
       rows +
       (complete
         ? '<div class="receipt-next">' +
@@ -188,7 +200,7 @@ export function order(o, key, complete = false) {
       "<dl>" +
       pair(
         "배송 상태",
-        esc(customerStage(o)) +
+        esc(shipmentStage(o)) +
           (o.tracking
             ? " · 모의 송장번호 " + esc(o.tracking)
             : " · 송장 등록 전"),
@@ -204,7 +216,7 @@ export function order(o, key, complete = false) {
             money(o.refunds.reduce((sum, r) => sum + r.amount, 0)),
           ) +
           pair(
-            "환불 반영 금액",
+            "남은 결제액",
             money(o.total - o.refunds.reduce((sum, r) => sum + r.amount, 0)),
           )
         : "") +
@@ -285,9 +297,10 @@ export function order(o, key, complete = false) {
             unresolved,
           )
         : "") +
+      returnForm +
       (!unresolved && o.status !== "환불완료"
         ? fold(
-            "취소·반품·품질 문의",
+            o.delivered ? "품질·배송 문의" : "취소·반품·품질 문의",
             '<form id="claim">' +
               select(
                 "요청 사유",

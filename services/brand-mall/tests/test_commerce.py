@@ -319,6 +319,128 @@ class Flow(unittest.TestCase):
             self.action(i, "advance")
         self.assertEqual(self.a.call("order", id=i)["order"]["status"], "포장")
 
+    def test_scoped_return_separates_received_units_and_rejects_stale_refund(self):
+        oid = self.buy({"tomato": 2, "rocket": 1})["id"]
+        self.ship(oid)
+        self.action(oid, "advance", expectedStatus="출고")
+        get = lambda: self.a.call("order", id=oid)["order"]
+        before = get()
+        stock = self.stock()
+
+        def request(sku, qty):
+            order = get()
+            return self.a.call(
+                "customer-action",
+                id=oid,
+                action="claim",
+                reason="품질 불량",
+                itemReturn={"sku": sku, "qty": qty},
+                expectedHistory=len(order["history"]),
+                expectedStatus=order["status"],
+            )
+
+        for sku, qty in [("tomato", 3), ("basil", 1), ("tomato", True)]:
+            with self.assertRaises(ValueError):
+                request(sku, qty)
+        request("tomato", 1)
+        claim = get()["claims"][-1]
+        with self.assertRaisesRegex(ValueError, "환불액"):
+            self.action(oid, "refund", amount=before["total"], claimId=claim["id"])
+
+        def resolve(_):
+            try:
+                self.action(oid, "refund", amount=12900, claimId=claim["id"])
+                return True
+            except ValueError:
+                return False
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(resolve, [0, 1])), [False, True])
+        order = get()
+        self.assertEqual(order["noteLines"], before["noteLines"])
+        self.assertEqual(self.stock(), stock)
+        self.assertEqual(order["returned"], {})
+        self.assertEqual(order["settlement"]["balance"], order["total"] - 12900)
+        tomato = next(s for s in order["settlement"]["lines"] if s["id"] == "tomato")
+        self.assertEqual(
+            (tomato["ordered"], tomato["returned"], tomato["kept"]), (2, 1, 1)
+        )
+        with self.assertRaises(ValueError):
+            request("tomato", 2)
+        request("tomato", 1)
+        with self.assertRaisesRegex(ValueError, "요청이 바뀌"):
+            self.action(oid, "refund", amount=12900, claimId=claim["id"])
+        self.assertEqual(len(get()["refunds"]), 1)
+
+    def test_item_return_installments_preserve_freight_and_record_units_once(self):
+        oid = self.buy({"tomato": 2})["id"]
+        self.ship(oid)
+        self.action(oid, "advance", expectedStatus="출고")
+        get = lambda: self.a.call("order", id=oid)["order"]
+        self.claim(oid, "품질 불량")
+        self.action(oid, "refund", amount=5000)
+        self.admin.call("admin/config", refundLimit=15000)
+        o = get()
+        self.a.call(
+            "customer-action",
+            id=oid,
+            action="claim",
+            reason="품질 불량",
+            expectedStatus=o["status"],
+            expectedHistory=len(o["history"]),
+            itemReturn={"sku": "tomato", "qty": 2},
+        )
+        o = get()
+        claim = o["claims"][-1]
+        self.assertEqual(claim["itemReturn"]["amount"], 20800)
+        fields = dict(
+            claimId=claim["id"],
+            expectedStatus=o["status"],
+            expectedHistory=len(o["history"]),
+        )
+        self.action(oid, "refund", amount=15000, **fields)
+        with self.assertRaises(ValueError):
+            self.action(oid, "refund", amount=15000, **fields)
+        o = get()
+        self.assertEqual(o["settlement"]["lines"][0]["returned"], 0)
+        self.assertEqual(o["settlement"]["lines"][0]["requested"], 2)
+        self.assertFalse(o["claims"][-1]["resolved"])
+        self.action(
+            oid,
+            "refund",
+            amount=5800,
+            **dict(fields, expectedHistory=len(o["history"]))
+        )
+        o = get()
+        self.assertEqual(o["settlement"]["balance"], o["shipping"])
+        self.assertEqual(o["settlement"]["lines"][0]["returned"], 2)
+        self.assertEqual(o["status"], "배송완료")
+        self.claim(oid, "품질 불량")
+        with self.assertRaisesRegex(ValueError, "재발송할 상품"):
+            self.action(oid, "reship", tracking="0012345678", cost=5000)
+
+    def test_legacy_amount_only_refund_preserves_unknown_quantity(self):
+        oid = self.buy()["id"]
+        self.ship(oid)
+        self.action(oid, "advance", expectedStatus="출고")
+        with self.s.store.tx() as c:
+            o = self.s.store.get(c, "order", oid)
+            o["refunds"].append(dict(amount=1000, time=o["delivered"], restored={}))
+            self.s.store.put(c, "order", oid, o)
+        o = self.a.call("order", id=oid)["order"]
+        self.assertTrue(o["settlement"]["unknown"])
+        self.assertEqual(o["settlement"]["balance"], o["total"] - 1000)
+        with self.assertRaisesRegex(ValueError, "이전 환불"):
+            self.a.call(
+                "customer-action",
+                id=oid,
+                action="claim",
+                reason="품질 불량",
+                itemReturn={"sku": "tomato", "qty": 1},
+                expectedHistory=len(o["history"]),
+                expectedStatus=o["status"],
+            )
+
     def test_09_quality_reship(self):
         i = self.buy()["id"]
         self.ship(i)

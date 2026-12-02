@@ -276,6 +276,7 @@ const orderStages = {
   출고: "출고 완료",
   배송완료: "배송 완료",
   취소요청: "취소 요청 접수",
+  반품요청: "반품 요청 접수",
   환불완료: "환불 완료",
   재발송: "재발송 출고",
 };
@@ -284,6 +285,11 @@ export const customerStage = (o) =>
   o.proposal?.state === "pending"
     ? "대체 구성 선택 대기 · 발주 보류"
     : stageText(o.status);
+export function shipmentStage(o) {
+  if (["반품요청", "환불완료"].includes(o.status) && o.shipped)
+    return o.delivered ? "배송 완료" : "출고 완료";
+  return customerStage(o);
+}
 export function waybill(tracking) {
   return tracking
     ? `<div class="waybill"><span>모의 송장번호</span><b>${esc(tracking)}</b></div>`

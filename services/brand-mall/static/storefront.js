@@ -19,7 +19,7 @@ import {
   packDescription,
   purchaseLine,
   purchaseHeading,
-  customerStage,
+  shipmentStage,
   waybill,
   purchaseAllowance,
   customPack,
@@ -228,7 +228,7 @@ export function packedNote(lines, brand, order) {
         `<section class="crop-note"><h3>${esc(p.name)}</h3>${notebook(p)}<dl>${pair("수확일", esc(p.harvestDate || "미등록"))}${pair("포장일", esc(p.packDate || "미등록"))}${pair("보관", esc(p.storage))}</dl></section>`,
     )
     .join("");
-  return `<section class="packing-manifest"><h2>동봉 구성</h2><p>주문 ${esc(order.id)} · ${esc(customerStage(order))}</p>${waybill(order.tracking)}<ul>${rows}</ul></section>${details}`;
+  return `<section class="packing-manifest"><h2>동봉 구성</h2><p>주문 ${esc(order.id)} · ${esc(shipmentStage(order))}</p>${waybill(order.tracking)}<ul>${rows}</ul></section>${details}`;
 }
 export function notebook(p, stats = p.note, batch = p.batch) {
   if (!stats)

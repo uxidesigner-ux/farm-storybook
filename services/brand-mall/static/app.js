@@ -1,3 +1,4 @@
+import { updateReturnQuote } from "./returns.js";
 import {
   $,
   api,
@@ -471,6 +472,12 @@ document.addEventListener("click", async (event) => {
       }
       return;
     }
+    if (b.hasAttribute("data-open-return")) {
+      const form = $("#itemReturn");
+      form.closest("details").open = true;
+      form.elements.sku.focus();
+      return;
+    }
     if (b.hasAttribute("data-print-note")) {
       const currentNote = route(),
         el = b.closest(".packnote");
@@ -619,6 +626,8 @@ document.addEventListener("click", async (event) => {
   }
 });
 document.addEventListener("change", (e) => {
+  if (e.target.matches("#itemReturn [name=sku]"))
+    updateReturnQuote(e.target.form, orderData, true);
   if (e.target.matches("[data-review-sort]")) {
     $(".sample-reviews").innerHTML = reviewRows(
       sku(route().split("/")[1]),
@@ -636,6 +645,8 @@ document.addEventListener("change", (e) => {
   }
 });
 document.addEventListener("input", (e) => {
+  if (e.target.matches("#itemReturn [name=quantity]"))
+    updateReturnQuote(e.target.form, orderData, false);
   if (e.target.id === "adminSearch") {
     db.search = e.target.value;
     $("#orderlist").innerHTML = orderList(adminData);
@@ -690,6 +701,19 @@ document.addEventListener("submit", async (e) => {
     } else if (formId === "lookup") {
       await api("lookup", d);
       go("order/" + d.id.toUpperCase().trim());
+    } else if (formId === "itemReturn") {
+      await api("customer-action", {
+        id: orderData.id,
+        action: "claim",
+        expectedHistory: orderData.history.length,
+        expectedStatus: orderData.status,
+        reason: d.reason,
+        detail: d.detail,
+        itemReturn: { sku: d.sku, qty: Number(d.quantity) },
+      });
+      await render(true);
+      $(".claim-record")?.focus();
+      toast("상품 반품을 접수했습니다.");
     } else if (["claim", "review", "diary"].includes(formId)) {
       await api("customer-action", {
         ...d,
@@ -756,6 +780,7 @@ document.addEventListener("submit", async (e) => {
             id: d["candidate" + i],
             qty: Number(d["count" + i]),
           }));
+      if (d.action === "refund") d.amount = Number(d.amount);
       if (Object.keys(units).length) d.units = units;
       if (Object.keys(components).length) d.components = components;
       if ("paused" in d) d.paused = d.paused === "true";
@@ -789,7 +814,10 @@ document.addEventListener("submit", async (e) => {
         notice.hidden = false;
         notice.focus();
       }
-    } else if (err.code === "dispatch_changed" && route() === "admin") {
+    } else if (
+      err.code === "dispatch_changed" &&
+      (route() === "admin" || formId === "itemReturn")
+    ) {
       await render(true);
       toast(err.message);
     } else errorAt(f, err.message);

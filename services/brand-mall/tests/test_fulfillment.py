@@ -157,6 +157,9 @@ class Fulfillment(unittest.TestCase):
             self.admin.call("admin/action", action="close", id=oid)
         self.admin.call("admin/action", action="refund", amount=500, id=oid)
         self.assertEqual(self.order(oid)["status"], "취소요청")
+        with self.assertRaisesRegex(ValueError, "이미 같은 금액"):
+            self.admin.call("admin/action", action="refund", amount=500, id=oid)
+        self.assertEqual(sum(r["amount"] for r in self.order(oid)["refunds"]), 500)
         self.assertFalse(self.desk()["cutoffs"])
         self.admin.call(
             "admin/action",
