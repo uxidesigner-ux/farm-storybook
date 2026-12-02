@@ -18,7 +18,8 @@ from commerce import (
     token,
 )
 import fulfillment as ff
-from catalog import THEMES
+from decimal import Decimal
+from catalog import THEMES, COMPONENTS
 from metrics import metrics
 
 ROOT = Path(__file__).resolve().parent
@@ -383,7 +384,11 @@ def dispatch(store, c, path, d, sid):
                 farmPos=sorted(
                     store.all(c, "farm-po"), key=lambda p: p["created"], reverse=True
                 ),
-                items=store.all(c, "sku"),
+                items=[store.describe(c, cfg, p) for p in store.all(c, "sku")],
+                recallItems=[
+                    dict(id=p["id"], name=p["name"], archived=p.get("archived", False))
+                    for p in store.all(c, "sku", include_archived=True)
+                ],
                 orders=[
                     {
                         **store.masked(o, True),
@@ -512,7 +517,7 @@ def dispatch(store, c, path, d, sid):
             selected = integer(d.get("selected"), 0, checked)
             excluded = field(d, "excluded")
             require(excluded and field(d, "batch"), "배치와 제외 기준을 확인해 주세요.")
-            key = field(d, "id") or "mandarin"
+            key = field(d, "id") or "tomato"
             require(key in cfg["notesBySku"], "선별 대상 상품을 확인해 주세요.")
             old = cfg["notesBySku"][key]
             same = old["batch"] == field(d, "batch")
@@ -541,7 +546,7 @@ def dispatch(store, c, path, d, sid):
                     checked=checked, selected=selected, excluded=excluded, sample=True
                 ),
             }
-            if key == "mandarin":
+            if key == "tomato":
                 cfg["batch"] = field(d, "batch")
                 cfg["noteStats"] = cfg["notesBySku"][key]["stats"]
             store.put(c, "cfg", "store", cfg)
@@ -561,7 +566,7 @@ def dispatch(store, c, path, d, sid):
             store.log(c, "cs_resolved", a["sid"])
         elif path == "admin/sku":
             p = store.get(c, "sku", field(d, "id"))
-            require(p, "상품을 확인해 주세요.")
+            require(p and not p.get("archived"), "판매 중인 상품을 확인해 주세요.")
             for k in (
                 "name",
                 "weight",
@@ -579,12 +584,23 @@ def dispatch(store, c, path, d, sid):
             for k in ("price", "cost", "limit"):
                 if k in d:
                     p[k] = integer(d[k], 1)
+            if "weight" in d and p["id"] != "tablebox":
+                match = re.fullmatch(r"(\d+(?:\.\d{1,3})?)\s*(kg|g)", p["weight"], re.I)
+                require(match, "중량을 g 또는 kg 단위로 입력해 주세요.")
+                grams = Decimal(match[1]) * (1000 if match[2].lower() == "kg" else 1)
+                require(
+                    grams == int(grams) and grams >= 1,
+                    "중량은 1 g 이상의 정수 그램으로 입력해 주세요.",
+                )
+                p["grams"] = int(grams)
             if "paused" in d:
                 p["paused"] = bool(d["paused"])
             if "components" in d:
+                require(
+                    p["id"] == "tablebox", "혼합 구성 상품에서 구성품을 변경해 주세요."
+                )
                 parts = {
-                    k: integer(d["components"].get(k, 0), 0, 10)
-                    for k in cfg["weeks"][cfg["week"]]
+                    k: integer(d["components"].get(k, 0), 0, 10) for k in COMPONENTS
                 }
                 require(any(parts.values()), "구성품을 한 가지 이상 선택해 주세요.")
                 p["parts"] = {k: v for k, v in parts.items() if v}
@@ -772,9 +788,9 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/item/") and file.name == "index.html":
             with self.server.store.tx() as c:
                 p = self.server.store.get(c, "sku", path[6:])
-            if not p:
+            if not p or p.get("archived"):
                 return self.send_error(404)
-            im = p["photo"] if p["photo"] != "duo" else "bowl"
+            im = p["photo"]
             preload = (
                 '<link rel="preload" as="image" href="/assets/'
                 + im
@@ -782,7 +798,9 @@ class Handler(BaseHTTPRequestHandler):
                 + im
                 + "-400.webp 400w, /assets/"
                 + im
-                + '-820.webp 820w" imagesizes="(max-width: 700px) 100vw, 70vw" fetchpriority="high">'
+                + "-820.webp 820w, /assets/"
+                + im
+                + '-1280.webp 1280w" imagesizes="(max-width: 700px) 100vw, 70vw" fetchpriority="high">'
             )
             body = (
                 body.decode()

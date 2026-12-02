@@ -13,7 +13,7 @@ import {
   wrap,
   photo,
 } from "./shared.js";
-import { notebook } from "./storefront.js";
+import { notebook, flowSteps } from "./storefront.js";
 import { decisionBox } from "./fulfillment.js";
 export function auth(mode = "login") {
   const ops = ["admin", "farm"].includes(mode),
@@ -151,7 +151,21 @@ export function order(o, key, complete = false) {
     .join("");
   return wrap(
     complete ? "모의 주문이 완료되었습니다" : "주문 상세",
-    '<div class="receipt">' +
+    (complete
+      ? flowSteps(2) +
+        '<div class="confirmhead"><div class="confirmmark">✓</div><p>' +
+        esc(db.catalog.themes[o.brand][0]) +
+        "에서 주문을 접수했습니다.</p><b>" +
+        date(o.ship) +
+        " 출고 예정</b><p>" +
+        money(o.total) +
+        " 모의 결제 · " +
+        o.lines.length +
+        "종</p>" +
+        link("order/" + o.id, "주문·배송 조회", "btn primary") +
+        "</div>"
+      : "") +
+      '<div class="receipt">' +
       icon("box", 30) +
       "<div><small>모의 주문 · " +
       esc(
@@ -168,7 +182,7 @@ export function order(o, key, complete = false) {
         '주문번호와 조회 키를 함께 보관하세요.<p class="key">' +
           esc(key) +
           "</p>",
-        complete,
+        complete && !db.catalog.signed,
       ) +
       messages +
       rows +

@@ -55,7 +55,7 @@ export function shell(page) {
     title +
     "</a>";
   $("#shell").innerHTML =
-    '<div class="ribbon"><div class="wide"><span>창립 수확 예약 <i></i> 브랜드·상품 예시</span>' +
+    '<div class="ribbon"><div class="wide"><span>창립 수확 예약 <i></i> 스마트팜 채소 · 모의 상점</span>' +
     link("alert", "출시 알림 신청 " + icon("next", 12), "") +
     '</div></div><header><div class="wide mast">' +
     link("home", brand(), "logo") +
@@ -84,26 +84,27 @@ export function shell(page) {
     link("orders", "주문 조회", "plain") +
     link("admin", "운영자", "plain") +
     '<a class="plain" href="/stores/">브랜드 상점 전체</a>' +
+    '<a class="plain" href="/assets/produce-credits.txt">사진 출처</a>' +
     "<small>출시 전 미리보기 · 결제 준비 중<br>상품, 가격, 선별 기록과 출고 일정은 예시입니다.</small></div></div>";
 }
 export const stories = [
   {
-    id: "mandarin",
-    img: "orchard",
-    title: "겨울의 첫맛,<br>온주밀감",
-    copy: "한 알씩 손으로 까 먹기 좋은 얇은 껍질.\n이번 상자의 선별 기준을 들여다보세요.",
+    id: "butterhead",
+    img: "gounbat-cover",
+    title: "겹겹이 고른<br>버터헤드레터스",
+    copy: "부드럽게 겹친 잎을 한 장씩. 한 포기의 선별 기준을 살펴보세요.",
   },
   {
-    id: "orange",
-    img: "table",
-    title: "아침 식탁의<br>오렌지 한 조각",
-    copy: "가로로 자르면 드러나는 과육의 결.\n식탁에 올릴 구성을 살펴보세요.",
+    id: "rocket",
+    img: "rocket",
+    title: "가벼운 한 줌,<br>루꼴라",
+    copy: "잎과 줄기의 결을 살피고, 피자에 곁들일 양을 고르세요.",
   },
   {
-    id: "lemon",
-    img: "lemon",
-    title: "한 방울로 여는<br>레몬의 향",
-    copy: "드레싱에 산미를 더하는 키친 레몬.\n구성과 사용법을 함께 확인하세요.",
+    id: "tomato",
+    img: "tomato",
+    title: "한입에 담는<br>대추방울토마토",
+    copy: "탱글한 열매를 나눠 먹기 좋은 1.5 kg 구성입니다.",
   },
 ];
 function proof(p) {
@@ -127,7 +128,7 @@ export function hero() {
     '<div class="hero slide-' +
     i +
     '">' +
-    photo(s.img, "겨울 감귤 참고 사진", true, true) +
+    photo(s.img, "채소와 선별 장면 참고 이미지", true, true) +
     '<div class="heroShade"></div><div class="heroIn"><h1>' +
     s.title +
     "</h1><p>" +
@@ -148,41 +149,29 @@ export function hero() {
     '</button></div></div><div class="herocap"><span>' +
     icon("leaf", 16) +
     esc(proof(p)) +
-    "</span><span>WINTER CITRUS <i></i> 참고 사진</span></div>"
+    "</span><span>" +
+    (i === 0 ? "포트폴리오 · AI 선별 연출" : "원물 참고 사진") +
+    "</span></div>"
   );
 }
+function per100(p) {
+  const unit = p.weight.match(/^([\d.]+)\s*(kg|g)$/i);
+  if (!unit) return "";
+  const grams = Number(unit[1]) * (unit[2].toLowerCase() === "kg" ? 1000 : 1);
+  return grams ? "100 g당 " + money(Math.round((p.price * 100) / grams)) : "";
+}
 function card(p) {
-  return (
-    '<article class="product"><a class="cardlink" href="#item/' +
-    p.id +
-    '"><div class="cardphoto">' +
-    photo(p.photo, p.name + " 참고 사진") +
-    '</div><div class="cardtext"><span class="cardmeta">' +
-    esc(
-      p.id === "duo"
-        ? p.composition
-        : db.catalog.config.theme === "gounbat"
-          ? p.use
-          : proof(p),
-    ) +
-    "</span><h3>" +
-    esc(p.name) +
-    '</h3><div class="cardprice"><b>' +
-    money(p.price) +
-    "</b><span>" +
-    esc(p.weight) +
-    '</span></div></div></a><button class="quick" data-add="' +
-    p.id +
-    '" aria-label="' +
-    esc(p.name) +
-    ' 한 상자 담기" ' +
-    (!p.stock ? "disabled" : "") +
-    ">" +
-    icon("bag", 18) +
-    "</button>" +
-    (!p.stock ? '<span class="sold">예약 마감</span>' : "") +
-    "</article>"
-  );
+  const meta =
+    p.id === "tablebox"
+      ? p.composition
+      : {
+          gounbat: p.use,
+          onari: p.portion,
+          hecale: p.use,
+          ersa: "배치 " + p.batch,
+        }[db.catalog.config.theme];
+  return `<article class="product"><a class="cardlink" href="#item/${p.id}"><div class="cardphoto">${photo(p.photo, p.name + " 원물 참고 사진")}</div><div class="cardtext"><h3>${esc(p.name)}</h3><div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div><p class="cardmeta">${esc(meta)}</p></div></a>
+ <button class="tileadd" data-add="${p.id}" aria-label="${esc(p.name)} 한 상자 담기" ${p.stock ? "" : "disabled"}>${icon("bag", 16)} ${p.stock ? "담기" : "예약 마감"}</button></article>`;
 }
 const cards = (items) =>
   '<div class="grid-products">' + items.map(card).join("") + "</div>";
@@ -200,23 +189,23 @@ export function home() {
     "</div>" +
     cards(s.order.map(sku)) +
     '</section><section class="editorial">' +
-    photo(s.still, "감귤 활용 참고 사진", true) +
+    photo(s.still, "브랜드 포장 시안", true) +
     "<div><h2>" +
     s.editorial +
     "</h2><p>" +
     s.text +
-    "</p>" +
+    "</p><small>포트폴리오 · AI 포장 시안</small>" +
     link("notes", s.notes + " 읽기 " + icon("arrow", 16), "textlink") +
     "</div></section></div>"
   );
 }
 export function shop() {
-  const filters = ["전체", "간식", "식탁·요리", "혼합 구성"];
+  const filters = ["전체", "열매채소", "잎채소", "혼합 구성"];
   const groups = [
     experience().order.map(sku),
-    [sku("mandarin")],
-    [sku("orange"), sku("lemon")],
-    [sku("duo")],
+    [sku("tomato")],
+    [sku("rocket"), sku("butterhead")],
+    [sku("tablebox")],
   ];
   return (
     '<section class="wide shelf shop">' +
@@ -284,12 +273,12 @@ export function notes() {
     s.text +
     '</p><figure class="readingphoto">' +
     photo(
-      db.catalog.config.theme === "gounbat" ? "grove" : s.still,
-      "겨울 감귤 활용 참고 사진",
+      db.catalog.config.theme + "-table",
+      "브랜드가 제안하는 식탁 연출 시안",
       true,
       true,
     ) +
-    "<figcaption>겨울 감귤류 참고 사진</figcaption></figure>" +
+    "<figcaption>브랜드 포트폴리오 · AI 식탁 연출 시안</figcaption></figure>" +
     brandGuide(p) +
     notebook(p) +
     '<section class="brandstory"><h2>' +
@@ -368,30 +357,24 @@ function conditions(p) {
   );
 }
 export function gallery(p, selected = 0) {
+  const brand = db.catalog.config.theme;
   const choices = [
-    [
-      p.photo,
-      p.id === "mandarin"
-        ? "먹는 모습 예시"
-        : p.id === "duo"
-          ? "두 원물 비교"
-          : "원물 보기",
-    ],
-    [
-      p.id === "lemon" ? "prep" : p.id === "orange" ? "table" : "mandarin",
-      "식탁에서",
-    ],
-    [
-      p.id === "lemon" ? "lemon" : "orchard",
-      p.id === "lemon" ? "표면 보기" : "나무에서",
-    ],
+    [p.photo, "원물 보기"],
+    [p.id === "tomato" ? "tomato-platter" : "salad-serving", "식탁에서"],
+    [brand + "-parcel", "포장 시안"],
   ];
-  if (p.id === "lemon") choices.pop();
+
   const pick = choices[selected];
   return (
     '<figure class="producthero">' +
     photo(pick[0], p.name + " " + pick[1] + " 참고 사진", true, true) +
-    '<figcaption>참고 사진 · 실제 판매 배치 촬영 전</figcaption></figure><div class="gallerytabs" aria-label="상품 사진">' +
+    "<figcaption>" +
+    (selected === 2
+      ? "포트폴리오 포장 시안 · AI 연출"
+      : selected === 1
+        ? "식탁 활용 참고 사진"
+        : "원물 참고 실사진") +
+    '</figcaption></figure><div class="gallerytabs" aria-label="상품 사진">' +
     choices
       .map(
         ([im, label], i) =>
@@ -409,12 +392,22 @@ export function gallery(p, selected = 0) {
     "</div>"
   );
 }
+function detailNavigation(variant) {
+  const sections = [
+    ["record", "상품설명"],
+    ["conditions", "상세정보"],
+    ["feedbackBlock", "후기"],
+    ["inquiryBlock", "문의"],
+  ];
+  return `<nav class="detailnav ${variant}" aria-label="상품 정보 이동">${sections.map(([id, label]) => `<button type="button" data-jump="${id}">${label}</button>`).join("")}</nav>`;
+}
 export function item(p) {
   const c = db.catalog.config,
     available = p.stock > 0;
   return (
     '<div class="wide detail">' +
     crumb(p.name, "shop", "제철 상점") +
+    detailNavigation("mobilenav") +
     '<div class="detailgrid"><div class="gallery">' +
     gallery(p) +
     '</div><section class="buybox" id="buy"><span class="itemuse">' +
@@ -427,11 +420,19 @@ export function item(p) {
     money(p.price) +
     " <small>/ " +
     esc(p.weight) +
-    "</small></div>" +
-    (p.id === "duo"
+    "</small><span class=unitprice>" +
+    esc(per100(p)) +
+    "</span></div>" +
+    (p.id === "tablebox"
       ? '<p class="boxparts">' + esc(p.composition) + "</p>"
       : "") +
     "<dl>" +
+    pair(
+      "판매 단위",
+      esc(p.weight) +
+        " · " +
+        (p.id === "tablebox" ? p.componentCount + "품목 1상자" : "1팩"),
+    ) +
     themeDetails(p) +
     pair("예상 출고", date(db.catalog.ship) + " <small>예시 일정</small>") +
     (c.blocked.length
@@ -446,9 +447,15 @@ export function item(p) {
     ) +
     pair(
       "예약 가능",
-      available ? p.stock + "상자 <small>주간 배정 예시</small>" : "예약 마감",
+      available
+        ? p.stock +
+            (p.id === "tablebox" ? "상자" : "팩") +
+            " <small>주간 배정 예시</small>"
+        : "예약 마감",
     ) +
-    '</dl><div class="choice"><b>원물 한 상자</b><span>' +
+    '</dl><div class="choice"><b>' +
+    (p.id === "tablebox" ? "한 상자 구성" : "한 팩 구성") +
+    "</b><span>" +
     esc(p.weight) +
     "</span>" +
     qty(db.qty, Math.min(p.limit, p.stock)) +
@@ -463,35 +470,61 @@ export function item(p) {
     (available ? "장바구니 담기" : "예약 마감") +
     '</button></div><p class="sample">' +
     esc(proof(p)) +
-    ' · 실결제 준비 중</p></section></div><div class="detailbody"><nav class="detailnav" aria-label="상품 정보 이동"><button data-jump="record">' +
-    experience().notes +
-    '</button><button data-jump="keeping">보관·활용</button><button data-jump="conditions">배송·환불</button></nav><div id="record">' +
+    ' · 실결제 준비 중</p></section></div><div class="detailbody">' +
+    detailNavigation("desktopnav") +
+    '<div id="record">' +
+    produceStory(p) +
     brandGuide(p) +
     notebook(p) +
     '</div><section class="usepanel" id="keeping">' +
-    photo(
-      p.id === "lemon" ? "prep" : p.id === "mandarin" ? "mandarin" : "table",
-      "식탁 활용 참고 사진",
-    ) +
+    photo("salad-serving", "루꼴라와 토마토 샐러드 활용 참고 사진") +
     "<div><h2>상자를 여는 날</h2><p>" +
     esc(p.storage) +
     "</p><h3>식탁에 올릴 때</h3><p>" +
     esc(p.serve) +
-    '</p></div></section><section id="conditions"><h2>구매 전 확인</h2>' +
+    "</p>" +
+    servingGuide(p) +
+    '</div></section><section id="conditions"><h2>구매 전 확인</h2>' +
     conditions(p) +
-    "" +
+    '</section><section id="feedbackBlock"><h2>상품 후기</h2>' +
     fold(
       "구매 고객 사용 기록",
       '<button class="btn" data-reviews="' +
         p.id +
         '">사용 기록 불러오기</button><div class="reviewrows" role="status"></div>',
     ) +
+    '</section><section id="inquiryBlock"><h2>상품 문의</h2><p>구성과 배송에 관한 질문을 남기고 답변을 확인하세요.</p>' +
+    link("help", "문의 남기기·답변 보기", "textlink") +
     '<div class="endbuy"><span>' +
     esc(p.name) +
     " · " +
     esc(p.weight) +
-    '</span><button data-jump="buy" class="btn primary">구성 선택으로</button></div></section></div></div>'
+    '</span><button data-jump="buy" class="btn primary">구성 선택으로</button></div></section></div>' +
+    mobileBuy(p, available) +
+    "</div>"
   );
+}
+function servingGuide(p) {
+  if (p.id !== "tomato" && (p.id !== "tablebox" || p.photo.startsWith("mix:")))
+    return "";
+  return `<h3>토마토와 루꼴라 한 접시</h3><p>한 접시 기준 · 토마토 150 g, 루꼴라 25 g, 올리브유 약간</p><ol class="recipe"><li>토마토와 잎을 씻어 물기를 빼세요.</li><li>토마토를 반으로 잘라 루꼴라 위에 올리세요.</li><li>먹기 직전 올리브유를 가볍게 둘러주세요.</li></ol>`;
+}
+function mobileBuy(p, available) {
+  return `<div class="mobilebuy"><span><small>${esc(p.weight)} × ${db.qty}</small><b>${money(p.price * db.qty)}</b></span><button class="btn primary" data-detail="1" data-add="${p.id}" ${available ? "" : "disabled"}>${available ? "장바구니에 담기" : "예약 마감"}</button></div>`;
+}
+function produceStory(p) {
+  const s = experience(),
+    brand = db.catalog.config.theme;
+  const photoStory = p.photo.startsWith("mix:")
+    ? [p.photo, p.composition]
+    : {
+        tomato: ["tomato-vine", "송이에 남은 대추형 토마토"],
+        butterhead: ["leaf-field", "포기로 자라는 결구상추"],
+        rocket: ["salad-serving", "씻은 루꼴라를 올린 샐러드"],
+        tablebox: ["salad-serving", "토마토와 잎채소를 담은 접시"],
+      }[p.id];
+  return `<section class="produce-story"><div class="storypic">${photo(photoStory[0], photoStory[1] + " 참고 사진", true)}</div><div class="storytext"><h2>${esc(p.name)}</h2><p>${esc(p.criterion)}</p><dl>${pair("구성", esc(p.composition))}${pair("식탁에서", esc(p.serve))}</dl></div></section>
+ <section class="parcel-story"><div>${photo(brand + "-parcel", theme()[0] + " 포장 디자인 시안", true)}</div><section><h2>${esc(theme()[0])}의 포장</h2><p>${s.text}</p><small>포트폴리오 시안 · AI 연출. 판매 구성은 위 상품 정보를 기준으로 합니다.</small></section></section>`;
 }
 export function cart() {
   const c = db.catalog.config,
@@ -539,21 +572,43 @@ export function cart() {
   const fee = sum >= c.free ? 0 : c.shipping;
   return wrap(
     "장바구니",
-    rows +
-      '<div class="totals"><dl>' +
+    flowSteps(0) +
+      '<div class="basketgrid"><section class="basketitems"><h2>담은 상품 ' +
+      items.length +
+      "종</h2>" +
+      rows +
+      '</section><aside class="bill"><h2>결제 금액</h2><div class="totals"><dl>' +
       pair("상품 합계", money(sum)) +
       pair("예상 배송비", money(fee)) +
       pair("결제 예정 금액", "<strong>" + money(sum + fee) + "</strong>") +
       '</dl></div><button class="btn primary full" data-go-checkout ' +
       (blocked ? "disabled" : "") +
-      ">주문서 작성</button>" +
+      ">주문서 작성</button></aside></div>" +
       statusbox(),
+  );
+}
+export function flowSteps(active) {
+  return (
+    '<ol class="flowsteps" aria-label="주문 진행">' +
+    ["장바구니", "주문서", "주문 완료"]
+      .map(
+        (v, i) => `<li ${i === active ? 'aria-current="step"' : ""}>${v}</li>`,
+      )
+      .join("") +
+    "</ol>"
   );
 }
 export function checkout(q) {
   return wrap(
     "주문서",
-    '<p class="notice">모의 결제입니다. 예시 수령 정보로 시험해 주세요.</p><form id="checkout"><h2>수령 정보</h2>' +
+    flowSteps(1) +
+      '<div class="mobilequote"><span>상품 ' +
+      q.lines.reduce((count, row) => count + row.qty, 0) +
+      '개 · 배송비 포함</span><button type="button" class="textlink" data-jump="checkoutSummary">총 ' +
+      money(q.total) +
+      " " +
+      icon("next", 14) +
+      '</button></div><form id="checkout" class="checkoutgrid"><section class="shipform"><h2>배송받을 곳</h2><p>모의 주문입니다. 시험용 수령 정보를 입력하세요.</p>' +
       (!db.catalog.signed
         ? "<p>비회원으로 주문합니다. " +
           link("login", "회원 로그인", "textlink") +
@@ -590,10 +645,25 @@ export function checkout(q) {
         'required minlength="5" autocomplete="street-address"',
       ) +
       input("배송 요청사항 (선택)", "memo") +
-      "</div><h2>주문 확인</h2><dl>" +
+      '</div></section><aside class="bill" id="checkoutSummary"><h2>주문 확인</h2>' +
       q.lines
-        .map((p) => pair(p.name + " × " + p.qty, money(p.price * p.qty)))
+        .map(
+          (p) =>
+            '<div class="billitem">' +
+            photo(p.photo, p.name) +
+            "<span>" +
+            esc(p.name) +
+            "<small>" +
+            esc(p.weight) +
+            " × " +
+            p.qty +
+            "</small></span><b>" +
+            money(p.price * p.qty) +
+            "</b></div>",
+        )
         .join("") +
+      "<dl>" +
+      pair("상품 합계", money(q.subtotal)) +
       pair("배송비", money(q.shipping)) +
       (q.benefit
         ? pair("두 번째 식탁 배송 혜택", "−" + money(q.benefit))
@@ -612,7 +682,7 @@ export function checkout(q) {
       ) +
       '<label class="check"><input type="checkbox" name="agree" required> [필수] 주문 내용 및 배송 정보 이용에 동의합니다.</label><label class="check"><input type="checkbox" name="marketing"> [선택] 소진 시점에 두 번째 식탁 안내를 받습니다.</label>' +
       submit(money(q.total) + " 모의 결제") +
-      "</form>",
+      "</aside></form>",
     "cart",
     "장바구니",
   );

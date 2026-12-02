@@ -4,7 +4,7 @@ import copy, hashlib, hmac, json, os, re, secrets, sqlite3, statistics
 from contextlib import contextmanager
 from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
-from catalog import PRODUCTS, THEMES, initial
+from catalog import PRODUCTS, THEMES, BATCHES, COMPONENTS, cap_defaults, initial
 
 KST = timezone(timedelta(hours=9))
 
@@ -64,28 +64,26 @@ class CommerceAdapter:
                     self.put(c, "sku", p["id"], p)
                 self.put(c, "secret", "salt", token())
             cfg = self.cfg(c)
-            if "notesBySku" not in cfg:
-                cfg["notesBySku"] = {
-                    p["id"]: {
-                        "batch": batch,
-                        "stats": cfg["noteStats"] if p["id"] == "mandarin" else None,
+            # Keep old order snapshots and their inventory ledger available for refunds.
+            if cfg.get("assortment") != "greens-v1":
+                for old in self.all(c, "sku"):
+                    if old["id"] in {"mandarin", "orange", "lemon", "duo"}:
+                        old.update(archived=True, paused=True)
+                        self.put(c, "sku", old["id"], old)
+                for week in cfg["weeks"].values():
+                    for code, cap in cap_defaults().items():
+                        week.setdefault(code, cap)
+                notes = cfg.setdefault("notesBySku", {})
+                cfg.update(batch=BATCHES["tomato"], assortment="greens-v1")
+                cfg["noteStats"] = initial()["noteStats"]
+                for p in PRODUCTS:
+                    self.put(c, "sku", p["id"], p)
+                    notes[p["id"]] = {
+                        "batch": BATCHES[p["id"]],
+                        "stats": cfg["noteStats"] if p["id"] == "tomato" else None,
                     }
-                    for p, batch in zip(
-                        PRODUCTS, [cfg["batch"], "ORA-01", "LEM-01", "DUO-01"]
-                    )
-                }
                 self.put(c, "cfg", "store", cfg)
-            demo = self.get(c, "sku", "mandarin")
-            if demo and demo["photo"] == "mandarin":
-                demo["photo"] = "plated"
-                self.put(c, "sku", "mandarin", demo)
-            for default in PRODUCTS:
-                item = self.get(c, "sku", default["id"])
-                if "portion" not in item:
-                    item.update(
-                        portion=default["portion"], prepTime=default["prepTime"]
-                    )
-                    self.put(c, "sku", item["id"], item)
+
             for inquiry in self.all(c, "inquiry"):
                 if "brand" not in inquiry:
                     inquiry["brand"] = cfg["theme"]
@@ -138,7 +136,7 @@ class CommerceAdapter:
             (k, i, json.dumps(v, ensure_ascii=False)),
         )
 
-    def all(self, c, k):
+    def all(self, c, k, include_archived=False):
         rows = [
             json.loads(r[0])
             for r in c.execute(
@@ -147,6 +145,8 @@ class CommerceAdapter:
         ]
         if k == "sku":
             rank = {p["id"]: i for i, p in enumerate(PRODUCTS)}
+            if not include_archived:
+                rows = [p for p in rows if not p.get("archived")]
             rows.sort(key=lambda p: rank.get(p["id"], len(rank)))
         return rows
 
@@ -170,9 +170,12 @@ class CommerceAdapter:
         return self.get(c, "cfg", "store")
 
     def stock(self, cfg, sku, channel="brand"):
-        if sku["paused"] or datetime.now(KST).date() > date.fromisoformat(
-            cfg["week"]
-        ) + timedelta(days=6):
+        if (
+            sku.get("archived")
+            or sku["paused"]
+            or datetime.now(KST).date()
+            > date.fromisoformat(cfg["week"]) + timedelta(days=6)
+        ):
             return 0
         caps = cfg["weeks"][cfg["week"]]
 
@@ -204,11 +207,13 @@ class CommerceAdapter:
     def describe(self, c, cfg, p):
         note = cfg["notesBySku"][p["id"]]
         components = []
+        ingredients = []
         batches = []
+        total_grams = 0
         for code, n in p["parts"].items():
-            source = self.get(
-                c, "sku", {"M": "mandarin", "O": "orange", "L": "lemon"}[code]
-            )
+            source = self.get(c, "sku", COMPONENTS[code])
+            ingredients.append(source)
+            total_grams += source["grams"] * n
             components.append(
                 source["name"]
                 + " "
@@ -216,12 +221,49 @@ class CommerceAdapter:
                 + (" × " + str(n) if n > 1 else "")
             )
             batches.append(cfg["notesBySku"][source["id"]]["batch"])
+        presentation = {}
+        if p["id"] == "tablebox":
+            default = next(item for item in PRODUCTS if item["id"] == "tablebox")
+            if p["parts"] != default["parts"] and p["portion"] == default["portion"]:
+                presentation["portion"] = " + ".join(components)
+            if set(p["parts"]) != set(default["parts"]):
+                presentation["photo"] = "mix:" + ",".join(
+                    source["id"] for source in ingredients
+                )
+                alternatives = {
+                    "name": "·".join(source["name"] for source in ingredients)
+                    + " 상자",
+                    "use": "식탁을 위한 채소 구성",
+                    "criterion": "구성품별로 눌리거나 무른 곳이 있는지 확인합니다.",
+                    "serve": "각 원물을 씻고 먹기 좋은 크기로 준비해 한 접시에 담아 보세요.",
+                    "storage": "포장을 열어 구성품 상태를 확인한 뒤 각각 물기 없이 냉장 보관하세요.",
+                    "prepTime": "구성품별로 나누어 손질하기",
+                }
+                presentation.update(
+                    {
+                        key: value
+                        for key, value in alternatives.items()
+                        if p[key] == default[key]
+                    }
+                )
         return {
             **p,
+            **presentation,
             "batch": note["batch"],
             "note": note["stats"],
             "harvestDate": note.get("harvestDate", ""),
             "packDate": note.get("packDate", ""),
+            "grams": total_grams,
+            "weight": (
+                (
+                    f"{total_grams/1000:g} kg"
+                    if total_grams >= 1000
+                    else f"{total_grams} g"
+                )
+                if p["id"] == "tablebox"
+                else p["weight"]
+            ),
+            "componentCount": len(components),
             "componentBatches": batches,
             "composition": " + ".join(components),
         }
@@ -444,7 +486,7 @@ class CommerceAdapter:
             marketing=d.get("marketing") is True,
             diary={},
             messages=[],
-            offer=None
+            offer=None,
         )
         o["cutoffAt"] = cutoff_for(o["created"], cfg)
         if d.get("offer"):

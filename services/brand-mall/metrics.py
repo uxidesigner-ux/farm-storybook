@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 from statistics import median
+from catalog import COMPONENTS
 from commerce import KST
 
 
@@ -50,7 +51,7 @@ def metrics(store, c):
     ages = [
         business_hours(a["time"], a["resolved"], cfg["holidays"]) for a in inquiries
     ] + [business_hours(a["opened"], a["resolved"], cfg["holidays"]) for a in claims]
-    cap = cfg["weeks"][cfg["week"]]
+    cap = {k: v for k, v in cfg["weeks"][cfg["week"]].items() if k in COMPONENTS}
     customers = {}
     for o in sorted(allorders, key=lambda x: x["created"]):
         if o["status"] != "환불완료":

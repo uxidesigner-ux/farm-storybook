@@ -1,0 +1,41 @@
+원물 참고 실사진은 아래 원본을 리사이즈·WebP 변환·화면 크롭하여 사용합니다. 각 CC BY-SA 파생 이미지에는 원본과 같은 라이선스를 적용합니다.
+
+tomato-platter | File:G is for Grape Red Tomatoes in an old Green Glass Bowl.jpg | https://commons.wikimedia.org/wiki/File:G_is_for_Grape_Red_Tomatoes_in_an_old_Green_Glass_Bowl.jpg | Carol VanHook | CC BY-SA 2.0 | https://creativecommons.org/licenses/by-sa/2.0
+
+tomato-vine | File:Grape tomatoes on the vine at Ljubljana Central Market.JPG | https://commons.wikimedia.org/wiki/File:Grape_tomatoes_on_the_vine_at_Ljubljana_Central_Market.JPG | domdomegg | CC BY 4.0 | https://creativecommons.org/licenses/by/4.0
+
+tomato | File:Pomodori datterini.jpg | https://commons.wikimedia.org/wiki/File:Pomodori_datterini.jpg | Assianir | CC BY-SA 3.0 | https://creativecommons.org/licenses/by-sa/3.0
+
+rocket | File:Rukola.JPG | https://commons.wikimedia.org/wiki/File:Rukola.JPG | Maduixa at Serbian Wikipedia | Public domain
+
+butterhead | File:Buttercrunch butterhead lettuce.jpg | https://commons.wikimedia.org/wiki/File:Buttercrunch_butterhead_lettuce.jpg | Geo Lightspeed7 | CC BY-SA 4.0 | https://creativecommons.org/licenses/by-sa/4.0
+
+leaf-field | File:Laitue pommée-2025 01.jpg | https://commons.wikimedia.org/wiki/File:Laitue_pomm%C3%A9e-2025_01.jpg | Cheikh cherif | CC BY-SA 4.0 | https://creativecommons.org/licenses/by-sa/4.0
+
+salad-serving | File:Fresh salad with arugula, cabbage and tomato in a glass bowl.jpg | https://commons.wikimedia.org/wiki/File:Fresh_salad_with_arugula,_cabbage_and_tomato_in_a_glass_bowl.jpg | Horacio Cambeiro | CC BY-SA 3.0 | https://creativecommons.org/licenses/by-sa/3.0
+
+tablebox | 토마토·루꼴라 원물 사진 병치 |  | tomato와 rocket에 기재한 원작자 | 각 원본 조건 적용
+
+gounbat-cover | V15 gounbat 4 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+gounbat-parcel | V15 gounbat 16 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+gounbat-table | V15 gounbat 19 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+onari-cover | V15 onari 11 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+onari-parcel | V15 onari 13 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+onari-table | V15 onari 19 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+hecale-cover | V15 hecale 13 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+hecale-parcel | V15 hecale 12 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+hecale-table | V15 hecale 20 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+ersa-cover | V15 ersa 4 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+ersa-parcel | V15 ersa 12 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안
+
+ersa-table | V15 ersa 19 | https://uxidesigner-ux.github.io/farm-storybook/showcase/ | 프로젝트 BX 포트폴리오 | AI 연출 시안

@@ -23,9 +23,9 @@ class Fulfillment(unittest.TestCase):
             **dict(
                 dict(
                     id=oid,
-                    source="mandarin",
+                    source="tomato",
                     reason="선별 수량 변경",
-                    options=[dict(id="orange", qty=1), dict(id="lemon", qty=1)],
+                    options=[dict(id="rocket", qty=1), dict(id="butterhead", qty=1)],
                 ),
                 **extra
             )
@@ -97,13 +97,13 @@ class Fulfillment(unittest.TestCase):
             answers = list(pool.map(lambda _: self.accept(oid, p), range(2)))
         self.assertEqual(sum(bool(r.get("duplicate")) for r in answers), 1)
         o = self.order(oid)
-        self.assertEqual([r["amount"] for r in o["refunds"]], [2000])
-        self.assertEqual(o["lines"][0]["id"], "orange")
-        self.assertEqual(self.caps()["mandarin"], before["mandarin"])
-        self.assertEqual(self.caps()["orange"], before["orange"] - 1)
+        self.assertEqual([r["amount"] for r in o["refunds"]], [7910])
+        self.assertEqual(o["lines"][0]["id"], "rocket")
+        self.assertEqual(self.caps()["tomato"], before["tomato"])
+        self.assertEqual(self.caps()["rocket"], before["rocket"] - 1)
         self.a.call("customer-action", action="claim", id=oid, reason="출고 전 취소")
         self.admin.call(
-            "admin/action", action="refund", id=oid, amount=o["total"] - 2000
+            "admin/action", action="refund", id=oid, amount=o["total"] - 7910
         )
         self.assertEqual(self.caps(), before)
         self.assertEqual(
@@ -124,29 +124,29 @@ class Fulfillment(unittest.TestCase):
             self.accept(oid, p)
         self.admin.call(
             "admin/note",
-            id="orange",
-            batch="ORA-NEW",
+            id="rocket",
+            batch="ROC-NEW",
             checked=10,
             selected=8,
             excluded="눌림",
         )
         with self.assertRaisesRegex(ValueError, "배치"):
             self.accept(oid, p2)
-        self.assertEqual(self.order(oid)["lines"][0]["id"], "mandarin")
+        self.assertEqual(self.order(oid)["lines"][0]["id"], "tomato")
         self.accept(oid, p2, selection=1)
         with self.assertRaisesRegex(ValueError, "제안 상태"):
             self.proposal(oid, revision=p2 + ".pending")
 
     def test_merged_target_and_composite_source(self):
         before = self.caps()
-        oid = self.buy(cart={"duo": 1, "orange": 1})
-        p = self.proposal(oid, source="duo", options=[dict(id="orange", qty=2)])
+        oid = self.buy(cart={"tablebox": 1, "rocket": 1})
+        p = self.proposal(oid, source="tablebox", options=[dict(id="rocket", qty=2)])
         self.accept(oid, p)
         o = self.order(oid)
-        self.assertEqual([(l["id"], l["qty"]) for l in o["lines"]], [("orange", 3)])
-        self.assertEqual(o["refunds"][0]["amount"], 2000)
-        self.assertEqual(self.caps()["mandarin"], before["mandarin"])
-        self.assertEqual(self.caps()["orange"], before["orange"] - 3)
+        self.assertEqual([(l["id"], l["qty"]) for l in o["lines"]], [("rocket", 3)])
+        self.assertEqual(o["refunds"][0]["amount"], 7910)
+        self.assertEqual(self.caps()["tomato"], before["tomato"])
+        self.assertEqual(self.caps()["rocket"], before["rocket"] - 3)
 
     def test_decline_blocks_dispatch_and_partial_settlement(self):
         before = self.caps()
@@ -175,14 +175,14 @@ class Fulfillment(unittest.TestCase):
         self.admin.call(
             "admin/cap",
             week=w,
-            comp="O",
+            comp="R",
             cap=2,
             confirmed=2,
             brand=2,
             smart=0,
             safety=0,
         )
-        self.buy("ersa", {"orange": 1})
+        self.buy("ersa", {"rocket": 1})
         with self.assertRaisesRegex(ValueError, "수량"):
             self.accept(oid, p)
         self.assertEqual(self.order(oid)["proposal"]["state"], "pending")
@@ -196,13 +196,13 @@ class Fulfillment(unittest.TestCase):
             cutoff_for("2026-12-04T14:00:00+09:00", cfg), "2026-12-08T14:00:00+09:00"
         )
         fields = dict(
-            id="mandarin", batch="CIT-24", checked=30, selected=28, excluded="눌림"
+            id="tomato", batch="TOM-24", checked=30, selected=28, excluded="눌림"
         )
         self.admin.call(
             "admin/note", **fields, harvestDate="2025-01-02", packDate="2025-01-03"
         )
         oid = self.buy()
-        self.admin.call("admin/note", **dict(fields, batch="CIT-41"))
+        self.admin.call("admin/note", **dict(fields, batch="TOM-41"))
         self.assertEqual(self.order(oid)["lines"][0]["packDate"], "2025-01-03")
         with self.assertRaisesRegex(ValueError, "포장일"):
             self.admin.call(

@@ -242,7 +242,14 @@ function inventory(a) {
     Object.entries(c.weeks[week])
       .map(([id, v]) =>
         fold(
-          { M: "온주밀감", O: "오렌지", L: "레몬" }[id] +
+          {
+            T: "대추방울토마토",
+            R: "루꼴라",
+            B: "버터헤드레터스",
+            M: "이전 온주밀감",
+            O: "이전 오렌지",
+            L: "이전 레몬",
+          }[id] +
             " · 상한 " +
             v.cap +
             "단위",
@@ -267,7 +274,7 @@ function inventory(a) {
               "</p>",
             "주간 배분 저장",
           ),
-          id === "M",
+          id === "T",
         ),
       )
       .join("")
@@ -315,9 +322,33 @@ function goods(a) {
       select(
         "대상 상품",
         "id",
-        a.items.map((p) => [p.id, p.name]),
+        a.recallItems.map((p) => [
+          p.id,
+          p.name + (p.archived ? " · 판매 종료" : ""),
+        ]),
       ) +
-        input("대상 배치", "batch", "text", c.batch, "required") +
+        input(
+          "대상 배치",
+          "batch",
+          "text",
+          c.batch,
+          'required list="knownBatches"',
+        ) +
+        '<datalist id="knownBatches">' +
+        [
+          ...new Set([
+            ...Object.values(c.notesBySku).map((n) => n.batch),
+            ...a.orders.flatMap((o) =>
+              o.lines.flatMap((line) => [
+                line.batch,
+                ...(line.componentBatches || []),
+              ]),
+            ),
+          ]),
+        ]
+          .map((batch) => '<option value="' + esc(batch) + '"></option>')
+          .join("") +
+        "</datalist>" +
         input("고객 주문에 남길 안내", "detail", "text", "", "required") +
         '<label class="check"><input type="checkbox" required> 해당 배치 및 구성품을 사용하는 현재 상품의 판매 중단을 확인합니다.</label>',
       "중단·회수 기록",
@@ -381,13 +412,23 @@ function goods(a) {
                   ["손질 시간 예시", "prepTime"],
                   ["채널 옵션 코드", "map"],
                 ]
-                  .map(([l, k]) => input(l, k, "text", p[k], "required"))
+                  .map(([l, k]) =>
+                    input(
+                      l,
+                      k,
+                      "text",
+                      p[k],
+                      k === "weight" && p.id === "tablebox"
+                        ? "readonly"
+                        : "required",
+                    ),
+                  )
                   .join("") +
                 num("단가 (원)", "price", p.price) +
                 num("원물 원가", "cost", p.cost) +
                 num("주문당 상한", "limit", p.limit) +
-                (p.id === "duo"
-                  ? Object.keys(c.weeks[c.week])
+                (p.id === "tablebox"
+                  ? ["T", "R", "B"]
                       .map((k) =>
                         num(
                           "구성품 " + k + " 단위",

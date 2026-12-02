@@ -17,10 +17,10 @@ let browser;
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const result = [];
   const products = [
-    ["gounbat", "mandarin"],
-    ["onari", "lemon"],
-    ["hecale", "duo"],
-    ["ersa", "orange"],
+    ["gounbat", "butterhead"],
+    ["onari", "tomato"],
+    ["hecale", "tablebox"],
+    ["ersa", "rocket"],
   ];
   for (const [store, sku] of products) {
     for (let i = 0; i < 3; i++) {

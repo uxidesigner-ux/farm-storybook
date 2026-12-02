@@ -72,9 +72,9 @@ let browser;
           .evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight),
       );
     await p.getByRole("button", { name: "다음 배너" }).click();
-    await p.getByRole("heading", { level: 1, name: /오렌지/ }).waitFor();
+    await p.getByRole("heading", { level: 1, name: /루꼴라/ }).waitFor();
     check(
-      "오렌지 배너에 밀감 선별 수치 없음 " + w,
+      "루꼴라 배너에 밀감 선별 수치 없음 " + w,
       !(await p.locator(".herocap").innerText()).includes("86"),
     );
     await p.getByRole("button", { name: "이전 배너" }).click();
@@ -158,19 +158,19 @@ let browser;
           (await p.locator(".adminbody h2").innerText()) === name,
         );
       }
-      await p.goto(url + "/#item/duo");
+      await p.goto(url + "/#item/tablebox");
       await p.locator(".boxparts").waitFor();
       check(
         "혼합 상세의 개별 중량",
         (await p.locator(".boxparts").innerText()) ===
-          "겨울 온주밀감 1.5 kg + 테이블 오렌지 1.2 kg",
+          "대추방울토마토 1.5 kg + 루꼴라 50 g",
       );
       await p.goto(url + "/#shop");
       await p.locator(".grid-products").waitFor();
       check(
         "혼합 카드의 개별 중량",
         (await p.locator(".product").last().innerText()).includes(
-          "겨울 온주밀감 1.5 kg + 테이블 오렌지 1.2 kg",
+          "대추방울토마토 1.5 kg + 루꼴라 50 g",
         ),
       );
       const granted = await p
@@ -203,7 +203,7 @@ let browser;
         await p.evaluate(() => document.activeElement.matches("a,button")),
       );
       if (process.env.QA_AXE) {
-        for (const page of ["home", "item/mandarin", "cart", "help", "alert"]) {
+        for (const page of ["home", "item/tomato", "cart", "help", "alert"]) {
           await p.goto(url + "/#" + page);
           await p.waitForFunction(
             () =>

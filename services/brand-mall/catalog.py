@@ -33,38 +33,53 @@ THEMES = {
         "#202D42",
         "#F4F7FA",
         "자세히 볼수록 선명한 식재료",
-        "수확일과 과육 관찰",
+        "수확일과 원물 관찰",
     ],
 }
 
 
-def product(code, name, eng, photo, weight, price, use, criterion, serve, parts, cost):
+COMPONENTS = {"T": "tomato", "R": "rocket", "B": "butterhead"}
+BATCHES = {
+    "tomato": "TOM-01",
+    "rocket": "ROC-01",
+    "butterhead": "BTR-01",
+    "tablebox": "SET-01",
+}
+
+
+def product(
+    code,
+    name,
+    eng,
+    weight,
+    grams,
+    price,
+    use,
+    criterion,
+    serve,
+    parts,
+    cost,
+    portion,
+    prep,
+    storage,
+):
     return dict(
         id=code,
         name=name,
         eng=eng,
-        photo=photo,
+        photo=code,
         weight=weight,
+        grams=grams,
         price=price,
         use=use,
         criterion=criterion,
         serve=serve,
         parts=parts,
         cost=cost,
-        portion={
-            "mandarin": "2인 · 하루 300 g이면 약 5일",
-            "orange": "2인 · 하루 300 g이면 약 4일",
-            "lemon": "2인 · 하루 60 g이면 약 10일",
-            "duo": "2인 · 하루 300 g이면 약 9일",
-        }[code],
-        prepTime={
-            "mandarin": "껍질 벗기기 약 1분",
-            "orange": "썰기 약 2분",
-            "lemon": "즙 내기 약 2분",
-            "duo": "손질 약 2분",
-        }[code],
+        portion=portion,
+        prepTime=prep,
+        storage=storage,
         tolerance="표시 중량 ±3% (예시)",
-        storage="받은 날 상자를 열고 물기와 눌린 곳을 살펴보세요. 마른 과일을 서로 겹치지 않게 서늘한 곳에 두세요.",
         limit=4,
         paused=False,
         map="EX-" + code.upper(),
@@ -74,60 +89,88 @@ def product(code, name, eng, photo, weight, price, use, criterion, serve, parts,
     )
 
 
+LEAF_STORAGE = "받은 뒤 포장을 열어 상태를 확인하세요. 잎에 남은 물기를 가볍게 제거하고 밀폐 용기에 담아 냉장 보관하세요."
 PRODUCTS = [
     product(
-        "mandarin",
-        "겨울 온주밀감",
-        "SATSUMA MANDARIN",
-        "plated",
+        "tomato",
+        "대추방울토마토",
+        "CHERRY TOMATO",
         "1.5 kg",
-        18900,
-        "손으로 까서 먹는 간식",
-        "손으로 쉽게 벗겨지는 얇은 껍질",
-        "먹기 직전에 씻어 한 알씩 까 드세요.",
-        {"M": 1},
-        7600,
-    ),
-    product(
-        "orange",
-        "테이블 오렌지",
-        "TABLE ORANGE",
-        "orange",
-        "1.2 kg",
-        16900,
-        "아침 식탁에 한 조각",
-        "칼을 댔을 때 모양이 유지되는 과육",
-        "가로로 반을 가르고 먹기 좋은 크기로 나눠 보세요.",
-        {"O": 1},
-        6600,
-    ),
-    product(
-        "lemon",
-        "키친 레몬",
-        "KITCHEN LEMON",
-        "lemon",
-        "600 g",
+        1500,
         12900,
-        "요리의 끝에 더하는 산미",
-        "과즙을 짜기 편한 탄력",
-        "반으로 잘라 드레싱에 몇 방울 더해 보세요.",
-        {"L": 1},
-        4900,
+        "간식과 샐러드",
+        "표면의 갈라짐과 눌림을 확인합니다.",
+        "흐르는 물에 씻어 반으로 잘라 샐러드에 곁들이세요.",
+        {"T": 1},
+        4100,
+        "150 g씩 약 10회",
+        "씻고 반으로 자르기",
+        "받은 날 무른 열매를 골라내고, 물기가 없는 상태로 냉장 보관하세요.",
     ),
     product(
-        "duo",
-        "두 가지 감귤 상자",
-        "CITRUS DUO",
-        "duo",
-        "2.7 kg",
-        35800,
-        "둘이 나누는 한 상자",
-        "손으로 까는 과일과 잘라 먹는 과일의 조합",
-        "밀감부터 꺼내고 오렌지는 식탁에 올리기 직전에 자르세요.",
-        {"M": 1, "O": 1},
-        14200,
+        "rocket",
+        "루꼴라",
+        "ARUGULA",
+        "50 g",
+        50,
+        4990,
+        "피자와 샌드위치",
+        "잎이 무르거나 짓눌리지 않았는지 살핍니다.",
+        "먹기 직전에 씻어 물기를 빼고 피자나 샌드위치에 올리세요.",
+        {"R": 1},
+        1200,
+        "25 g씩 약 2회",
+        "씻고 물기 빼기",
+        LEAF_STORAGE,
+    ),
+    product(
+        "butterhead",
+        "버터헤드레터스",
+        "BUTTERHEAD LETTUCE",
+        "100 g",
+        100,
+        3990,
+        "부드러운 샐러드",
+        "겹친 잎이 무르거나 가장자리가 마르지 않았는지 봅니다.",
+        "잎을 한 장씩 떼어 씻은 뒤 넓은 잎으로 샌드위치 속을 감싸 보세요.",
+        {"B": 1},
+        900,
+        "50 g씩 약 2회",
+        "한 장씩 떼어 씻기",
+        LEAF_STORAGE,
+    ),
+    product(
+        "tablebox",
+        "토마토와 루꼴라 상자",
+        "TOMATO & ARUGULA",
+        "1.55 kg",
+        1550,
+        17890,
+        "두 가지 원물",
+        "열매의 눌림과 잎의 상태를 각각 살핍니다.",
+        "씻은 토마토를 자르고 루꼴라를 올리면 두 가지 식감의 샐러드가 됩니다.",
+        {"T": 1, "R": 1},
+        5300,
+        "토마토 1팩 + 루꼴라 1팩",
+        "두 품목 따로 손질하기",
+        "상자를 열어 두 품목을 분리하고 각각 물기 없이 냉장 보관하세요.",
     ),
 ]
+
+
+def cap_defaults():
+    return {
+        k: dict(
+            cap=n,
+            confirmed=n,
+            brand=n * 6 // 10,
+            smart=n // 10,
+            safety=n // 10,
+            usedBrand=0,
+            usedSmart=0,
+        )
+        for k, n in [("T", 80), ("R", 60), ("B", 50)]
+    }
 
 
 def initial():
@@ -143,21 +186,9 @@ def initial():
         notice="창립 수확 예약을 준비하고 있습니다.",
         week=monday.isoformat(),
         weeks={
-            (monday + timedelta(weeks=i)).isoformat(): {
-                k: dict(
-                    cap=n,
-                    confirmed=n,
-                    brand=n * 6 // 10,
-                    smart=n // 10,
-                    safety=n // 10,
-                    usedBrand=0,
-                    usedSmart=0,
-                )
-                for k, n in [("M", 80), ("O", 60), ("L", 50)]
-            }
-            for i in range(4)
+            (monday + timedelta(weeks=i)).isoformat(): cap_defaults() for i in range(4)
         },
-        batch="CIT-01",
+        batch="TOM-01",
         packCost=1000,
         labor=1200,
         freight=3200,

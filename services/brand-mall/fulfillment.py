@@ -99,7 +99,10 @@ def choose_line(store, c, o, source, target, qty):
     cfg = store.cfg(c)
     cfg["week"] = o["week"]
     item = store.get(c, "sku", target)
-    require(item and target != source["id"], "현재 구성과 다른 상품을 선택해 주세요.")
+    require(
+        item and not item.get("archived") and target != source["id"],
+        "현재 구성과 다른 상품을 선택해 주세요.",
+    )
     other = next((p for p in o["lines"] if p["id"] == target), None)
     integer(qty, 1, item["limit"])
     require(

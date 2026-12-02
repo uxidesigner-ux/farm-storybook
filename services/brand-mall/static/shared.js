@@ -149,6 +149,13 @@ export const wrap = (title, body, back = "home", label = "상점") =>
   body +
   "</section>";
 export const photo = (name, alt = "", big = false, priority = false) => {
+  if (name.startsWith("mix:")) {
+    const crops = name
+      .slice(4)
+      .split(",")
+      .filter((id) => ["tomato", "rocket", "butterhead"].includes(id));
+    return `<div class="compositephoto" role="img" aria-label="${esc(alt || "구성 원물")}">${crops.map((id) => photo(id, "", big, priority)).join("")}</div>`;
+  }
   if (name === "duo")
     return (
       '<div class="duophoto">' +
@@ -156,9 +163,22 @@ export const photo = (name, alt = "", big = false, priority = false) => {
       photo("orange", "오렌지 예시") +
       "</div>"
     );
-  const widths = ["orchard", "grove"].includes(name)
-    ? [480, 960, 1680]
-    : [400, 820];
+  const widths = /-(cover|parcel|table)$/.test(name)
+    ? [480, 960, 1440]
+    : [
+          "tomato",
+          "rocket",
+          "butterhead",
+          "tablebox",
+          "tomato-vine",
+          "tomato-platter",
+          "leaf-field",
+          "salad-serving",
+        ].includes(name)
+      ? [400, 820, 1280]
+      : ["orchard", "grove"].includes(name)
+        ? [480, 960, 1680]
+        : [400, 820];
   return (
     '<img class="ph ph-' +
     esc(name) +

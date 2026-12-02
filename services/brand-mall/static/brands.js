@@ -2,59 +2,56 @@ import { db, esc, photo, link, icon, money, sku } from "./shared.js";
 
 export const stores = {
   gounbat: {
-    hero: "orchard",
-    lead: "mandarin",
-    title: "겨울의 첫맛,<br>온주밀감",
-    intro: "한 알씩 살펴 고른 이번 주의 상자.",
-    shelf: "이번 수확",
-    caption: "어떻게 먹을지 생각하며 고른 겨울 감귤 네 가지.",
-    order: ["mandarin", "orange", "lemon", "duo"],
+    hero: "gounbat-cover",
+    lead: "butterhead",
+    title: "겹겹이 고른<br>버터헤드레터스",
+    intro: "겹친 잎 사이의 눌림까지 한 포기씩 살펴봅니다.",
+    shelf: "이번 주 선별 채소",
+    caption: "쓰임과 중량을 보고 식탁에 맞는 원물을 고르세요.",
+    order: ["butterhead", "tomato", "rocket", "tablebox"],
     notes: "선별 노트",
-    editorial: "한 상자에 담긴<br>선별의 기준",
-    text: "어떤 열매를 남기고, 어떤 열매를 골라내는지. 이번 원물의 기록을 펼쳐보세요.",
-    still: "slice",
+    editorial: "손에서 상자로,<br>고운밭의 선별",
+    text: "채소의 모양에 맞춰 띠지와 트레이를 고르는 고운밭의 포장 시안입니다.",
+    still: "gounbat-parcel",
   },
   onari: {
-    hero: "prep",
-    lead: "lemon",
-    title: "오늘의 한 끼,<br>레몬 한 방울",
-    intro:
-      "즙을 짜서 드레싱에, 남은 조각은 따뜻한 차에. 두 사람이 먹기 좋은 분량을 골라 보세요.",
-    shelf: "우리 집에서 먹을 만큼",
-    caption: "한 끼 분량과 손질 시간을 보고 고르세요.",
-    order: ["lemon", "mandarin", "orange", "duo"],
+    hero: "onari-cover",
+    lead: "tomato",
+    title: "오늘의 식탁에<br>토마토 한 줌",
+    intro: "간식에서 샐러드까지, 한 팩으로 나누어 쓰는 대추방울토마토.",
+    shelf: "한 끼씩 나누는 채소",
+    caption: "평소 먹는 양을 떠올리며 한 팩의 분량을 비교하세요.",
+    order: ["tomato", "rocket", "butterhead", "tablebox"],
     notes: "주방 노트",
-    editorial: "마지막 한 알까지<br>쓰는 방법",
-    text: "한 번에 먹을 양을 정하고 나머지는 따로 보관하세요. 상자별 분량과 손질법을 담았습니다.",
-    still: "bowl",
+    editorial: "상자를 열면<br>한 끼가 보입니다",
+    text: "토마토 봉투와 재료별 칸을 둔 오나리의 포장 시안을 만나보세요.",
+    still: "onari-parcel",
   },
   hecale: {
-    hero: "mandarin",
-    lead: "mandarin",
-    title: "손님을 위한<br>겨울 과일 한 접시",
-    intro:
-      "식사를 마친 자리에 온주밀감을 냅니다. 한 알씩 나누기 좋은 겨울의 디저트입니다.",
-    shelf: "손님상에 놓을 과일",
-    caption: "그대로 내거나 썰어 나누기 좋은 구성을 골랐습니다.",
-    order: ["mandarin", "duo", "orange", "lemon"],
+    hero: "hecale-cover",
+    lead: "tablebox",
+    title: "한 사람을 위한<br>두 가지 채소",
+    intro: "토마토와 루꼴라를 한 접시에. 받는 분을 생각하며 준비하는 식탁.",
+    shelf: "함께 내는 한 접시",
+    caption: "한 상자의 구성과 접시에 올릴 재료를 확인하세요.",
+    order: ["tablebox", "rocket", "tomato", "butterhead"],
     notes: "상차림 노트",
-    editorial: "상자를 열고,<br>한 접시를 내기까지",
-    text: "받는 분이 먼저 살필 것과 식탁에 내는 방법을 함께 전하세요.",
-    still: "plated",
+    editorial: "식탁에 닿기 전,<br>상자를 여는 순간",
+    text: "버건디 패키지와 동봉 카드로 구성한 헤칼레의 포장 디자인입니다.",
+    still: "hecale-parcel",
   },
   ersa: {
-    hero: "orange",
-    lead: "orange",
-    title: "단면으로 읽는<br>테이블 오렌지",
-    intro:
-      "과육의 결, 무게, 배치 기록을 차례로 살펴보세요. 이번 출고분의 정보를 한곳에 모았습니다.",
-    shelf: "배치별 원물",
-    caption: "구성과 중량을 비교하고 상품별 기록을 열어 보세요.",
-    order: ["orange", "lemon", "mandarin", "duo"],
+    hero: "ersa-cover",
+    lead: "rocket",
+    title: "잎의 결로 읽는<br>루꼴라",
+    intro: "잎의 모양과 줄기를 가까이 보고, 원물의 배치 기록을 확인하세요.",
+    shelf: "원물 관찰 목록",
+    caption: "중량과 배치를 살펴보고 원하는 채소를 고르세요.",
+    order: ["rocket", "butterhead", "tomato", "tablebox"],
     notes: "배치 기록",
-    editorial: "기록과 함께<br>열어 보는 상자",
-    text: "원물 배치와 수확·포장 기록을 확인하세요. 등록된 날짜만 표시합니다.",
-    still: "slice",
+    editorial: "포장 너머로<br>잎을 봅니다",
+    text: "원물이 보이는 투명 포장과 이름·유형을 담은 에르사의 라벨 시안입니다.",
+    still: "ersa-parcel",
   },
 };
 export const experience = () => stores[db.catalog.config.theme];
@@ -67,7 +64,8 @@ export function signatureHero() {
   const s = experience(),
     p = sku(s.lead),
     key = db.catalog.config.theme;
-  return `<div class="hero brandcover cover-${key}"><div class="coverphoto">${photo(s.hero, p.name + " 활용 참고 사진", true, true)}</div><div class="covercopy"><h1>${s.title}</h1><p>${s.intro}</p><div class="coveroffer">${esc(p.weight)} · ${money(p.price)}</div>${link("item/" + p.id, "상품 살펴보기 " + icon("arrow", 17), "btn primary")}</div></div><div class="herocap"><span>${key === "onari" ? esc(p.prepTime) : key === "ersa" ? esc(p.batch) + " · " + recorded(p) : esc(p.use)}</span><span>활용 참고 사진</span></div>`;
+  const customBox = p.photo.startsWith("mix:");
+  return `<div class="hero brandcover cover-${key}"><div class="coverphoto">${photo(s.hero, p.name + " 브랜드 연출 시안", true, true)}</div><div class="covercopy"><h1>${customBox ? esc(p.name) : s.title}</h1><p>${customBox ? esc(p.composition) : s.intro}</p><div class="coveroffer">${esc(p.weight)} · ${money(p.price)}</div>${link("item/" + p.id, "상품 살펴보기 " + icon("arrow", 17), "btn primary")}</div></div><div class="herocap"><span>${key === "onari" ? esc(p.prepTime) : key === "ersa" ? esc(p.batch) + " · " + recorded(p) : esc(p.use)}</span><span>포트폴리오 · AI 연출</span></div>`;
 }
 export function storeDirectory() {
   return `<section class="wide store-directory"><h1>브랜드 상점</h1><div class="directorygrid">${Object.entries(
@@ -89,7 +87,7 @@ export function reading(p) {
     ];
   if (key === "hecale")
     return [
-      ["상자를 받으면", p.storage],
+      ["개봉 후 보관", p.storage],
       ["접시에 내기", p.serve],
       ["함께 나눌 분량", p.weight + " · " + p.composition],
     ];

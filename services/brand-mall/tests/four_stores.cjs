@@ -96,10 +96,10 @@ const audit = async (p, n) => {
   active = staff;
   await staff.getByRole("button", { name: "상품", exact: true }).click();
   await staff.getByText("배치 선별 기록 편집", { exact: true }).click();
-  await staff.getByText("테이블 오렌지 · ORA-01", { exact: true }).click();
+  await staff.getByText("루꼴라 · ROC-01", { exact: true }).click();
   const batchForm = staff
     .locator("form[data-op=note]")
-    .filter({ has: staff.locator("input[value=orange]") });
+    .filter({ has: staff.locator("input[value=rocket]") });
   await batchForm.getByLabel("수확일 (선택)").fill("2025-01-02");
   await batchForm.getByLabel("포장일 (선택)").fill("2025-01-03");
   await batchForm.getByLabel("확인 수량").fill("30");
@@ -144,7 +144,7 @@ const audit = async (p, n) => {
     await customer.locator(".buybox h1").waitFor();
     await shot(customer, key + "-detail");
     await audit(customer, key + " 상품");
-    await customer.goto(brandUrl(key) + "item/mandarin");
+    await customer.goto(brandUrl(key) + "item/tomato");
     await customer.locator(".buybox").waitFor();
     await customer.getByRole("button", { name: "장바구니 담기" }).click();
     await customer.locator(".cartrow").waitFor();
@@ -199,9 +199,9 @@ const audit = async (p, n) => {
     const f = row.locator("[data-op=propose]");
     await f
       .getByLabel("변경 사유")
-      .fill("예약한 온주밀감의 선별 수량이 부족합니다.");
-    await f.getByLabel("후보 1").selectOption("orange");
-    await f.getByLabel("후보 2").selectOption("lemon");
+      .fill("예약한 대추방울토마토의 선별 수량이 부족합니다.");
+    await f.getByLabel("후보 1").selectOption("rocket");
+    await f.getByLabel("후보 2").selectOption("butterhead");
     await f.getByRole("button", { name: "고객에게 대체 제안" }).click();
     await row.getByText("고객 선택 대기", { exact: true }).waitFor();
     ok(
@@ -260,10 +260,10 @@ const audit = async (p, n) => {
   };
   await choose("gounbat", "0");
   ok(
-    "고객 승인 후 오렌지 1상자 및 차액 2,000원",
-    /테이블 오렌지/.test(await customer.locator(".summaryrow").innerText()) &&
+    "고객 승인 후 루꼴라 1상자 및 차액 7,910원",
+    /루꼴라/.test(await customer.locator(".summaryrow").innerText()) &&
       (await customer.locator(".decisionstatus").innerText()).includes(
-        "2,000원",
+        "7,910원",
       ),
   );
   await customer.locator(".decisionstatus").scrollIntoViewIfNeeded();
@@ -286,8 +286,8 @@ const audit = async (p, n) => {
   group = staff.locator(".podoc").filter({ hasText: "전달 가능" });
   ok(
     "확정된 두 주문의 최종 SKU 집계",
-    /겨울 온주밀감/.test(await group.innerText()) &&
-      /테이블 오렌지/.test(await group.innerText()) &&
+    /대추방울토마토/.test(await group.innerText()) &&
+      /루꼴라/.test(await group.innerText()) &&
       (await group
         .getByRole("button", { name: "2건 일괄 발주 전달" })
         .count()) === 1,
@@ -324,7 +324,7 @@ const audit = async (p, n) => {
   const noteText = await farm.locator(".packnote").innerText();
   ok(
     "권한별 동봉 노트에 승인 SKU와 수확·포장일, 수령인 정보 제외",
-    noteText.includes("테이블 오렌지") &&
+    noteText.includes("루꼴라") &&
       noteText.includes("2025-01-02") &&
       noteText.includes("2025-01-03") &&
       !noteText.includes("시험 고객"),

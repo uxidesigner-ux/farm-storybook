@@ -48,7 +48,7 @@ class Flow(unittest.TestCase):
         self.tmp.cleanup()
 
     def payload(self, cart=None, **over):
-        cart = cart or {"mandarin": 1}
+        cart = cart or {"tomato": 1}
         q = self.a.call("quote", cart=cart)
         return dict(
             dict(
@@ -82,7 +82,7 @@ class Flow(unittest.TestCase):
         self.admin.call(
             "admin/cap",
             week=w,
-            comp="M",
+            comp="T",
             cap=n,
             confirmed=n,
             brand=n,
@@ -94,6 +94,75 @@ class Flow(unittest.TestCase):
         for j in range(3):
             self.action(i, "advance")
         self.action(i, "advance", tracking="1234567890")
+
+    def test_assortment_migration_preserves_recall_and_refund(self):
+        from commerce import CommerceAdapter
+
+        oid = self.buy()["id"]
+        store = self.s.store
+        with store.tx() as c:
+            cfg = store.cfg(c)
+            cfg.pop("assortment")
+            old = store.get(c, "sku", "tomato")
+            old.update(
+                id="mandarin",
+                name="온주밀감",
+                photo="bowl",
+                weight="3 kg",
+                parts={"M": 1},
+            )
+            store.put(c, "sku", old["id"], old)
+            note = cfg["notesBySku"]["tomato"].copy()
+            note["batch"] = "OLD-M"
+            cfg["notesBySku"]["mandarin"] = note
+            for week in cfg["weeks"].values():
+                week["M"] = week.pop("T")
+            order = store.get(c, "order", oid)
+            order["lines"][0].update(
+                id="mandarin",
+                name="온주밀감",
+                weight="3 kg",
+                parts={"M": 1},
+                batch="OLD-M",
+                componentBatches=["OLD-M"],
+                composition="온주밀감 3 kg",
+            )
+            store.put(c, "order", oid, order)
+            store.put(c, "cfg", "store", cfg)
+        for _ in range(2):
+            migrated = CommerceAdapter(self.tmp.name)
+            with migrated.tx() as c:
+                self.assertEqual(migrated.get(c, "order", oid), order)
+        available = self.stock()
+        self.assertNotIn("mandarin", [p["id"] for p in self.a.call("catalog")["items"]])
+        self.assertIn(
+            "mandarin", [p["id"] for p in self.admin.call("admin/data")["recallItems"]]
+        )
+        self.admin.call(
+            "admin/recall", id="mandarin", batch="OLD-M", detail="이전 배치 회수 시험"
+        )
+        self.assertTrue(self.a.call("order", id=oid)["order"]["messages"])
+        self.claim(oid, "출고 전 취소")
+        self.action(oid, "refund", amount=order["total"])
+        with migrated.tx() as c:
+            self.assertEqual(
+                migrated.cfg(c)["weeks"][order["week"]]["M"]["usedBrand"], 0
+            )
+        self.assertEqual(self.stock(), available)
+
+    def test_bundle_mass_and_unit_price_follow_components(self):
+        self.admin.call("admin/sku", id="tablebox", components={"T": 1, "B": 2, "R": 2})
+        self.admin.call("admin/sku", id="butterhead", weight="0.15 kg")
+        p = next(p for p in self.a.call("catalog")["items"] if p["id"] == "tablebox")
+        self.assertEqual(
+            (p["componentCount"], p["grams"], p["weight"]), (3, 1900, "1.9 kg")
+        )
+        self.assertIn("버터헤드레터스", p["name"])
+        self.assertEqual(
+            set(p["photo"].split(":")[1].split(",")), {"tomato", "rocket", "butterhead"}
+        )
+        line = self.a.call("quote", cart={"tablebox": 1})["lines"][0]
+        self.assertEqual((line["grams"], line["weight"]), (1900, "1.9 kg"))
 
     def test_01_concurrent_last_unit(self):
         self.cap(2)
@@ -113,12 +182,12 @@ class Flow(unittest.TestCase):
 
     def test_02_stale_cart_and_bundle(self):
         self.cap(3)
-        p = self.payload({"mandarin": 2})
-        self.buy({"duo": 1})
+        p = self.payload({"tomato": 2})
+        self.buy({"tablebox": 1})
         with self.assertRaisesRegex(ValueError, "수량"):
             self.a.call("checkout", **p)
         with self.assertRaisesRegex(ValueError, "구성품"):
-            self.a.call("quote", cart={"mandarin": 1, "duo": 1})
+            self.a.call("quote", cart={"tomato": 1, "tablebox": 1})
 
     def test_03_payment_failure_retry_idempotent(self):
         p = self.payload()
@@ -145,20 +214,20 @@ class Flow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "반품"):
             self.claim(i, "출고 전 취소")
         self.claim(i, "단순 변심")
-        self.action(i, "refund", amount=22400)
+        self.action(i, "refund", amount=16400)
         self.assertEqual(self.stock(), n - 1)
 
     def test_06_partial_refund_no_duplicate(self):
         n = self.stock()
-        i = self.buy({"mandarin": 2})["id"]
+        i = self.buy({"tomato": 2})["id"]
         self.claim(i, "출고 전 취소")
-        self.action(i, "refund", amount=18900, units={"mandarin": 1})
+        self.action(i, "refund", amount=12900, units={"tomato": 1})
         self.assertEqual(self.stock(), n - 1)
         with self.assertRaises(ValueError):
-            self.action(i, "refund", amount=18900)
+            self.action(i, "refund", amount=12900)
         self.claim(i, "출고 전 취소")
         o = self.a.call("order", id=i)["order"]
-        self.action(i, "refund", amount=o["total"] - 18900)
+        self.action(i, "refund", amount=o["total"] - 12900)
         self.assertEqual(self.stock(), n)
         o = self.admin.call("admin/data")["orders"][0]
         self.assertEqual(o["profit"], 0)
@@ -188,7 +257,7 @@ class Flow(unittest.TestCase):
         o = self.admin.call("admin/data")["orders"][0]
         self.assertEqual(o["costs"]["reship"], 5000)
         config = self.admin.call("admin/data")["config"]
-        self.assertEqual(config["weeks"][config["week"]]["M"]["reshipUsed"], 1)
+        self.assertEqual(config["weeks"][config["week"]]["T"]["reshipUsed"], 1)
         self.assertTrue(o["incident"])
         self.assertEqual(o["status"], "배송완료")
 
@@ -209,7 +278,7 @@ class Flow(unittest.TestCase):
 
     def test_11_stop_and_confirmed_shortfall(self):
         p = self.payload()
-        self.admin.call("admin/sku", id="mandarin", paused=True)
+        self.admin.call("admin/sku", id="tomato", paused=True)
         with self.assertRaises(ValueError):
             self.a.call("checkout", **p)
         self.cap(0)
@@ -218,7 +287,7 @@ class Flow(unittest.TestCase):
     def test_12_channel_dedup_and_farm_scope(self):
         d = dict(
             external="smart-123",
-            map="EX-MANDARIN",
+            map="EX-TOMATO",
             qty=1,
             name="모의 농가",
             phone="01000000000",
@@ -250,7 +319,7 @@ class Flow(unittest.TestCase):
 
     def test_14_integer_totals_and_price_change(self):
         p = self.payload()
-        self.admin.call("admin/sku", id="mandarin", price=19900)
+        self.admin.call("admin/sku", id="tomato", price=19900)
         with self.assertRaisesRegex(ValueError, "금액"):
             self.a.call("checkout", **p)
 
@@ -268,15 +337,15 @@ class Flow(unittest.TestCase):
     def test_16_batch_snapshot_and_recall(self):
         i = self.buy()["id"]
         self.admin.call(
-            "admin/note", batch="CIT-02", checked=200, selected=190, excluded="갈라짐"
+            "admin/note", batch="TOM-02", checked=200, selected=190, excluded="갈라짐"
         )
         o = self.a.call("order", id=i)["order"]
         self.assertEqual(o["lines"][0]["note"]["selected"], 86)
-        self.assertEqual(o["lines"][0]["batch"], "CIT-01")
+        self.assertEqual(o["lines"][0]["batch"], "TOM-01")
         r = self.admin.call(
             "admin/recall",
-            batch="CIT-01",
-            id="mandarin",
+            batch="TOM-01",
+            id="tomato",
             detail="예시 회수. 문의 창구에서 환불을 접수하세요.",
         )
         self.assertEqual(r["countOrders"], 1)
@@ -321,19 +390,19 @@ class Flow(unittest.TestCase):
             o = self.s.store.get(c, "order", i)
             o["offer"] = {"limit": 3500, "group": "안내+배송 혜택"}
             self.s.store.put(c, "order", i, o)
-        q = self.a.call("quote", cart={"mandarin": 1}, offer=i)
-        self.assertEqual(q["total"], 18900)
+        q = self.a.call("quote", cart={"tomato": 1}, offer=i)
+        self.assertEqual(q["total"], 12900)
         o = self.a.call("checkout", **self.payload(offer=i, expected=q["total"]))
         paid = self.admin.call("admin/data")["orders"][0]
         self.assertEqual(paid["profit"], q["total"] - sum(paid["costs"].values()))
         self.assertEqual(paid["benefit"], 3500)
         with self.assertRaises(ValueError):
-            self.a.call("quote", cart={"mandarin": 1}, offer=i)
+            self.a.call("quote", cart={"tomato": 1}, offer=i)
 
     def test_20_farm_partial_quantity(self):
-        i = self.buy({"mandarin": 2})["id"]
+        i = self.buy({"tomato": 2})["id"]
         self.claim(i, "출고 전 취소")
-        self.action(i, "refund", amount=18900, units={"mandarin": 1})
+        self.action(i, "refund", amount=12900, units={"tomato": 1})
         self.action(i, "advance")
         self.assertEqual(self.admin.call("admin/farm")["rows"][0]["lines"][0][1], 1)
 
@@ -342,17 +411,17 @@ class Flow(unittest.TestCase):
         self.admin.call(
             "admin/cap",
             week=week,
-            comp="M",
+            comp="T",
             cap=4,
             confirmed=4,
             brand=2,
             smart=2,
             safety=0,
         )
-        self.buy({"mandarin": 2})
+        self.buy({"tomato": 2})
         d = dict(
             external="smart-001",
-            map="EX-MANDARIN",
+            map="EX-TOMATO",
             qty=1,
             name="시험 고객",
             phone="01000000000",
@@ -379,38 +448,38 @@ class Flow(unittest.TestCase):
             action="review",
             detail="모의 사용 기록입니다.",
             share=True,
-            sku="mandarin",
+            sku="tomato",
         )
-        self.assertEqual(self.b.call("reviews", sku="mandarin")["rows"], [])
+        self.assertEqual(self.b.call("reviews", sku="tomato")["rows"], [])
         self.admin.call("admin/review", id=i, approve="yes")
-        self.assertEqual(len(self.b.call("reviews", sku="mandarin")["rows"]), 1)
+        self.assertEqual(len(self.b.call("reviews", sku="tomato")["rows"]), 1)
 
     def test_24_optional_farm_evidence(self):
         with self.assertRaises(ValueError):
             self.admin.call(
-                "admin/farm-proof", id="mandarin", verified=True, producer="예시"
+                "admin/farm-proof", id="tomato", verified=True, producer="예시"
             )
         self.admin.call(
             "admin/farm-proof",
-            id="mandarin",
+            id="tomato",
             verified=True,
             producer="예시 농가",
             origin="예시 원산지",
             reference="MOCK",
         )
         self.assertTrue(self.a.call("catalog")["items"][0]["verified"])
-        self.admin.call("admin/farm-proof", id="mandarin", verified=False)
+        self.admin.call("admin/farm-proof", id="tomato", verified=False)
         self.assertEqual(self.a.call("catalog")["items"][0]["producer"], "")
 
     def test_25_scoped_notes_and_bundle_recall(self):
-        o = self.buy({"duo": 1})
+        o = self.buy({"tablebox": 1})
         self.assertIn(
-            "CIT-01",
+            "TOM-01",
             self.a.call("order", id=o["id"])["order"]["lines"][0]["componentBatches"],
         )
         self.assertIsNone(self.a.call("catalog")["items"][1]["note"])
         r = self.admin.call(
-            "admin/recall", batch="CIT-01", id="mandarin", detail="회수 시험"
+            "admin/recall", batch="TOM-01", id="tomato", detail="회수 시험"
         )
         self.assertEqual(r["countOrders"], 1)
         self.assertEqual(self.a.call("catalog")["items"][3]["stock"], 0)

@@ -135,6 +135,12 @@ async function render(refresh = false) {
     const [data] = await Promise.all([api("catalog"), loadView(page)]);
     if (rev !== revision) return;
     db.catalog = data;
+    const retired = Object.keys(db.cart).filter((id) => !sku(id));
+    if (retired.length) {
+      retired.forEach((id) => delete db.cart[id]);
+      saved();
+      toast("판매가 끝난 상품을 장바구니에서 정리했습니다.");
+    }
     document.documentElement.dataset.page = page;
     shell(page);
     let html, title;
@@ -334,8 +340,8 @@ document.addEventListener("click", async (event) => {
       next?.focus({ preventScroll: true });
     } else if (b.dataset.add) {
       add(b.dataset.add, b.dataset.detail ? db.qty : 1);
-      toast("장바구니에 담았습니다.");
       if (b.dataset.detail) go("cart");
+      else toast("장바구니에 담았습니다.");
     } else if (b.dataset.remove) {
       delete db.cart[b.dataset.remove];
       saved();
