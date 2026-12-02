@@ -19,6 +19,8 @@ import {
 import {
   shell,
   hero,
+  heroSlides,
+  updateCardAvailability,
   home,
   shop,
   storeDirectory,
@@ -105,7 +107,7 @@ function zipCheck(el) {
     denied =
       v.length === 5 && db.catalog.config.blocked.some((s) => v.startsWith(s));
   el.setCustomValidity(
-    denied ? "이 우편번호는 예시 배송 제외 지역입니다." : "",
+    denied ? "이 우편번호로는 배송할 수 없습니다." : "",
   );
   const hint = $("#zipcheck");
   if (hint) {
@@ -115,7 +117,7 @@ function zipCheck(el) {
         ? ""
         : denied
           ? "배송 제외 지역입니다. 다른 수령지를 입력해 주세요."
-          : "예시 배송 가능 지역입니다.";
+          : "배송 가능한 우편번호입니다.";
   }
 }
 function errorAt(el, msg) {
@@ -332,6 +334,7 @@ function add(id, count) {
   saved();
   track("add_to_cart", id);
   shell(route().split("/")[0]);
+  updateCardAvailability();
 }
 const inquiryRequests = new WeakMap();
 async function readProductInquiries(button, refresh = false) {
@@ -503,8 +506,10 @@ document.addEventListener("click", async (event) => {
       }
     } else if (b.hasAttribute("data-slide")) {
       const direction = b.dataset.slide;
-      db.slide = (db.slide + Number(direction) + 3) % 3;
+      const count = heroSlides().length;
+      db.slide = (db.slide + Number(direction) + count) % count;
       $("#heroarea").innerHTML = hero();
+      $("#campaign-status").textContent = (db.slide + 1) + " / " + count + " · " + sku(heroSlides()[db.slide].id).name;
       $('#heroarea button[data-slide="' + direction + '"]').focus({
         preventScroll: true,
       });

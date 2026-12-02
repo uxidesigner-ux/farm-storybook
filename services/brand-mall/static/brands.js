@@ -1,3 +1,4 @@
+import { customPack } from "./shared.js";
 import {
   db,
   esc,
@@ -34,7 +35,7 @@ export const stores = {
     notes: "주방 노트",
     editorial: "상자를 열면<br>한 끼가 보입니다",
     editorialProduct: "tablebox",
-    editorialAlt: "주방에서 오나리 상자를 열자 넓은 칸에 대추방울토마토, 옆 칸에 루꼴라가 보이는 모습",
+    editorialAlt: "열린 오나리 상자의 넓은 칸에 담긴 대추방울토마토와 옆 칸의 루꼴라",
     editorialCaption: "대추방울토마토 1.5 kg과 루꼴라 50 g을 따로 담았어요. 먹을 만큼씩 덜어 한 접시에 올려 보세요.",
     text: "재료 그림과 오나리 심벌을 넣은 종이 라벨을 사용합니다.",
   },
@@ -48,7 +49,7 @@ export const stores = {
     order: ["tablebox", "rocket", "tomato", "butterhead"],
     notes: "상차림 노트",
     editorial: "식탁에 닿기 전,<br>상자를 여는 순간",
-    editorialAlt: "식탁에서 헤칼레 상자의 뚜껑을 열어 두 칸에 담긴 대추방울토마토와 루꼴라를 꺼내기 전 모습",
+    editorialAlt: "식탁 위에 열린 헤칼레 상자와 두 칸에 나눠 담긴 대추방울토마토와 루꼴라",
     editorialCaption: "한쪽에는 대추방울토마토 1.5 kg, 다른 쪽에는 루꼴라 50 g을 담았어요.",
     text: "버건디와 아이보리로 구성한 선물 포장입니다.",
   },
@@ -65,7 +66,7 @@ export const stores = {
     editorial: "포장 너머로<br>잎을 봅니다",
     editorialAlt: "에르사의 투명한 포장 너머로 가늘게 갈라진 루꼴라 잎과 줄기가 보이는 모습",
     editorialCaption: "투명한 봉투 사이로 루꼴라 잎의 갈라진 가장자리와 가느다란 줄기를 살펴보세요.",
-    text: "투명 포장과 남색 라벨이 원물의 모양을 드러냅니다.",
+    text: "흰 라벨 옆 투명한 포장으로 원물의 모양과 색이 보입니다.",
   },
 };
 export const experience = () => stores[db.catalog.config.theme];
@@ -74,12 +75,16 @@ export const recorded = (p) =>
     p.harvestDate ? "수확 " + p.harvestDate : "수확일 미등록",
     p.packDate ? "포장 " + p.packDate : "포장일 미등록",
   ].join(" · ");
-export function signatureHero(slide, pager = "", caption = "") {
-  const s = experience(),
-    p = sku(slide?.id || s.lead),
-    key = db.catalog.config.theme;
-  const customBox = p.photo.startsWith("mix:");
-  return `<div class="hero brandcover cover-${key}"><div class="coverphoto">${productPhoto(p, { big: true, priority: true, campaign: true })}</div><div class="covercopy"><h1>${customBox ? esc(p.name) : slide?.title || s.title}</h1><p>${customBox ? esc(p.composition) : esc(slide?.copy || s.intro)}</p><div class="coveroffer">${esc(p.weight)} · ${money(p.price)}</div>${link("item/" + p.id, "상품 살펴보기 " + icon("arrow", 17), "btn primary")}</div>${pager}</div><div class="herocap"><span>${caption || (key === "onari" ? esc(p.prepTime) : key === "ersa" ? esc(p.batch) + " · " + recorded(p) : esc(p.use))}</span><span>상품 구성 · AI 연출</span></div>`;
+export function signatureHero(slide, pager) {
+  const p = sku(slide.id), key = db.catalog.config.theme;
+  const changed = p.id === "tablebox" && (!p.contents?.length || customPack(p) || p.photo.startsWith("mix:"));
+  const stem = "/assets/home-" + key + "-" + p.id;
+  const image = changed ? productPhoto(p, { big: true, priority: true }) :
+    `<picture><source media="(max-width: 700px)" srcset="${stem}-mobile.webp"><img src="${stem}-1440.webp" srcset="${stem}-960.webp 960w, ${stem}-1440.webp 1440w, ${stem}-2160.webp 2160w" sizes="100vw" width="2160" height="720" alt="${esc(p.name)} · ${esc(p.composition)}" fetchpriority="high"></picture>`;
+  return `<div class="hero brandcover cover-${key}${changed ? " campaign-mix" : ""}">
+    <div class="coverphoto">${image}</div>
+    <div class="wide campaign-layout"><div class="covercopy"><h1>${changed ? esc(p.name) : slide.title}</h1><p>${esc(changed ? p.composition : slide.copy)}</p><div class="coveroffer">${esc(p.weight)} · ${money(p.price)}</div>${link("item/" + p.id, "상품 살펴보기 " + icon("arrow", 15), "btn primary")}</div>${pager}</div>
+  </div>`;
 }
 export function storeDirectory() {
   return `<section class="wide store-directory"><h1>브랜드 상점</h1><div class="directorygrid">${Object.entries(
@@ -87,7 +92,7 @@ export function storeDirectory() {
   )
     .map(
       ([key, s]) =>
-        `<a href="/stores/${key}/"><div class="directoryphoto">${productPhoto(sku(s.lead), { brand: key, big: true, campaign: true, decorative: true })}</div><div><img src="/assets/${key}.png" alt="${db.catalog.themes[key][0]}"><p>${db.catalog.themes[key][4]}</p><span>상점으로 ${icon("arrow", 16)}</span></div></a>`,
+        `<a href="/stores/${key}/"><div class="directoryphoto">${productPhoto(sku(s.lead), { brand: key, big: true, campaign: true, decorative: true })}</div><div><img src="/assets/${key}.png" alt="${db.catalog.themes[key][0]}"><p>${db.catalog.themes[key][4]}</p><span>상점 둘러보기 ${icon("arrow", 16)}</span></div></a>`,
     )
     .join("")}</div></section>`;
 }

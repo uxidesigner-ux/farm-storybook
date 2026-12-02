@@ -75,7 +75,7 @@ let browser;
     await p.getByRole("heading", { level: 1, name: /루꼴라/ }).waitFor();
     check(
       "루꼴라 배너에 밀감 선별 수치 없음 " + w,
-      !(await p.locator(".herocap").innerText()).includes("86"),
+      (await p.locator(".herocap").count()) === 0,
     );
     await p.getByRole("button", { name: "이전 배너" }).click();
     await p.getByRole("link", { name: "상품 살펴보기" }).click();
@@ -170,7 +170,7 @@ let browser;
       check(
         "혼합 카드의 개별 중량",
         (
-          await p.locator('.product:has([data-add="tablebox"])').innerText()
+          await p.locator('.shop .product:has([data-add="tablebox"])').innerText()
         ).includes("대추방울토마토 1.5 kg + 루꼴라 50 g"),
       );
       const granted = await p

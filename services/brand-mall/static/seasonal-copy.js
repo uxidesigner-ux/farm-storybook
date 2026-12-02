@@ -254,7 +254,7 @@ export function seasonalGuide(p) {
         p.weight +
           " 한 팩을 " +
           p.portion +
-          " 나눠 쓰는 예시입니다. 먹을 양에 맞춰 덜어 보세요.",
+          " 나눠 쓸 수 있어요. 한 끼에 먹을 만큼 덜어 보세요.",
       ],
     ],
   };

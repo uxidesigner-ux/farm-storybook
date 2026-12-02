@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 export const $ = (s) => document.querySelector(s);
 export const esc = (v) =>
   String(v ?? "").replace(
@@ -57,38 +58,7 @@ export const db = {
 };
 export const saveCart = () =>
   localStorage.setItem(storageKey("harvest-cart"), JSON.stringify(db.cart));
-export const icon = (name, size = 22) => {
-  const paths = {
-    bag: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
-    share: '<path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2"/>',
-    heart:
-      '<path d="M20.7 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.7-8.3a5.5 5.5 0 0 0 0-7.8Z"/>',
-    person:
-      '<circle cx="12" cy="7" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',
-    next: '<path d="m9 5 7 7-7 7"/>',
-    prev: '<path d="m15 5-7 7 7 7"/>',
-    arrow: '<path d="M3 12h17m-7-7 7 7-7 7"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    minus: '<path d="M5 12h14"/>',
-    close: '<path d="m6 6 12 12M18 6 6 18"/>',
-    leaf: '<path d="M20 3C9 2 3 6 4 13c1 7 11 7 14-1 1-2 2-6 2-9ZM4 21 15 9"/>',
-    book: '<path d="M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2ZM12 6v15"/>',
-    truck:
-      '<path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
-    check: '<path d="m4 12 5 5L20 6"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
-    box: '<path d="m12 2 9 5v11l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v11M8 4l9 5"/>',
-  };
-  return (
-    '<svg aria-hidden="true" width="' +
-    size +
-    '" height="' +
-    size +
-    '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">' +
-    (paths[name] || "") +
-    "</svg>"
-  );
-};
+export { icon } from "./icons.js";
 export const link = (url, label, cls = "btn") =>
   '<a href="#' + esc(url) + '" class="' + cls + '">' + label + "</a>";
 export const input = (label, name, type = "text", value = "", extra = "") =>
@@ -167,8 +137,8 @@ export const photo = (name, alt = "", big = false, priority = false) => {
   if (name === "duo")
     return (
       '<div class="duophoto">' +
-      photo("bowl", "밀감 예시") +
-      photo("orange", "오렌지 예시") +
+      photo("bowl", "밀감") +
+      photo("orange", "오렌지") +
       "</div>"
     );
   const story = name.startsWith("story-");
@@ -195,7 +165,7 @@ export const photo = (name, alt = "", big = false, priority = false) => {
           : ["orchard", "grove"].includes(name)
             ? [480, 960, 1680]
             : [400, 820];
-  const revision = name.startsWith("pack-") ? "?series=2" : "";
+  const revision = /(^|-)ersa-/.test(name) ? "?series=white" : name.startsWith("pack-") ? "?series=2" : "";
   const url = (width) => "/assets/" + name + "-" + width + ".webp" + revision;
   let sizes =
     name.endsWith("-unboxing")
@@ -266,7 +236,7 @@ export function productPhoto(
       p.name +
       " · " +
       p.composition +
-      " 포장 연출";
+      " 포장";
   const pack = (id, alt) =>
     photo("pack-" + brand + "-" + id, alt, big, priority);
   if (
@@ -275,7 +245,7 @@ export function productPhoto(
   )
     return photo(p.photo, p.name, big, priority);
   if (p.id === "tablebox" && !p.contents?.length)
-    return photo(p.photo, p.name + " 원물 참고 사진", big, priority);
+    return photo(p.photo, p.name + " 구성 원물", big, priority);
   if (customPack(p)) {
     return `<div class="live-packs" ${decorative ? 'aria-hidden="true"' : 'role="img" aria-label="' + esc(title) + '"'}>${p.contents.map((row) => `<div>${pack(row.id, "")}<small>${esc(row.name || sku(row.id)?.name || "")}${row.weight ? " · " + esc(row.weight) : ""} × ${row.count}</small></div>`).join("")}</div>`;
   }

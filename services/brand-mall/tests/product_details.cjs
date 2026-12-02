@@ -173,7 +173,7 @@ let browser;
           .click();
         assert(
           await page
-            .getByText("확인 자료 등록 전", { exact: true })
+            .getByText("원산지와 생산자를 아직 확인하지 못했습니다.", { exact: true })
             .isVisible(),
         );
         await page
@@ -320,11 +320,11 @@ let browser;
     .locator(".pd-answer")
     .getByText(/물기를 가볍게 제거한 뒤 냉장 보관하세요/)
     .waitFor();
-  await buyer.getByRole("button", { name: "포장 시안" }).click();
+  await buyer.getByRole("button", { name: "포장 보기" }).click();
   await buyer.locator('.choice [data-qty="1"]').click();
   assert.equal(
     await buyer.locator('.gallery [aria-pressed="true"]').innerText(),
-    "포장 시안",
+    "포장 보기",
   );
   assert((await buyer.locator(".pd-answer").innerText()).includes("답변 완료"));
   await api("admin/sku", { id: "rocket", portion: "10 g씩 5회" });
@@ -387,12 +387,19 @@ let browser;
   ]);
   await p.getByRole("button", { name: "구성 원물", exact: true }).click();
   assert.equal(await p.locator(".producthero .compositephoto img").count(), 2);
+  assert.equal(await p.locator(".review-strip button").count(), 1);
+  const samples = p.locator("#feedbackBlock");
+  assert((await samples.innerText()).includes("루꼴라"));
+  assert(!(await samples.innerText()).includes("토마토"));
+  assert.equal(await samples.locator('img[src*="review-hecale-tablebox"]').count(), 0);
+  await p.locator(".sample-inquiry summary").first().click();
+  assert((await p.locator(".sample-inquiry[open] .sample-answer").innerText()).includes("버터헤드"));
+
   await p.locator(".mobilebuy [data-detail]").click();
   assert.deepEqual(
     await p.locator("dialog .sheet-parts .line-part").allTextContents(),
     ["루꼴라 50 g × 2팩", "버터헤드레터스 100 g × 1팩"],
   );
-  assert.equal(await p.locator(".review-strip button").count(), 1);
   await p.locator("[data-sheet-add]").click();
   await p.locator("[data-go-checkout]").click();
   await p.locator(".billitem .live-packs").waitFor();

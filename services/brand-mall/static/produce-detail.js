@@ -104,7 +104,7 @@ const guides = {
       ],
       [
         "뿌리까지 포함한 상품인가요?",
-        "이 판매 예시는 중량으로 구성합니다. 뿌리 부착 여부는 농가 출하 사양이 확정될 때 표시합니다.",
+        "표시 중량에 맞춰 담아요. 뿌리가 붙은 채로 출하되는지는 농가에서 확인한 뒤 안내할게요.",
       ],
     ],
   },
@@ -156,7 +156,7 @@ const guides = {
       ],
       [
         "꼭지가 붙어 오나요?",
-        "원물 사진은 열매의 모양을 보여주는 참고 사진입니다. 꼭지와 송이의 부착 상태는 출하 배치에 따라 달라질 수 있어요.",
+        "꼭지나 송이가 붙어 있는지는 출하 배치에 따라 달라질 수 있어요.",
       ],
     ],
   },
@@ -164,7 +164,7 @@ const guides = {
     title: "토마토의 과즙과 루꼴라의 향을 한 접시에",
     intro:
       "토마토를 먼저 자르고 루꼴라를 맨 마지막에 얹어보세요. 열매에서 나온 과즙은 드레싱에 어울리고, 물기를 뺀 잎은 식탁에 낼 때까지 모양을 잘 살릴 수 있어요.",
-    rawAlt: "토마토와 루꼴라 두 원물의 구성 참고 사진",
+    rawAlt: "대추방울토마토와 루꼴라 잎",
     points: [
       [
         "각각의 팩을 확인하세요",
@@ -204,7 +204,7 @@ const guides = {
     questions: [
       [
         "사진에 보이는 접시와 소품도 받나요?",
-        "배송 대상은 구성표에 적힌 원물입니다. 식탁 사진의 접시와 조리 재료, 포장 시안의 소품은 연출에 사용했습니다.",
+        "구성표에 적힌 채소만 배송돼요. 접시와 곁들이는 재료는 따로 준비해 주세요.",
       ],
       [
         "한 품목의 수확량이 부족하면 어떻게 되나요?",
@@ -335,7 +335,7 @@ function cultivationNotes(rows) {
   });
   return fold(
     "어떤 재배 자료를 참고했나요?",
-    "<p>스마트팜 상품 기획 때 참고한 재배 자료입니다. 이 판매 예시에 공급할 농가의 실제 품종·재배 방식과 인증은 확인 전입니다.</p><ul>" +
+    "<p>아래 자료에서 품목별 재배 방식을 살펴볼 수 있어요. 공급 농가의 품종·재배 방식·인증 여부는 아직 확인되지 않았습니다.</p><ul>" +
       references.join("") +
       "</ul>",
   );
@@ -344,7 +344,7 @@ const packaging = {
   gounbat: ["크림색 띠지의 초록 심벌로 고운밭 포장을 알아볼 수 있어요.", "넓은 칸에는 토마토, 좁은 칸에는 루꼴라를 담고 크림색 띠지로 둘렀어요."],
   onari: ["종이 라벨의 재료 그림과 투명한 창으로 안에 든 채소를 확인할 수 있어요.", "크라프트 상자를 열면 토마토와 루꼴라가 칸을 나눠 담겨 있어요."],
   hecale: ["버건디 띠와 아이보리 라벨 사이로 채소의 모양이 보여요.", "버건디 상자 안에서 토마토와 루꼴라가 서로 눌리지 않도록 칸을 나눴어요."],
-  ersa: ["투명한 포장에 남색 ERSA 로고와 원물 그림이 있는 흰 라벨을 붙였어요.", "투명한 두 칸에 토마토와 루꼴라를 나눠 담아 뚜껑을 열기 전에도 두 재료가 보여요."],
+  ersa: ["투명한 포장에 흰 라벨을 붙였어요. 작은 회색 로고 곁으로 원물의 색이 보여요.", "투명한 두 칸에 토마토와 루꼴라를 나눠 담아 뚜껑을 열기 전에도 두 재료가 보여요."],
 };
 function packagingCopy(brand, p) {
   if (customPack(p)) return "현재 구성에 맞춰 품목별 포장과 팩 수를 표시했어요.";
@@ -352,7 +352,7 @@ function packagingCopy(brand, p) {
 }
 function contentsTable(p, rows) {
   return `<section class="pd-contents" id="insidePack"><h2>${p.id === "tablebox" ? "상자에 담기는 원물" : "한 팩의 구성"}</h2>
-  <table><caption class="pd-sr">${esc(p.name)} 판매 구성</caption><thead><tr><th scope="col">원물</th><th scope="col">팩당 중량</th><th scope="col">수량</th></tr></thead><tbody>${rows.map(({ product, count }) => `<tr><th scope="row">${esc(product.name)}<small>배치 ${esc(product.batch)}</small></th><td>${esc(product.weight)}</td><td>${count}팩</td></tr>`).join("")}</tbody><tfoot><tr><th scope="row" colspan="2">총 표시 중량</th><td>${esc(p.weight)}</td></tr></tfoot></table><p><strong>나누어 먹는 예시</strong> ${esc(p.portion)}</p></section>`;
+  <table><caption class="pd-sr">${esc(p.name)} 판매 구성</caption><thead><tr><th scope="col">원물</th><th scope="col">팩당 중량</th><th scope="col">수량</th></tr></thead><tbody>${rows.map(({ product, count }) => `<tr><th scope="row">${esc(product.name)}<small>배치 ${esc(product.batch)}</small></th><td>${esc(product.weight)}</td><td>${count}팩</td></tr>`).join("")}</tbody><tfoot><tr><th scope="row" colspan="2">총 표시 중량</th><td>${esc(p.weight)}</td></tr></tfoot></table><p><strong>나누어 먹는 분량</strong> ${esc(p.portion)}</p></section>`;
 }
 function recipePanel(p, r, rows) {
   const supplied = [],
@@ -369,7 +369,7 @@ function recipePanel(p, r, rows) {
       extra.push(product.name + " " + (needed - available) + " g");
   }
   extra.push(r.pantry);
-  return `<section class="pd-recipe" id="recipe"><figure>${storyPhoto(p, "dish", r.name + " 완성 예시")}<figcaption>${customPack(p) ? "조리에 사용할 구성 원물" : "조리 예시"} · AI 연출</figcaption></figure><div><p class="pd-meta">${esc(r.portions)} · ${esc(r.time)}</p><h2>${esc(r.name)}</h2><dl><dt>이 상품에서</dt><dd>${esc(supplied.join(", "))}</dd><dt>따로 준비</dt><dd>${esc(extra.join(", "))}</dd></dl>${list(r.steps, "ol")}</div></section>`;
+  return `<section class="pd-recipe" id="recipe"><figure>${storyPhoto(p, "dish", r.name)}<figcaption>${customPack(p) ? "상자에 담기는 재료" : "완성한 요리"}</figcaption></figure><div><p class="pd-meta">${esc(r.portions)} · ${esc(r.time)}</p><h2>${esc(r.name)}</h2><dl><dt>이 상품에서</dt><dd>${esc(supplied.join(", "))}</dd><dt>따로 준비</dt><dd>${esc(extra.join(", "))}</dd></dl>${list(r.steps, "ol")}</div></section>`;
 }
 export function productStory(p, selectionNote) {
   const rows = contentsFor(p),
@@ -380,12 +380,12 @@ export function productStory(p, selectionNote) {
   const pack = experience(),
     r = profile.recipe;
   return `<article class="pd-article" aria-label="${esc(p.name)} 상품설명">
-  <header class="pd-opening"><figure>${storyPhoto(p, "raw", profile.rawAlt)}<figcaption>구성 원물 · AI 연출</figcaption></figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(shelfLine(p, brand))}</h2><p>${esc(profile.intro)}</p></div></header>
+  <header class="pd-opening"><figure>${storyPhoto(p, "raw", profile.rawAlt)}<figcaption>채소의 생김새</figcaption></figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(shelfLine(p, brand))}</h2><p>${esc(profile.intro)}</p></div></header>
   <nav class="pd-links" aria-label="상품설명 바로가기"><button type="button" data-jump="insidePack">구성·분량</button><button type="button" data-jump="keeping">손질·보관</button><button type="button" data-jump="recipe">레시피</button></nav>
   <section class="pd-points"><h2>고를 때 살펴볼 점</h2><dl>${profile.points.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>
   ${contentsTable(p, rows)}
   <aside class="pd-note"><h3>${esc(theme()[0])}의 ${esc(pack.notes)}</h3><p>${esc(brand === "gounbat" && p.photo.startsWith("mix:") ? "구성표의 품목을 하나씩 꺼내 각 팩의 상태를 확인해 보세요. 눌린 곳과 무른 곳은 품목별로 살펴보면 구분하기 쉽습니다." : brandComments[brand][p.id] || shelfLine(p, brand))}</p>${fold("배치 " + p.batch + " 선별 기록 보기", selectionNote)}</aside>
-  <section class="pd-parcel"><figure>${productPhoto(p, { big: true })}<figcaption>브랜드 포트폴리오 · AI 포장 시안</figcaption></figure><div><h2>${esc(theme()[0])}의 포장</h2><p>${esc(packagingCopy(brand, p))}</p><p>판매 구성 · ${esc(p.composition)}. 실제 출하 포장 사양은 농가 확정 후 안내합니다.</p></div></section>
+  <section class="pd-parcel"><figure>${productPhoto(p, { big: true })}<figcaption>포장과 구성</figcaption></figure><div><h2>${esc(theme()[0])}의 포장</h2><p>${esc(packagingCopy(brand, p))}</p><p>판매 구성 · ${esc(p.composition)}. 실제 출하 포장 사양은 농가 확정 후 안내합니다.</p></div></section>
   <section class="pd-care" id="keeping"><h2>${p.photo.startsWith("mix:") ? "원물별 손질과 보관" : "받은 날부터 남은 분량까지"}</h2><dl>${profile.handling.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="pd-storage"><strong>보관 안내</strong> ${esc(p.storage)}</p></section>
   ${recipePanel(p, r, rows)}
   <section class="pd-questions"><h2>구매 전 궁금한 점</h2>${profile.questions.map(([q, a]) => fold(q, `<p>${esc(a)}</p>`)).join("")}${cultivationNotes(rows)}</section>

@@ -17,6 +17,8 @@ from catalog import (
 )
 
 KST = timezone(timedelta(hours=9))
+FULFILLMENT_STAGES = ("결제완료", "발주전달", "농가수신", "포장", "출고", "배송완료")
+PAID_STATUSES = frozenset(FULFILLMENT_STAGES + ("취소요청", "반품요청", "재발송"))
 
 
 class StorageUnavailable(RuntimeError):
@@ -60,6 +62,19 @@ def review_signature(quote, brand):
 
 def now():
     return datetime.now(KST).isoformat(timespec="seconds")
+
+
+def order_timestamp(order):
+    value = order.get("created")
+    if not isinstance(value, str):
+        return None
+    if value.endswith("Z"):
+        value = value[:-1] + "+00:00"  # Python 3.9 needs the numeric UTC offset.
+    try:
+        created = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return created if created.tzinfo is not None else None
 
 
 def cutoff_for(created, cfg):
@@ -175,8 +190,11 @@ class CommerceAdapter:
                     )
             for order in self.all(c, "order"):
                 if "cutoffAt" not in order:
+                    created = order_timestamp(order)
+                    if created is None:
+                        continue
                     order.setdefault("brand", cfg["theme"])
-                    order["cutoffAt"] = cutoff_for(order["created"], cfg)
+                    order["cutoffAt"] = cutoff_for(created.isoformat(), cfg)
                     order["legacyCutoff"] = True
                     self.put(c, "order", order["id"], order)
         if not self.passfile.exists():
@@ -377,8 +395,37 @@ class CommerceAdapter:
             "composition": " + ".join(components),
         }
 
+    def popular_by_brand(self, c, sku_ids):
+        end = datetime.now(KST)
+        start = end - timedelta(days=30)
+        totals = {brand: {} for brand in THEMES}
+        for order in self.all(c, "order"):
+            brand = order.get("brand")
+            if (
+                order.get("channel") != "brand"
+                or brand not in totals
+                or order.get("status") not in PAID_STATUSES
+            ):
+                continue
+            created = order_timestamp(order)
+            if created is None or not start <= created <= end:
+                continue
+            settled = settlement(order)
+            if settled["unknown"]:
+                continue
+            counts = totals[brand]
+            for line in settled["lines"]:
+                sku = line["id"]
+                if sku in sku_ids and line["kept"] > 0:
+                    counts[sku] = counts.get(sku, 0) + line["kept"]
+        return {
+            brand: sorted(counts, key=lambda sku: (-counts[sku], sku))
+            for brand, counts in totals.items()
+        }
+
     def catalog(self, c):
         cfg = self.cfg(c)
+        skus = [p for p in self.all(c, "sku") if p["id"] in CATEGORY]
         public = {
             k: cfg[k]
             for k in (
@@ -397,6 +444,7 @@ class CommerceAdapter:
         return dict(
             config=public,
             themes=THEMES,
+            popularByBrand=self.popular_by_brand(c, {p["id"] for p in skus}),
             categories=list(SHELVES),
             components=COMPONENTS,
             componentStock={
@@ -410,7 +458,7 @@ class CommerceAdapter:
                     stock=self.stock(cfg, p),
                     category=CATEGORY[p["id"]],
                 )
-                for p in self.all(c, "sku")
+                for p in skus
             ],
         )
 
@@ -557,7 +605,7 @@ class CommerceAdapter:
         )
         require(
             not any(z.startswith(prefix) for prefix in cfg["blocked"]),
-            "현재 예시 배송 제외 지역입니다. 다른 주소를 입력해 주세요.",
+            "이 우편번호로는 배송할 수 없어요. 다른 배송지를 입력해 주세요.",
         )
         require(
             d.get("agree") is True, "주문 처리와 배송을 위한 필수 동의를 확인해 주세요."
@@ -661,7 +709,6 @@ class CommerceAdapter:
             o["status"] = state
             o["history"].append([state, now(), actor])
 
-        stages = ["결제완료", "발주전달", "농가수신", "포장", "출고", "배송완료"]
         if (
             action
             in ("advance", "reship_delivered", "refund", "close", "reship", "claim")
@@ -693,7 +740,9 @@ class CommerceAdapter:
                 not o.get("hold"),
                 "회수 대상 주문입니다. 고객과 취소·환불을 처리해 주세요.",
             )
-            require(status in stages[:-1], "다음 출고 단계로 진행할 수 없습니다.")
+            require(
+                status in FULFILLMENT_STAGES[:-1], "다음 출고 단계로 진행할 수 없습니다."
+            )
             if status == "출고" and d.get("expectedStatus") != status:
                 raise DispatchChanged("배송 완료를 확인하려면 최신 주문을 열어 주세요.")
             if d.get("tracking") and status != "포장":
@@ -705,7 +754,7 @@ class CommerceAdapter:
                     any(p["qty"] > o["returned"].get(p["id"], 0) for p in o["lines"]),
                     "포장할 수량이 없습니다. 환불 내역을 확인해 주세요.",
                 )
-            nxt = stages[stages.index(status) + 1]
+            nxt = FULFILLMENT_STAGES[FULFILLMENT_STAGES.index(status) + 1]
             if nxt == "출고":
                 tr = field(d, "tracking")
                 require(

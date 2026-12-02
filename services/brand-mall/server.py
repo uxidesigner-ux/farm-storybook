@@ -817,7 +817,7 @@ class Handler(BaseHTTPRequestHandler):
             preload = ""
             if brand and p["id"] in COMPONENTS.values():
                 im = "/assets/pack-" + brand + "-" + p["id"]
-                revision = "?series=2"
+                revision = "?series=white" if brand == "ersa" else "?series=2"
                 preload = (
                     f'<link rel="preload" as="image" href="{im}-320.webp{revision}" '
                     f'imagesrcset="{im}-320.webp{revision} 320w, {im}-620.webp{revision} 620w" '

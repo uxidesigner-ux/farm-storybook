@@ -43,9 +43,9 @@ export function shell(page) {
   document.documentElement.dataset.brand = c.theme;
   if (page === "stores") {
     $("#shell").innerHTML =
-      '<header><div class="wide mast"><strong>창립 수확 예약</strong><small>로컬 미리보기</small></div></header>';
+      '<header><div class="wide mast"><strong>창립 수확 예약</strong><small>제철 채소</small></div></header>';
     $("#foot").innerHTML =
-      '<div class="wide footinner"><p>상품·가격·수확 일정은 예시입니다.</p><a class="plain" href="/admin">운영 센터</a></div>';
+      '<div class="wide footinner"><p>주문 내역은 주문한 브랜드 상점에서 확인하세요.</p><a class="plain" href="/admin">운영 센터</a></div>';
     return;
   }
   if (["admin", "farm", "farm-note"].includes(page)) {
@@ -68,7 +68,7 @@ export function shell(page) {
     title +
     "</a>";
   $("#shell").innerHTML =
-    '<div class="ribbon"><div class="wide"><span>창립 수확 예약 <i></i> 스마트팜 채소 · 모의 상점</span>' +
+    '<div class="ribbon"><div class="wide"><span>창립 수확 예약 <i></i> 스마트팜 채소</span>' +
     link("alert", "출시 알림 신청 " + icon("next", 12), "") +
     '</div></div><header><div class="wide mast">' +
     link("home", brand(), "logo") +
@@ -83,7 +83,7 @@ export function shell(page) {
     '<a class="tool basket" href="#cart" aria-label="장바구니 ' +
     count +
     '개">' +
-    icon("bag") +
+    icon("cart") +
     "<span>장바구니</span><em>" +
     count +
     "</em></a></div></div></header>";
@@ -98,7 +98,7 @@ export function shell(page) {
     link("admin", "운영자", "plain") +
     '<a class="plain" href="/stores/">브랜드 상점 전체</a>' +
     '<a class="plain" href="/assets/produce-credits.txt">사진 출처</a>' +
-    "<small>출시 전 미리보기 · 결제 준비 중<br>상품, 가격, 선별 기록과 출고 일정은 예시입니다.</small></div></div>";
+    "</div></div>";
 }
 export const stories = [
   {
@@ -122,18 +122,37 @@ function proof(p) {
     s = p.note;
   return {
     gounbat: s
-      ? "예시 선별 기록 · " + s.checked + "개 중 " + s.selected + "개 선택"
+      ? "모의 선별 기록 · " + s.checked + "개 중 " + s.selected + "개 선택"
       : "선별 기준 · " + p.criterion,
     onari: "나누어 먹는 분량 · " + p.portion,
     hecale: "상차림 제안 · " + p.serve,
     ersa: "배치 " + p.batch + " · " + recorded(p),
   }[cfg.theme];
 }
+export function heroSlides() {
+  const store = experience();
+  const order = db.catalog.config.theme === "gounbat"
+    ? [...stories.map(story => story.id), "tablebox"]
+    : store.order;
+  return order.filter(id => sku(id)).map((id, index) => {
+    const p = sku(id);
+    if (!index) return { id, title: store.title, copy: store.intro };
+    const headline = {
+      rocket: "끝에 남는 알싸함,<br>루꼴라",
+      butterhead: "부드러운 잎을 한 장씩,<br>버터헤드레터스",
+      tomato: "한입에 톡,<br>대추방울토마토",
+      tablebox: "토마토와 루꼴라,<br>한 상자에",
+    };
+    return { id, title: headline[id], copy: shelfLine(p, db.catalog.config.theme) };
+  });
+}
 export function hero() {
-  if (db.catalog.config.theme !== "gounbat") return signatureHero();
-  const slide = stories[db.slide];
-  const pager = `<div class="pager" aria-label="배너 탐색"><button aria-label="이전 배너" data-slide="-1">${icon("prev", 15)}</button><span aria-live="polite"><strong>0${db.slide + 1}</strong> / 03</span><button aria-label="다음 배너" data-slide="1">${icon("next", 15)}</button></div>`;
-  return signatureHero(slide, pager, esc(proof(sku(slide.id))));
+  const slides = heroSlides();
+  if (!slides.length) return "";
+  const index = db.slide % slides.length;
+  const count = n => String(n).padStart(2, "0");
+  const pager = slides.length > 1 ? `<nav class="campaign-controls" aria-label="배너 탐색"><button type="button" aria-label="이전 배너" data-slide="-1">${icon("prev", 14)}</button><span aria-hidden="true"><strong>${count(index + 1)}</strong> / ${count(slides.length)}</span><button type="button" aria-label="다음 배너" data-slide="1">${icon("next", 14)}</button></nav>` : "";
+  return signatureHero(slides[index], pager);
 }
 function per100(p) {
   const unit = p.weight.match(/^([\d.]+)\s*(kg|g)$/i);
@@ -141,13 +160,46 @@ function per100(p) {
   const grams = Number(unit[1]) * (unit[2].toLowerCase() === "kg" ? 1000 : 1);
   return grams ? "100 g당 " + money(Math.round((p.price * 100) / grams)) : "";
 }
-function card(p) {
-  const meta = shelfLine(p, db.catalog.config.theme);
-  return `<article class="product"><a class="cardlink" href="#item/${p.id}"><div class="cardphoto">${productPhoto(p)}</div><div class="cardtext"><h3>${esc(p.name)}</h3><div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div><p class="cardmeta">${esc(meta)}</p>${p.id === "tablebox" ? `<small class="card-parts">${esc(p.composition)}</small>` : ""}</div></a>
- <button class="tileadd" data-add="${p.id}" aria-label="${esc(p.name)} 1${saleUnit(p.id)} 담기" ${p.stock ? "" : "disabled"}>${icon("bag", 16)} ${p.stock ? "담기" : "예약 마감"}</button></article>`;
+function cartAction(p) {
+  const { limit, reason } = purchaseAllowance(p);
+  const label = limit ? p.name + " 1" + saleUnit(p.id) + " 담기" : p.name + " · " + reason;
+  return { label, reason, disabled: !limit };
 }
-const cards = (items) =>
-  '<div class="grid-products">' + items.map(card).join("") + "</div>";
+export function updateCardAvailability() {
+  for (const button of document.querySelectorAll(".quick-cart")) {
+    const { label, reason, disabled } = cartAction(sku(button.dataset.add));
+    if (disabled && document.activeElement === button) button.closest("article").querySelector("h3 a")?.focus({ preventScroll: true });
+    button.disabled = disabled;
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    const message = button.closest("article").querySelector(".card-availability");
+    message.textContent = reason;
+    message.hidden = !reason;
+  }
+}
+function card(p, popular = false) {
+  const target = "#item/" + p.id;
+  const { label, reason, disabled } = cartAction(p);
+  return `<article class="${popular ? "product popular-product" : "product"}">
+    <a class="${popular ? "popular-link" : "cardlink"}" href="${target}" aria-label="${esc(p.name)} 상품 보기"><div class="cardphoto">${productPhoto(p, { decorative: true })}</div></a>
+    <div class="cardtext"><div class="card-heading"><h3><a href="${target}">${esc(p.name)}</a></h3><button type="button" class="quick-cart ${popular ? "popular-add" : "tileadd"}" data-add="${p.id}" title="${esc(label)}" aria-label="${esc(label)}" ${disabled ? "disabled" : ""}>${icon("cart", 19)}</button></div>
+    <div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div>
+    <p class="cardmeta">${esc(shelfLine(p, db.catalog.config.theme))}</p>${p.id === "tablebox" ? `<small class="card-parts">${esc(p.composition)}</small>` : ""}<small class="card-availability" ${reason ? "" : "hidden"}>${esc(reason)}</small></div></article>`;
+}
+const cards = (items, popular = false) =>
+  '<div class="grid-products">' + items.map(p => card(p, popular)).join("") + "</div>";
+function popularShelf() {
+  const history = db.catalog.popularByBrand?.[db.catalog.config.theme] || [];
+  const ranked = history.map(sku).filter(p => p?.stock);
+  const rankedIds = new Set(ranked.map(p => p.id));
+  const rest = orderedProducts().filter(p => !rankedIds.has(p.id));
+  const items = [...ranked, ...rest.filter(p => p.stock), ...rest.filter(p => !p.stock)].slice(0, 4);
+  const basis = ranked.length >= 4 ? "최근 30일간 주문 수량이 많은 상품이에요."
+    : ranked.length ? `최근 30일간 많이 주문한 ${ranked.length}종과 브랜드가 추천하는 상품이에요.`
+      : history.length ? "많이 주문한 상품은 지금 품절이에요. 함께 살펴볼 제철 상품을 골랐어요."
+      : "최근 30일 주문 기록이 없어 브랜드 추천 상품을 보여드려요.";
+  return `<section class="shelf popular-shelf" aria-labelledby="popular-title"><div class="sectitle"><div><h2 id="popular-title">지금 가장 인기 있는 상품</h2><p>${basis}</p></div></div>${cards(items, true)}</section>`;
+}
 function orderedProducts() {
   const lead = experience().order;
   return [
@@ -169,11 +221,11 @@ export function home() {
     : productPhoto(subject, { big: true });
   const editorialCopy = matchesPhoto
     ? s.editorialCaption
-    : esc(subject.composition) + " 구성의 브랜드 포장 시안입니다.";
+    : esc(subject.composition) + " 구성으로 담았어요.";
   return (
-    '<div class="wide"><section id="heroarea" aria-label="이번 계절의 상품">' +
+    '<section id="heroarea" aria-label="이번 계절의 상품">' +
     hero() +
-    '</section><section class="shelf"><div class="sectitle"><div><h2>' +
+    '</section><span id="campaign-status" class="campaign-status" role="status"></span><div class="wide">' + popularShelf() + '<section class="shelf catalog-shelf"><div class="sectitle"><div><h2>' +
     s.shelf +
     "</h2><p>" +
     s.caption +
@@ -191,7 +243,7 @@ export function home() {
     s.editorial +
     "</h2><p>" +
     editorialCopy +
-    "</p><small>포트폴리오 · AI 포장 시안</small>" +
+    "</p>" +
     link("notes", s.notes + " 읽기 " + icon("arrow", 16), "textlink") +
     "</div></section></div>"
   );
@@ -250,7 +302,7 @@ export function notebook(p, stats = p.note, batch = p.batch) {
       icon("book", 18) +
       " 선별 노트</span><span>배치 " +
       esc(batch) +
-      " · 예시</span></div><h2>" +
+      "</span></div><h2>" +
       esc(p.criterion) +
       "</h2><p>" +
       esc(p.serve) +
@@ -261,11 +313,11 @@ export function notebook(p, stats = p.note, batch = p.batch) {
     icon("book", 18) +
     " 선별 노트</span><span>배치 " +
     esc(batch) +
-    " · 예시</span></div><h2>" +
+    "</span></div><h2>" +
     esc(p.criterion) +
     "</h2><p>" +
     esc(p.serve) +
-    '</p><div class="notegrid"><div><small>선별 기록</small><strong>' +
+    '</p><div class="notegrid"><div><small>모의 선별 기록</small><strong>' +
     stats.selected +
     " <em>/ " +
     stats.checked +
@@ -286,12 +338,12 @@ export function notes() {
     s.notes +
     '</h1><p class="lead">' +
     esc(p.use) +
-    "에 어울리는 " +
+    " · " +
     esc(p.name) +
-    "의 구성과 선별 기록입니다." +
+    "의 구성과 보관법을 살펴보세요." +
     '</p><div class="notes-layout"><figure class="readingphoto">' +
     productPhoto(p, { big: true, campaign: true, priority: true }) +
-    "<figcaption>판매 구성 · AI 연출 시안</figcaption></figure><div class='note-facts'>" +
+    "<figcaption>포장과 구성</figcaption></figure><div class='note-facts'>" +
     "<h2>" +
     esc(p.name) +
     "</h2><p>" +
@@ -301,9 +353,9 @@ export function notes() {
     notebook(p) +
     '</div></div><section class="brandstory"><h2>' +
     esc(theme()[0]) +
-    "의 약속</h2><p>" +
+    "의 선별 기록</h2><p>" +
     esc(theme()[4]) +
-    ". 상품을 고를 때 본 선별 기록을 동봉 노트와 주문 상세에도 담습니다.</p>" +
+    ". 선별 기록은 주문 상세와 동봉 노트에서도 확인할 수 있어요.</p>" +
     (p.verified
       ? "<p>이번 원물 · " + esc(p.origin) + " " + esc(p.producer) + "</p>"
       : "") +
@@ -346,7 +398,7 @@ function conditions(p) {
           "원산지·생산자",
           p.verified
             ? esc(p.origin) + " · " + esc(p.producer)
-            : "확인 자료 등록 전",
+            : "원산지와 생산자를 아직 확인하지 못했습니다.",
         ) +
         pair("판매 상점", esc(theme()[0])) +
         pair("허용 중량 편차", esc(p.tolerance)) +
@@ -364,12 +416,12 @@ function conditions(p) {
         "</dl>",
       true,
     ) +
-    whyBrand() +
+    whyBrand(p) +
     '<div id="shippingFacts">' +
     fold(
       "배송 지역과 출고 일정",
       "<dl>" +
-        pair("예상 출고일", date(db.catalog.ship) + " (예시)") +
+        pair("예상 출고일", date(db.catalog.ship)) +
         pair("도착 예상", "출고 후 택배 이동 상황에 따라 달라집니다.") +
         pair("주문 마감", "영업일 " + esc(c.cutoff)) +
         pair(
@@ -400,7 +452,7 @@ function conditions(p) {
           "대체 구성",
           "수확 사정으로 제안이 오면 후보 품목·수량과 차액을 확인한 뒤 직접 승인하거나 전체 취소를 선택하세요. 선택 대기 중에는 농가 발주가 보류됩니다.",
         ) +
-        "</dl><p>로컬 모의 주문에 적용하는 절차입니다. " +
+        "</dl><p>모의 주문의 처리 내역을 확인하세요. " +
         link("orders", "내 주문 조회", "textlink") +
         "</p>",
     )
@@ -408,13 +460,13 @@ function conditions(p) {
 }
 export function gallery(p, selected = 0) {
   const choices = [
-    ["pack", "상품 구성", "상품 구성 · AI 포장 연출"],
+    ["pack", "상품 구성", "판매 구성"],
     ...(customPack(p)
-      ? [["raw", "구성 원물", "현재 구성 원물 · AI 연출"]]
+      ? [["raw", "구성 원물", "상자에 담기는 채소"]]
       : [
-          ["dish", "식탁에서", "조리 예시 · AI 연출"],
-          ["pack", "포장 시안", "브랜드 포장 · AI 연출"],
-          ["raw", "원물 보기", "원물 · AI 연출"],
+          ["dish", "식탁에서", "식탁에 담아낸 모습"],
+          ["pack", "포장 보기", "상품 포장"],
+          ["raw", "원물 보기", "채소의 생김새"],
         ]),
   ];
   if (!choices[selected]) selected = 0;
@@ -438,7 +490,7 @@ function purchasePanel(p) {
   const c = db.catalog.config;
   const unit = saleUnit(p.id);
   const label = `${esc(p.name)} ${esc(p.weight)}`;
-  const shipping = `${date(db.catalog.ship)} 예상 출고 <small>예시 일정 · 영업일 ${esc(c.cutoff)} 예약 마감</small>`;
+  const shipping = `${date(db.catalog.ship)} 예상 출고 <small>영업일 ${esc(c.cutoff)} 예약 마감</small>`;
   const rows = [
     ["배송", shipping],
     ["배송비", money(c.shipping) + " · " + money(c.free) + " 이상 무료"],
@@ -449,7 +501,7 @@ function purchasePanel(p) {
       (p.id === "tablebox"
         ? '<span class="boxparts">' + esc(p.composition) + "</span>"
         : esc(p.composition)) +
-        "<small>표시된 사진은 브랜드 포장 시안입니다.</small>",
+        "<small>출하 포장은 농가 확인 후 안내합니다.</small>",
     ],
     ["판매 단위", "1" + unit],
     ["중량·용량", esc(p.weight)],
@@ -474,7 +526,7 @@ function purchasePanel(p) {
     <dl class="sale-facts">${rows.map(([k, v]) => pair(k, v)).join("")}${themeDetails(p)}</dl>
     <div class="purchase-option"><span>상품 선택</span><div class="choice"><div class="option-caption"><b>${label}</b><small>${limit ? "이번 주문에 추가 가능 " + limit + unit : esc(reason)}</small></div><div class="option-controls"><span>${money(p.price)}</span>${qty(db.qty, limit)}</div></div></div>
     <div class="buyactions"><div class="buy-total"><span>총 상품금액</span><strong aria-live="polite">${money(p.price * db.qty)}</strong></div><div class="purchase-buttons"><button class="favorite-item" type="button" data-favorite aria-label="상품 찜" aria-pressed="${localStorage.getItem(favoriteKey) === "1"}">${icon("heart")}</button><button class="btn primary" data-detail="1" ${limit ? `data-add="${esc(p.id)}"` : p.stock ? "data-sheet-cart" : "disabled"}>${limit ? "장바구니 담기" : p.stock ? "장바구니 보기" : "예약 마감"}</button></div></div>
-    <p class="sample">${esc(proof(p))} · 실결제 준비 중</p>
+    <p class="sample">${esc(proof(p))}</p>
   </section>`;
 }
 
@@ -505,9 +557,9 @@ export function item(p, productStory) {
     ) +
     '</section><section id="inquiryBlock"><div class="inquiry-heading"><h2>상품 문의</h2><button class="btn" type="button" data-inquiry-open>문의하기</button></div><p>' +
     esc(p.name) +
-    "의 구성·보관·배송에 대해 문의하세요. 응대 시간은 " +
+    "의 구성이나 손질이 궁금하면 문의를 남겨주세요. 응대 시간은 " +
     esc(c.replyHours) +
-    '입니다.</p><p class="community-hint">샘플 문의 3건 · 직접 남긴 문의는 아래 내 문의와 답변에서 확인하세요.</p>' +
+    '입니다.</p><p class="community-hint">아래 3건은 샘플 문의입니다. 작성한 문의는 ‘내 문의와 답변’에서 확인하세요.</p>' +
     sampleInquiries(p) +
     fold(
       "이 상품에 문의 남기기",
@@ -647,10 +699,10 @@ export function checkout(q) {
         ["mock", "모의 카드 승인"],
         ["fail", "결제 실패 시험"],
       ]) +
-      '<p class="sample">PG·네이버페이 실결제 준비 중</p>' +
+      '<p class="sample">모의 결제이며 실제 금액은 청구되지 않습니다.</p>' +
       fold(
         "주문 처리와 배송 정보 이용 안내",
-        "모의 주문 처리를 위해 수령인·연락처·주소를 로컬 운영 화면에 보관합니다. 농가는 전달된 발주에 한해 수령 정보를 확인할 수 있습니다. 예시 정보만 입력해 주세요.",
+        "모의 주문 처리를 위해 수령인·연락처·주소를 로컬 운영 화면에 보관합니다. 농가는 전달된 발주에 한해 수령 정보를 확인할 수 있습니다. 시험용 수령 정보를 입력해 주세요.",
       ) +
       '<label class="check"><input type="checkbox" name="agree" required> [필수] 주문 내용 및 배송 정보 이용에 동의합니다.</label><label class="check"><input type="checkbox" name="marketing"> [선택] 소진 시점에 두 번째 식탁 안내를 받습니다.</label>' +
       submit(money(q.total) + " 모의 결제") +
