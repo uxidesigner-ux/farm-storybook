@@ -345,6 +345,7 @@ let browser;
     await buyer.locator(".gallery .producthero .live-packs small").count(),
     2,
   );
+  assert((await buyer.locator(".pd-recipe .story-components").innerText()).includes("루꼴라 · 20 g × 1팩"));
   const ingredients = await buyer.locator(".pd-recipe dd").allTextContents();
   assert(ingredients[0].includes("루꼴라 20 g"));
   assert(ingredients[1].includes("루꼴라 30 g"));
@@ -359,6 +360,15 @@ let browser;
     ["2팩", "1팩"],
   );
   assert.equal(await p.locator(".pd-contents tfoot td").textContent(), "200 g");
+  for (const section of [".pd-opening", ".pd-recipe"]) {
+    const raw = p.locator(section + " .story-components");
+    assert.deepEqual(await raw.locator("small").allTextContents(), [
+      "루꼴라 · 50 g × 2팩", "버터헤드레터스 · 100 g × 1팩",
+    ]);
+    assert.deepEqual(await raw.locator("img").evaluateAll(imgs => imgs.map(i => i.getAttribute("src"))), [
+      "/assets/story-hecale-rocket-raw-400.webp", "/assets/story-hecale-butterhead-raw-400.webp",
+    ]);
+  }
   assert(!(await p.locator(".pd-article").innerText()).includes("토마토"));
   assert.equal(
     await p.locator(".pd-recipe h2").textContent(),

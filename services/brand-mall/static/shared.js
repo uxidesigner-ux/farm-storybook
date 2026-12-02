@@ -171,7 +171,8 @@ export const photo = (name, alt = "", big = false, priority = false) => {
       photo("orange", "오렌지 예시") +
       "</div>"
     );
-  const widths = name.startsWith("pack-")
+  const story = name.startsWith("story-");
+  const widths = story ? [400, 800, 1200] : name.startsWith("pack-")
     ? [320, 620]
     : name.startsWith("campaign-")
       ? [480, 960, 1440]
@@ -196,14 +197,22 @@ export const photo = (name, alt = "", big = false, priority = false) => {
             : [400, 820];
   const revision = name.startsWith("pack-") ? "?series=2" : "";
   const url = (width) => "/assets/" + name + "-" + width + ".webp" + revision;
-  const sizes =
+  let sizes =
     name.endsWith("-unboxing")
       ? "(max-width: 700px) 100vw, (max-width: 1392px) 50vw, 696px"
       : big
         ? "(max-width: 700px) 100vw, 70vw"
         : "(max-width: 700px) 48vw, 28vw";
+  if (story) {
+    const desktop = name.endsWith("-dish") ? "480px" : "min(96vw, 1010px)";
+    sizes = big ? "(max-width: 700px) 100vw, " + desktop : "96px";
+  }
+  // Reserve editorial image space before lazy images load.
+  const dimensions = story
+    ? ` width="1200" height="${name.endsWith("-raw") ? 800 : 1200}"`
+    : name.startsWith("pack-") ? ' width="620" height="620"' : "";
   return (
-    `<img class="ph ph-${esc(name)}" alt="${esc(alt)}" src="${url(widths[0])}" srcset="${widths.map((w) => url(w) + " " + w + "w").join(",")}" sizes="${sizes}" ` +
+    `<img class="ph ph-${esc(name)}"${dimensions} alt="${esc(alt)}" src="${url(widths[0])}" srcset="${widths.map((w) => url(w) + " " + w + "w").join(",")}" sizes="${sizes}" ` +
     (priority ? 'fetchpriority="high"' : 'loading="lazy"') +
     ">"
   );
@@ -226,6 +235,19 @@ export function customPack(p) {
     !hasSinglePack("tomato", 1500) ||
     !hasSinglePack("rocket", 50)
   );
+}
+// A changed assortment gets its current ingredient portraits, never a fixed recipe image.
+export function storyPhoto(p, role, alt, big = true, priority = false) {
+  const image = (id, kind, description) =>
+    photo("story-" + db.catalog.config.theme + "-" + id + "-" + kind, description, big, priority);
+  if (p.id === "tablebox" && !p.contents?.length) return photo(p.photo, alt, big, priority);
+  if (customPack(p) || p.photo.startsWith("mix:")) {
+    const parts = p.contents.map((row) =>
+      `<div>${image(row.id, "raw", "")}<small>${esc(row.name)} · ${esc(row.weight)} × ${row.count}팩</small></div>`
+    );
+    return `<div class="compositephoto story-components" role="img" aria-label="${esc(p.composition)}">${parts.join("")}</div>`;
+  }
+  return image(p.id, role, alt);
 }
 export function productPhoto(
   p,

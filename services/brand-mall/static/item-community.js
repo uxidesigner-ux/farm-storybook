@@ -3,7 +3,7 @@ import {
   esc,
   icon,
   money,
-  photo,
+  storyPhoto,
   productPhoto,
   purchaseAllowance,
   packDescription,
@@ -74,12 +74,6 @@ const stories = {
     "저녁에 쓸 팩만 먼저 열고 나머지는 냉장 보관했어요. 원물마다 나눠 담겨 있어 분량을 정하기 편했습니다.",
     "동봉 구성을 읽어 보고 나니 어느 재료를 먼저 쓸지 정하기 쉬웠어요. 남은 원물은 다음 끼니에 곁들였어요.",
   ],
-};
-const serving = {
-  rocket: "rocket-pizza",
-  butterhead: "butterhead-bowl",
-  tomato: "tomato-platter",
-  tablebox: "salad-serving",
 };
 const brandPromises = {
   gounbat: [
@@ -172,14 +166,10 @@ export function whyBrand() {
 }
 const dates = ["2026.11.30", "2026.11.28", "2026.11.26"],
   authors = ["민**", "서**", "유**"];
-function storyPhoto(p, i, big = false) {
-  if (i === 0 || (p.id === "tablebox" && p.photo.startsWith("mix:")))
-    return productPhoto(p, { big, decorative: false });
-  return photo(
-    i === 1 ? p.photo : serving[p.id] || p.id + "-dish",
-    p.name + (i === 1 ? " 원물 참고 사진" : " 식탁 활용 예시"),
-    big,
-  );
+function reviewPhoto(p, i, big = false) {
+  if (i === 0 || customPack(p)) return productPhoto(p, { big });
+  const raw = i === 1;
+  return storyPhoto(p, raw ? "raw" : "dish", p.name + (raw ? " 원물 예시" : " 조리 예시"), big);
 }
 function voteKey(p, i) {
   return storageKey("sample-help-" + p.id + "-" + i);
@@ -196,13 +186,13 @@ export function reviewRows(p, sort = "recent") {
   return order
     .map((i) => {
       const { mine, n } = votes(p, i);
-      return `<article class="sample-review"><div class="review-author"><small>샘플</small><b>${authors[i]}</b></div><div class="review-content"><small>${esc(theme()[0])} · ${esc(p.name)} ${esc(p.weight)}</small><p>${esc(samples[i])}</p>${!customPack(p) || i === 0 ? `<button class="review-photo" type="button" data-review-photo="${i}" aria-label="후기 예시 사진 ${i + 1} 크게 보기">${storyPhoto(p, i)}</button>` : ""}<div class="review-foot"><time>${dates[i]}</time><button type="button" data-helpful="${i}" aria-pressed="${mine}">도움돼요 ${n}</button></div></div></article>`;
+      return `<article class="sample-review"><div class="review-author"><small>샘플</small><b>${authors[i]}</b></div><div class="review-content"><small>${esc(theme()[0])} · ${esc(p.name)} ${esc(p.weight)}</small><p>${esc(samples[i])}</p>${!customPack(p) || i === 0 ? `<button class="review-photo" type="button" data-review-photo="${i}" aria-label="후기 예시 사진 ${i + 1} 크게 보기">${reviewPhoto(p, i)}</button>` : ""}<div class="review-foot"><time>${dates[i]}</time><button type="button" data-helpful="${i}" aria-pressed="${mine}">도움돼요 ${n}</button></div></div></article>`;
     })
     .join("");
 }
 export function sampleReviews(p) {
   if (!stories[p.id]) return "";
-  return `<p class="community-hint">후기 형식을 보여주는 샘플 3건입니다. 사진은 상품·활용 예시입니다.</p><div class="review-strip">${(customPack(p) ? [0] : [0, 1, 2]).map((i) => `<button class="review-photo" data-review-photo="${i}" aria-label="포토 후기 예시 ${i + 1} 크게 보기">${storyPhoto(p, i)}</button>`).join("")}</div><div class="review-toolbar"><strong>샘플 후기 3건</strong><label>정렬 <select data-review-sort><option value="recent">최근등록순</option><option value="helpful">도움순</option></select></label></div><div class="sample-reviews">${reviewRows(p)}</div>`;
+  return `<p class="community-hint">후기 형식을 보여주는 샘플 3건입니다. 사진은 상품·활용 예시입니다.</p><div class="review-strip">${(customPack(p) ? [0] : [0, 1, 2]).map((i) => `<button class="review-photo" data-review-photo="${i}" aria-label="포토 후기 예시 ${i + 1} 크게 보기">${reviewPhoto(p, i)}</button>`).join("")}</div><div class="review-toolbar"><strong>샘플 후기 3건</strong><label>정렬 <select data-review-sort><option value="recent">최근등록순</option><option value="helpful">도움순</option></select></label></div><div class="sample-reviews">${reviewRows(p)}</div>`;
 }
 export function sampleInquiries(p) {
   const unit = saleUnit(p.id),
@@ -238,7 +228,7 @@ export function communityAction(button, p) {
   }
   if (button.hasAttribute("data-review-photo")) {
     const i = Number(button.dataset.reviewPhoto);
-    dialog.innerHTML = `<header><h2 id="dialogTitle">포토 후기</h2><button data-dialog-close aria-label="닫기">${icon("close")}</button></header><div class="review-enlarged">${storyPhoto(p, i, true)}</div><p>${esc(stories[p.id][i])}</p><small>샘플 후기 · ${authors[i]} · ${dates[i]}</small>`;
+    dialog.innerHTML = `<header><h2 id="dialogTitle">포토 후기</h2><button data-dialog-close aria-label="닫기">${icon("close")}</button></header><div class="review-enlarged">${reviewPhoto(p, i, true)}</div><p>${esc(stories[p.id][i])}</p><small>샘플 후기 · ${authors[i]} · ${dates[i]}</small>`;
     if (!dialog.open) dialog.showModal();
     return true;
   }

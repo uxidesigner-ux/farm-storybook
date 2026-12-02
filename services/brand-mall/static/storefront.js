@@ -15,6 +15,7 @@ import {
   wrap,
   photo,
   productPhoto,
+  storyPhoto,
   saleUnit,
   packDescription,
   purchaseLine,
@@ -30,7 +31,7 @@ import {
   statusbox,
   storageKey,
 } from "./shared.js";
-import { shelfLine, seasonalSku } from "./seasonal-copy.js";
+import { shelfLine } from "./seasonal-copy.js";
 import { whyBrand, sampleReviews, sampleInquiries } from "./item-community.js";
 import { experience, signatureHero, brandGuide, recorded } from "./brands.js";
 export { storeDirectory } from "./brands.js";
@@ -406,30 +407,23 @@ function conditions(p) {
   );
 }
 export function gallery(p, selected = 0) {
-  const choices = [[null, "상품 구성", "상품 구성 · AI 포장 연출"]];
-  if (customPack(p)) {
-    choices.push([p.photo, "구성 원물", "구성 원물 참고 사진"]);
-  } else {
-    const dishes = {
-      tomato: "tomato-platter",
-      rocket: "rocket-pizza",
-      butterhead: "butterhead-bowl",
-      tablebox: "salad-serving",
-    };
-    choices.push(
-      [dishes[p.id] || p.id + "-dish", "식탁에서", "식탁 활용 참고 사진"],
-      [null, "포장 시안", "포트폴리오 포장 시안 · AI 연출"],
-      [
-        p.photo,
-        "원물 보기",
-        seasonalSku(p.id) ? "원물 · AI 연출" : "원물 참고 실사진",
-      ],
-    );
-  }
+  const choices = [
+    ["pack", "상품 구성", "상품 구성 · AI 포장 연출"],
+    ...(customPack(p)
+      ? [["raw", "구성 원물", "현재 구성 원물 · AI 연출"]]
+      : [
+          ["dish", "식탁에서", "조리 예시 · AI 연출"],
+          ["pack", "포장 시안", "브랜드 포장 · AI 연출"],
+          ["raw", "원물 보기", "원물 · AI 연출"],
+        ]),
+  ];
   if (!choices[selected]) selected = 0;
-  const [name, label, caption] = choices[selected];
-  return `<figure class="producthero${label === "포장 시안" ? " pack-closeup" : ""}">${name ? photo(name, p.name + " " + label + " 참고 사진", true, true) : productPhoto(p, { big: true, priority: true })}<figcaption>${caption}</figcaption></figure>
-    <div class="gallerytabs" aria-label="상품 사진">${choices.map(([im, text], i) => `<button data-photo="${i}" aria-pressed="${i === selected}"><span aria-hidden="true">${im ? photo(im, "") : productPhoto(p, { decorative: true })}</span>${text}</button>`).join("")}</div>`;
+  const render = ([role, label], thumb = false) =>
+    role === "pack"
+      ? productPhoto(p, { big: !thumb, priority: !thumb, decorative: thumb })
+      : storyPhoto(p, role, thumb ? "" : p.name + " · " + label, !thumb, !thumb);
+  return `<figure class="producthero">${render(choices[selected])}<figcaption>${choices[selected][2]}</figcaption></figure>
+    <div class="gallerytabs" aria-label="상품 사진">${choices.map((choice, i) => `<button data-photo="${i}" aria-pressed="${i === selected}"><span aria-hidden="true">${render(choice, true)}</span>${choice[1]}</button>`).join("")}</div>`;
 }
 function detailNavigation(variant) {
   const sections = [

@@ -1248,8 +1248,9 @@ html[data-page="notes"] .reading > p {
   height: auto;
   overflow: hidden;
 }
-.producthero.pack-closeup > .ph {
-  transform: scale(1.16);
+.detail .producthero > .ph,
+.detail .gallerytabs .ph {
+  object-fit: contain;
 }
 .live-packs {
   display: flex;
@@ -2431,8 +2432,53 @@ html:is([data-page="cart"], [data-page="checkout"])
   margin: 8px 0;
   text-align: right;
 }
-.detail .pd-opening figure {
-  aspect-ratio: 1010 / 670;
+/* Size story figures from their photographs; copy length never crops the subject. */
+.detail .pd-article :is(.pd-opening, .pd-parcel, .pd-recipe) figure {
+  align-self: center;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.detail .pd-article figure > :is(.ph, .story-components) {
+  position: static;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.detail .pd-article figure > .live-packs {
+  aspect-ratio: 1;
+  height: auto;
+}
+.detail .pd-article figcaption {
+  position: static;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.detail .pd-recipe figcaption {
+  padding-inline: 12px;
+}
+.story-components > div {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+}
+.detail .story-components > div > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.story-components small {
+  display: block;
+  padding: 4px;
+  text-align: center;
+  font-size: 12px;
+}
+.gallerytabs .story-components small {
+  display: none;
 }
 .detail #shippingFacts details {
   scroll-margin-top: 68px;
