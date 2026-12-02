@@ -187,6 +187,8 @@ class Flow(unittest.TestCase):
         self.action(i, "reship_delivered")
         o = self.admin.call("admin/data")["orders"][0]
         self.assertEqual(o["costs"]["reship"], 5000)
+        config = self.admin.call("admin/data")["config"]
+        self.assertEqual(config["weeks"][config["week"]]["M"]["reshipUsed"], 1)
         self.assertTrue(o["incident"])
         self.assertEqual(o["status"], "배송완료")
 

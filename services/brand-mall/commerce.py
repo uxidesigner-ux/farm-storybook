@@ -563,7 +563,7 @@ class CommerceAdapter:
                     )
                 for k, n in o["need"].items():
                     caps[k]["reshipUsed"] = caps[k].get("reshipUsed", 0) + n
-                store.put(c, "cfg", "store", cfg)
+                self.put(c, "cfg", "store", cfg)
                 o["tracking"] = field(d, "tracking")
                 o["costs"]["reship"] += integer(d.get("cost"), 1)
                 mark("재발송")
