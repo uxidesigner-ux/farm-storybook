@@ -158,6 +158,177 @@ PRODUCTS = [
 ]
 
 
+# Eight additional single-produce packs share the same component ledger as the original range.
+SEASONAL = [
+    (
+        "RM",
+        "romaine",
+        "미니 로메인",
+        "MINI ROMAINE",
+        150,
+        3980,
+        1050,
+        "샌드위치와 샐러드",
+        "도톰한 잎맥과 안쪽의 겹잎이 눌리지 않았는지 살펴요.",
+        "잎을 길게 나눠 요거트 드레싱에 찍어 보세요.",
+        "75 g씩 약 두 번",
+        "밑동 자르고 잎 사이 씻기",
+        "물기를 빼고 키친타월을 댄 용기에 냉장 보관하세요.",
+    ),
+    (
+        "SP",
+        "spinach",
+        "베이비 시금치",
+        "BABY SPINACH",
+        100,
+        3480,
+        900,
+        "마늘 오일 볶음",
+        "여린 잎끝이 무르지 않고 줄기가 꺾이지 않았는지 봐요.",
+        "팬에 마늘을 볶다가 마지막에 잎을 넣고 가볍게 뒤집어요.",
+        "50 g씩 약 두 번",
+        "줄기를 다듬고 헹구기",
+        "눌리지 않게 넓은 용기에 담아 냉장하고 먹기 직전에 씻으세요.",
+    ),
+    (
+        "KL",
+        "kale",
+        "컬리 케일",
+        "CURLY KALE",
+        120,
+        3980,
+        1000,
+        "레몬 케일 샐러드",
+        "곱슬곱슬한 잎 가장자리가 마르지 않았는지 살펴요.",
+        "굵은 잎맥을 덜고 잘게 찢어 레몬즙과 버무려요.",
+        "60 g씩 약 두 번",
+        "굵은 잎맥 떼어 내기",
+        "물기를 닦고 잎을 느슨하게 감싸 냉장 보관하세요.",
+    ),
+    (
+        "PC",
+        "pakchoi",
+        "청경채",
+        "BOK CHOY",
+        200,
+        3280,
+        850,
+        "청경채 간장구이",
+        "도톰한 밑동과 초록 잎이 만나는 곳에 무른 부분이 있는지 봐요.",
+        "세로로 갈라 자른 면을 팬에 구우면 줄기가 아삭하게 남아요.",
+        "100 g씩 약 두 번",
+        "밑동 사이 펼쳐 씻기",
+        "물기 없이 용기에 넣어 냉장하고 잎이 눌리지 않게 두세요.",
+    ),
+    (
+        "PP",
+        "pepper",
+        "미니 파프리카",
+        "MINI SWEET PEPPERS",
+        200,
+        5480,
+        1500,
+        "도시락과 오븐구이",
+        "꼭지 둘레와 매끈한 껍질에 깊은 눌림이 없는지 살펴요.",
+        "반으로 갈라 씨를 덜고 올리브유를 발라 구워요.",
+        "100 g씩 약 두 번",
+        "반 갈라 꼭지와 씨 빼기",
+        "물기 없이 냉장하고 자른 것은 밀폐 용기에 따로 담으세요.",
+    ),
+    (
+        "CU",
+        "cucumber",
+        "미니 오이",
+        "MINI CUCUMBERS",
+        250,
+        3980,
+        990,
+        "오이 초무침",
+        "가느다란 열매 양 끝이 물러지지 않았는지 살펴요.",
+        "얇게 썬 오이에 식초와 깨를 더해 가볍게 무쳐요.",
+        "125 g씩 약 두 번",
+        "흐르는 물에 씻고 양 끝 자르기",
+        "표면의 물기를 닦고 감싸 냉장하세요. 썬 오이는 따로 밀폐하세요.",
+    ),
+    (
+        "BA",
+        "basil",
+        "스위트 바질",
+        "SWEET BASIL",
+        20,
+        2980,
+        720,
+        "토마토 샐러드",
+        "향이 나는 잎의 앞뒤에 검게 눌린 자국이 없는지 봐요.",
+        "먹기 직전에 잎을 손으로 잘라 토마토 사이에 끼워요.",
+        "5 g씩 약 네 번",
+        "필요한 잎만 가볍게 헹구기",
+        "잎이 젖거나 눌리지 않게 두고 시들기 전에 먼저 사용하세요.",
+    ),
+    (
+        "CE",
+        "celery",
+        "셀러리",
+        "CELERY",
+        300,
+        4480,
+        1200,
+        "스틱과 요거트 딥",
+        "갈비처럼 솟은 줄기 결이 꺾이거나 마르지 않았는지 봐요.",
+        "길이를 맞춰 썬 줄기를 차가운 요거트 딥과 함께 내요.",
+        "100 g씩 약 세 번",
+        "줄기 홈을 씻고 질긴 섬유 벗기기",
+        "줄기가 마르지 않도록 감싸 냉장하고 썬 부분은 밀폐하세요.",
+    ),
+]
+for (
+    comp,
+    ident,
+    name,
+    eng,
+    grams,
+    price,
+    cost,
+    use,
+    check,
+    serve,
+    portion,
+    prep,
+    keep,
+) in SEASONAL:
+    COMPONENTS[comp] = ident
+    BATCHES[ident] = comp + "-01"
+    PRODUCTS.append(
+        product(
+            ident,
+            name,
+            eng,
+            f"{grams} g",
+            grams,
+            price,
+            use,
+            check,
+            serve,
+            {comp: 1},
+            cost,
+            portion,
+            prep,
+            keep,
+        )
+    )
+
+# Customer-facing groups follow the produce on offer. Certification is recorded independently.
+SHELVES = {
+    "쌈채소·샐러드": ("rocket", "butterhead", "romaine", "kale"),
+    "시금치·나물": ("spinach", "pakchoi"),
+    "토마토·파프리카": ("tomato", "pepper"),
+    "오이·줄기채소": ("cucumber", "celery"),
+    "허브": ("basil",),
+    "모둠 채소": ("tablebox",),
+}
+CATEGORY = {item: name for name, group in SHELVES.items() for item in group}
+
+
 def cap_defaults():
     return {
         k: dict(
@@ -169,7 +340,12 @@ def cap_defaults():
             usedBrand=0,
             usedSmart=0,
         )
-        for k, n in [("T", 80), ("R", 60), ("B", 50)]
+        for k, n in {
+            "T": 80,
+            "R": 60,
+            "B": 50,
+            **{row[0]: 50 for row in SEASONAL},
+        }.items()
     }
 
 

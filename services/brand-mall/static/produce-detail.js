@@ -1,4 +1,5 @@
 import { db, esc, fold, photo, productPhoto, sku, theme } from "./shared.js";
+import { seasonalGuide, shelfLine } from "./seasonal-copy.js";
 import { experience } from "./brands.js";
 
 // The recipes are serving suggestions. Pack weights and contents come from the live catalog.
@@ -316,7 +317,25 @@ const cultivation = {
 };
 function cultivationNotes(rows) {
   const references = rows.map(({ product }) => {
-    const [subject, label, url] = cultivation[product.id];
+    const [subject, label, url] =
+      cultivation[product.id] ||
+      (["pepper", "cucumber"].includes(product.id)
+        ? [
+            "온실 과채류 재배",
+            "미국 메릴랜드대학교 채소 재배 자료",
+            "https://extension.umd.edu/sites/extension.umd.edu/files/2022-01/2022-2023%20Vegetable%20Production%20Recommendations.pdf",
+          ]
+        : product.id === "celery"
+          ? [
+              "셀러리류의 환경제어 재배 연구",
+              "Chinese celery 재배 시험",
+              "https://doi.org/10.1016/J.ATECH.2024.100545",
+            ]
+          : [
+              "잎채소와 허브의 환경제어 재배",
+              "뉴질랜드 1차산업부 Greengrower 보고서",
+              "https://www.mpi.govt.nz/dmsdocument/70246/direct",
+            ]);
     return `<li>${esc(subject)} · <a href="${url}">${esc(label)}</a></li>`;
   });
   return fold(
@@ -345,22 +364,22 @@ function recipePanel(r, rows) {
       extra.push(product.name + " " + (needed - available) + " g");
   }
   extra.push(r.pantry);
-  return `<section class="pd-recipe" id="recipe"><figure>${photo(r.image[0], r.image[1], true)}<figcaption>식재료·활용 참고 사진</figcaption></figure><div><p class="pd-meta">${esc(r.portions)} · ${esc(r.time)}</p><h2>${esc(r.name)}</h2><dl><dt>이 상품에서</dt><dd>${esc(supplied.join(", "))}</dd><dt>따로 준비</dt><dd>${esc(extra.join(", "))}</dd></dl>${list(r.steps, "ol")}</div></section>`;
+  return `<section class="pd-recipe" id="recipe"><figure>${photo(r.image[0], r.image[1], true)}<figcaption>${r.image[0].endsWith("-dish") ? "조리 예시 · AI 연출" : "식재료·활용 참고 사진"}</figcaption></figure><div><p class="pd-meta">${esc(r.portions)} · ${esc(r.time)}</p><h2>${esc(r.name)}</h2><dl><dt>이 상품에서</dt><dd>${esc(supplied.join(", "))}</dd><dt>따로 준비</dt><dd>${esc(extra.join(", "))}</dd></dl>${list(r.steps, "ol")}</div></section>`;
 }
 export function productStory(p, selectionNote) {
   const rows = contentsFor(p),
     brand = db.catalog.config.theme;
   const profile = p.photo.startsWith("mix:")
     ? customBox(p, rows)
-    : guides[p.id];
+    : guides[p.id] || seasonalGuide(p);
   const pack = experience(),
     r = profile.recipe;
   return `<article class="pd-article" aria-label="${esc(p.name)} 상품설명">
-  <header class="pd-opening"><figure>${p.id === "tablebox" ? productPhoto(p, { big: true }) : photo(profile.image[0], profile.image[1] + " 참고 사진", true)}</figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(profile.title)}</h2><p>${esc(profile.intro)}</p></div></header>
+  <header class="pd-opening"><figure>${p.id === "tablebox" ? productPhoto(p, { big: true }) : photo(profile.image[0], profile.image[1] + " 참고 사진", true)}</figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(shelfLine(p, brand))}</h2><p>${esc(profile.intro)}</p></div></header>
   <nav class="pd-links" aria-label="상품설명 바로가기"><button type="button" data-jump="insidePack">구성·분량</button><button type="button" data-jump="keeping">손질·보관</button><button type="button" data-jump="recipe">레시피</button></nav>
   <section class="pd-points"><h2>고를 때 살펴볼 점</h2><dl>${profile.points.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>
   ${contentsTable(p, rows)}
-  <aside class="pd-note"><h3>${esc(theme()[0])}의 ${esc(pack.notes)}</h3><p>${esc(brand === "gounbat" && p.photo.startsWith("mix:") ? "구성표의 품목을 하나씩 꺼내 각 팩의 상태를 확인해 보세요. 눌린 곳과 무른 곳은 품목별로 살펴보면 구분하기 쉽습니다." : brandComments[brand][p.id])}</p>${fold("배치 " + p.batch + " 선별 기록 보기", selectionNote)}</aside>
+  <aside class="pd-note"><h3>${esc(theme()[0])}의 ${esc(pack.notes)}</h3><p>${esc(brand === "gounbat" && p.photo.startsWith("mix:") ? "구성표의 품목을 하나씩 꺼내 각 팩의 상태를 확인해 보세요. 눌린 곳과 무른 곳은 품목별로 살펴보면 구분하기 쉽습니다." : brandComments[brand][p.id] || shelfLine(p, brand))}</p>${fold("배치 " + p.batch + " 선별 기록 보기", selectionNote)}</aside>
   <section class="pd-parcel"><figure>${productPhoto(p, { big: true })}<figcaption>브랜드 포트폴리오 · AI 포장 시안</figcaption></figure><div><h2>${esc(theme()[0])}의 포장</h2><p>${esc(pack.text)}</p><p>이 상품의 판매 구성은 ${esc(p.composition)}입니다. 실제 출하 포장 사양은 농가 확정 후 안내합니다.</p></div></section>
   <section class="pd-care" id="keeping"><h2>${p.photo.startsWith("mix:") ? "원물별 손질과 보관" : "받은 날부터 남은 분량까지"}</h2><dl>${profile.handling.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="pd-storage"><strong>보관 안내</strong> ${esc(p.storage)}</p></section>
   ${recipePanel(r, rows)}

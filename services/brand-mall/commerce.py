@@ -4,9 +4,22 @@ import copy, hashlib, hmac, json, os, re, secrets, sqlite3, statistics
 from contextlib import contextmanager
 from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
-from catalog import PRODUCTS, THEMES, BATCHES, COMPONENTS, cap_defaults, initial
+from catalog import (
+    CATEGORY,
+    SHELVES,
+    PRODUCTS,
+    THEMES,
+    BATCHES,
+    COMPONENTS,
+    cap_defaults,
+    initial,
+)
 
 KST = timezone(timedelta(hours=9))
+
+
+class StorageUnavailable(RuntimeError):
+    """The database file or rollback journal is temporarily inaccessible."""
 
 
 class DispatchChanged(ValueError):
@@ -86,21 +99,33 @@ def field(d, k, limit=150):
 
 class CommerceAdapter:
     def __init__(self, folder):
-        self.folder = Path(folder)
+        self.folder = Path(folder).resolve()
         self.folder.mkdir(exist_ok=True, parents=True, mode=0o700)
         self.db = self.folder / "store.sqlite"
-        with self.tx() as c:
+        self.passfile = self.folder / "operator.key"
+        with self.tx(create=not self.passfile.exists()) as c:
             c.execute(
                 "create table if not exists records (kind text,key text,value text not null,primary key(kind,key))"
             )
             if not self.get(c, "cfg", "store"):
+                if (
+                    self.passfile.exists()
+                    or c.execute("select 1 from records limit 1").fetchone()
+                ):
+                    raise StorageUnavailable(
+                        "기존 주문 저장소의 설정이 누락되었습니다. 백업의 설정과 조회 정보를 복구해 주세요."
+                    )
                 self.put(c, "cfg", "store", initial())
                 for p in PRODUCTS:
                     self.put(c, "sku", p["id"], p)
                 self.put(c, "secret", "salt", token())
+            if not self.get(c, "secret", "salt"):
+                raise StorageUnavailable(
+                    "기존 주문 저장소의 조회 정보가 누락되었습니다. 백업의 조회 정보를 복구해 주세요."
+                )
             cfg = self.cfg(c)
             # Keep old order snapshots and their inventory ledger available for refunds.
-            if cfg.get("assortment") != "greens-v1":
+            if cfg.get("assortment") not in {"greens-v1", "greens-v2"}:
                 for old in self.all(c, "sku"):
                     if old["id"] in {"mandarin", "orange", "lemon", "duo"}:
                         old.update(archived=True, paused=True)
@@ -117,6 +142,20 @@ class CommerceAdapter:
                         "batch": BATCHES[p["id"]],
                         "stats": cfg["noteStats"] if p["id"] == "tomato" else None,
                     }
+                self.put(c, "cfg", "store", cfg)
+
+            if cfg["assortment"] == "greens-v1":
+                for week in cfg["weeks"].values():
+                    for code, capacity in cap_defaults().items():
+                        week.setdefault(code, capacity)
+                for product in PRODUCTS:
+                    ident = product["id"]
+                    if not self.get(c, "sku", ident):
+                        self.put(c, "sku", ident, product)
+                    cfg["notesBySku"].setdefault(
+                        ident, {"batch": BATCHES[ident], "stats": None}
+                    )
+                cfg["assortment"] = "greens-v2"
                 self.put(c, "cfg", "store", cfg)
 
             for inquiry in self.all(c, "inquiry"):
@@ -139,7 +178,6 @@ class CommerceAdapter:
                     order["cutoffAt"] = cutoff_for(order["created"], cfg)
                     order["legacyCutoff"] = True
                     self.put(c, "order", order["id"], order)
-        self.passfile = self.folder / "operator.key"
         if not self.passfile.exists():
             fd = os.open(self.passfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "w") as fh:
@@ -147,17 +185,35 @@ class CommerceAdapter:
         self.adminpass = self.passfile.read_text().strip()
 
     @contextmanager
-    def tx(self):
-        c = sqlite3.connect(self.db, timeout=15)
+    def tx(self, *, create=False):
+        mode = "rwc" if create else "rw"
+        c = None
         try:
+            c = sqlite3.connect(
+                self.db.as_uri() + "?mode=" + mode, uri=True, timeout=15
+            )
             c.execute("begin immediate")
             yield c
             c.commit()
-        except BaseException:
-            c.rollback()
+        except sqlite3.OperationalError as error:
+            # sqlite_errorcode is available from Python 3.11. Match older CPython too.
+            code = getattr(error, "sqlite_errorcode", 0) & 255
+            if code in (8, 10, 13, 14) or any(
+                msg in str(error).lower()
+                for msg in (
+                    "unable to open database file",
+                    "database or disk is full",
+                    "disk i/o error",
+                    "readonly database",
+                )
+            ):
+                raise StorageUnavailable(
+                    "주문 저장소에 연결할 수 없습니다. 저장 공간과 폴더 접근 권한을 확인한 뒤 다시 시도해 주세요."
+                ) from error
             raise
         finally:
-            c.close()
+            if c is not None:
+                c.close()  # SQLite rolls back an uncommitted transaction on close.
 
     def get(self, c, k, i):
         row = c.execute(
@@ -340,6 +396,8 @@ class CommerceAdapter:
         return dict(
             config=public,
             themes=THEMES,
+            categories=list(SHELVES),
+            components=COMPONENTS,
             componentStock={
                 source: self.stock(cfg, {"paused": False, "parts": {code: 1}})
                 for code, source in COMPONENTS.items()
@@ -349,6 +407,7 @@ class CommerceAdapter:
                 dict(
                     self.public_sku(self.describe(c, cfg, p)),
                     stock=self.stock(cfg, p),
+                    category=CATEGORY[p["id"]],
                 )
                 for p in self.all(c, "sku")
             ],

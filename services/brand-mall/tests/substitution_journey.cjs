@@ -384,7 +384,9 @@ async function run(browser, width) {
       for (const o of pair) {
         await visit(o.p, o.start + "#order/" + o.id, ".receipt");
         assert(
-          (await o.p.locator(".receipt").innerText()).includes("농가수신"),
+          (await o.p.locator(".receipt").innerText()).includes(
+            "농가 수신 완료",
+          ),
         );
         if (!baseline)
           assert((await o.p.locator(".po-reference").innerText()).includes(po));

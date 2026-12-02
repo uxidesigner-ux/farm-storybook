@@ -34,9 +34,13 @@ class Browser:
 class Flow(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
         self.s = serve(0, self.tmp.name)
+        self.addCleanup(self.s.server_close)
         self.t = threading.Thread(target=self.s.serve_forever, daemon=True)
         self.t.start()
+        self.addCleanup(self.t.join)
+        self.addCleanup(self.s.shutdown)
         self.a = Browser(self.s)
         self.b = Browser(self.s)
         self.admin = Browser(self.s)
@@ -64,10 +68,56 @@ class Flow(unittest.TestCase):
         self.assertNotIn("parts", result)
         self.assertNotIn("contents", line)
 
-    def tearDown(self):
-        self.s.shutdown()
-        self.s.server_close()
-        self.tmp.cleanup()
+    def test_missing_database_recovers_original_order_without_creating_empty_store(
+        self,
+    ):
+        from commerce import CommerceAdapter, StorageUnavailable
+
+        order = self.buy()["id"]
+        db = self.s.store.db
+        backup = db.with_suffix(".offline")
+        db.rename(backup)
+        try:
+            with self.assertRaisesRegex(ValueError, "503 .*저장소"):
+                self.a.call("orders")
+            with self.assertRaises(StorageUnavailable):
+                CommerceAdapter(self.tmp.name)
+            self.assertFalse(db.exists())
+        finally:
+            backup.rename(db)
+        self.assertEqual(self.a.call("orders")["orders"][0]["id"], order)
+
+    def test_missing_configuration_preserves_guest_credential(self):
+        from commerce import CommerceAdapter, StorageUnavailable
+
+        order = self.buy()["id"]
+        key = self.a.call("order", id=order)["lookup"]
+        store = self.s.store
+        with store.tx() as c:
+            config = store.cfg(c)
+            c.execute("delete from records where kind='cfg' and key='store'")
+        with self.assertRaisesRegex(StorageUnavailable, "설정"):
+            CommerceAdapter(self.tmp.name)
+        with store.tx() as c:
+            self.assertIsNone(store.get(c, "cfg", "store"))
+            store.put(c, "cfg", "store", config)
+        self.b.call("lookup", id=order, lookup=key)
+        self.assertEqual(self.b.call("order", id=order)["order"]["id"], order)
+
+    def test_unwritable_journal_does_not_partially_commit_checkout(self):
+        payload = self.payload()
+        journal = self.s.store.db.with_suffix(".sqlite-journal")
+        journal.mkdir()
+        try:
+            with self.assertRaisesRegex(ValueError, "503 .*저장소"):
+                self.a.call("checkout", **payload)
+        finally:
+            journal.rmdir()
+        self.assertEqual(self.a.call("orders")["orders"], [])
+        receipt = self.a.call("checkout", **payload)
+        self.assertEqual(
+            [o["id"] for o in self.a.call("orders")["orders"]], [receipt["id"]]
+        )
 
     def payload(self, cart=None, **over):
         cart = cart or {"tomato": 1}
@@ -304,7 +354,14 @@ class Flow(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.a.call("checkout", **p)
         self.cap(0)
-        self.assertEqual(self.a.call("catalog")["items"][-1]["stock"], 0)
+        self.assertEqual(
+            next(
+                p["stock"]
+                for p in self.a.call("catalog")["items"]
+                if p["id"] == "tablebox"
+            ),
+            0,
+        )
 
     def test_12_channel_dedup_and_farm_scope(self):
         d = dict(

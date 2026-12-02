@@ -1,6 +1,7 @@
 import {
   db,
   esc,
+  stageText,
   fold,
   select,
   input,
@@ -73,10 +74,10 @@ export function decisionBox(o) {
       const merged = combined
         ? `<small>기존 ${combined.qty}${saleUnit(v.id)}와 합쳐 총 ${combined.qty + v.qty}${saleUnit(v.id)} 수령</small>`
         : "";
-      return `<label class="decisionoption"><input type="radio" name="choice" value="${i}" required ${o.hold ? "disabled" : ""}>${packThumb(v, o.brand)}<span class="option-copy"><b>${esc(v.name)} · ${v.qty}${saleUnit(v.id)}</b><span class="line-composition">${packDescription(v)}</span>${merged}<small>배치 ${esc(v.batch)}</small><strong>${money(v.price * v.qty)} · ${v.refund ? money(v.refund) + " 모의 환불" : "차액 없음"}</strong></span></label>`;
+      return `<label class="decisionoption"><input type="radio" name="choice" data-confirm-label="${esc(v.name)} ${v.qty}${saleUnit(v.id) === "팩" ? "팩으로" : "상자로"} 변경 승인" value="${i}" required ${o.hold ? "disabled" : ""}>${packThumb(v, o.brand)}<span class="option-copy"><b>${esc(v.name)} · ${v.qty}${saleUnit(v.id)}</b><span class="line-composition">${packDescription(v)}</span>${merged}<small>배치 ${esc(v.batch)}</small><strong>${money(v.price * v.qty)} · ${v.refund ? money(v.refund) + " 모의 환불" : "차액 없음"}</strong></span></label>`;
     })
     .join("");
-  return `<section class="decisionbox"><h2>받으실 구성을 선택해 주세요</h2><p>${esc(p.reason)}</p>${o.shipReview ? '<p class="notice">기존 출고일이 지났습니다. 운영자가 새 출고일을 확인한 뒤 발주합니다.</p>' : ""}<div class="original"><b>변경할 상품</b><span>${units(p.source)} · ${money(p.source.qty * p.source.price)}</span></div><form id="proposalDecision">${hidden("id", o.id)}${hidden("proposal", p.id)}<fieldset><legend>대체 구성 또는 주문 취소</legend>${options}<label class="decisionoption"><input type="radio" name="choice" value="decline" required><span class="option-copy"><b>대체 없이 주문 전체 취소 요청</b><small>운영자가 확인 후 남은 결제액을 모의 환불합니다.</small></span></label></fieldset><p>고객이 선택하기 전까지 농가 발주를 보류합니다. 기존 배송비는 유지됩니다.</p>${submit("선택 확정")}</form></section>`;
+  return `<section class="decisionbox"><h2>품절 상품 대신 받을 구성을 골라 주세요</h2><p>${esc(p.reason)}</p>${o.shipReview ? '<p class="notice">기존 출고일이 지났습니다. 운영자가 새 출고일을 확인한 뒤 발주합니다.</p>' : ""}<div class="original"><b>품절된 주문 상품</b><span>${units(p.source)} · ${money(p.source.qty * p.source.price)}</span></div><form id="proposalDecision">${hidden("id", o.id)}${hidden("proposal", p.id)}<fieldset><legend>대체 구성 또는 주문 취소</legend>${options}<label class="decisionoption"><input type="radio" name="choice" data-confirm-label="주문 전체 취소 요청" value="decline" required><span class="option-copy"><b>대체 없이 주문 전체 취소 요청</b><small>운영자가 확인 후 남은 결제액을 모의 환불합니다.</small></span></label></fieldset><p>받을 상품과 수량을 고른 뒤 승인해 주세요. 승인 전에는 농가에 발주하지 않아요. 배송비는 그대로예요.</p><button type="submit" class="btn primary" disabled>구성을 먼저 선택해 주세요</button><p class="feedback" role="status"></p></form></section>`;
 }
 function packThumb(p, brand) {
   if (!p.photo || !brand) return "";
@@ -98,7 +99,7 @@ const orderRows = (rows, openOrder = false) =>
   rows
     .map(
       (r) =>
-        `<div class="packorder"><div class="packing-head"><b>${esc(brandName(r.brand))}</b><span>${esc(r.id)}</span></div><small>${esc(r.ship)} 출고 예정일${r.status ? " · " + esc(r.status) : ""}${r.hold ? " · 회수 보류" : ""}${r.substituted ? " · 대체 승인 반영" : ""}</small>${waybill(r.tracking)}${r.lines.length ? lines(r.lines, r.brand) : r.shippedLines?.length ? '<h4 class="sent-title">출고 구성</h4>' + lines(r.shippedLines, r.brand) : "<p>현재 포장할 수량이 없습니다.</p>"}${openOrder ? `<button class="textlink" data-view-order="${esc(r.id)}">현재 주문·배송 보기</button>` : ""}${r.recipient ? fold("수령 정보", `<p>${esc(r.recipient.name)} · ${esc(r.recipient.phone)}<br>${esc(r.recipient.zip)} ${esc(r.recipient.address)} ${esc(r.recipient.memo)}</p>`, false, "recipient-" + r.id) + link("farm-note/" + r.id, "동봉 노트 보기", "textlink") : ""}</div>`,
+        `<div class="packorder"><div class="packing-head"><b>${esc(brandName(r.brand))}</b><span>${esc(r.id)}</span></div><small>${esc(r.ship)} 출고 예정일${r.status ? " · " + esc(stageText(r.status)) : ""}${r.hold ? " · 회수 보류" : ""}${r.substituted ? " · 대체 승인 반영" : ""}</small>${waybill(r.tracking)}${r.lines.length ? lines(r.lines, r.brand) : r.shippedLines?.length ? '<h4 class="sent-title">출고 구성</h4>' + lines(r.shippedLines, r.brand) : "<p>현재 포장할 수량이 없습니다.</p>"}${openOrder ? `<button class="textlink" data-view-order="${esc(r.id)}">현재 주문·배송 보기</button>` : ""}${r.recipient ? fold("수령 정보", `<p>${esc(r.recipient.name)} · ${esc(r.recipient.phone)}<br>${esc(r.recipient.zip)} ${esc(r.recipient.address)} ${esc(r.recipient.memo)}</p>`, false, "recipient-" + r.id) + link("farm-note/" + r.id, "동봉 노트 보기", "textlink") : ""}</div>`,
     )
     .join("");
 function heldOrders(held) {

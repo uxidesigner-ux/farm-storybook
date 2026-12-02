@@ -132,9 +132,9 @@ let browser;
         .fill(fs.readFileSync(path.join(state, "operator.key"), "utf8").trim());
       await p.getByRole("button", { name: "로그인", exact: true }).click();
       await p.getByRole("heading", { name: "수확 운영 센터" }).waitFor();
-      await p.getByText(new RegExp("결제완료.*" + id)).click();
+      await p.getByText(new RegExp("결제 완료.*" + id)).click();
       await p.getByRole("button", { name: "농가에 발주 전달" }).click();
-      await p.getByText(new RegExp("발주전달.*" + id)).waitFor();
+      await p.getByText(new RegExp("농가에 발주 전달.*" + id)).waitFor();
       check("모바일 농가 발주 전달", true);
       await p.getByRole("button", { name: "수확·재고", exact: true }).click();
       await p.getByLabel("주간 상한", { exact: true }).first().waitFor();
@@ -169,9 +169,9 @@ let browser;
       await p.locator(".grid-products").waitFor();
       check(
         "혼합 카드의 개별 중량",
-        (await p.locator(".product").last().innerText()).includes(
-          "대추방울토마토 1.5 kg + 루꼴라 50 g",
-        ),
+        (
+          await p.locator('.product:has([data-add="tablebox"])').innerText()
+        ).includes("대추방울토마토 1.5 kg + 루꼴라 50 g"),
       );
       const granted = await p
         .context()

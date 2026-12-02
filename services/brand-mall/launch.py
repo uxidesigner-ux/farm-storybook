@@ -3,7 +3,7 @@
 import argparse, hashlib, json, secrets, subprocess, sys, time, webbrowser
 from pathlib import Path
 from urllib.request import Request, urlopen
-from commerce import CommerceAdapter, digest, token
+from commerce import CommerceAdapter, StorageUnavailable, digest, token
 
 
 def active(base, instance):
@@ -92,4 +92,7 @@ def launch(role):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("role", choices=["operator", "farm"], nargs="?")
-    launch(p.parse_args().role)
+    try:
+        launch(p.parse_args().role)
+    except StorageUnavailable as error:
+        p.exit(1, f"{error}\n저장 폴더 {Path(__file__).resolve().parent / '.local'}\n")

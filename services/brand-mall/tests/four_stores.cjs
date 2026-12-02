@@ -255,12 +255,16 @@ const audit = async (p, n) => {
       await shot(customer, "01-고객-대체구성-선택");
       await audit(customer, "대체 선택");
     }
-    await f.getByRole("button", { name: "선택 확정" }).click();
+    await f
+      .getByRole("button", {
+        name: v === "decline" ? "주문 전체 취소 요청" : /변경 승인$/,
+      })
+      .click();
     await customer.locator(".decisionstatus").waitFor();
   };
   await choose("gounbat", "0");
   ok(
-    "고객 승인 후 루꼴라 1상자 및 차액 7,910원",
+    "고객 승인 후 루꼴라 1팩 및 차액 7,910원",
     /루꼴라/.test(await customer.locator(".summaryrow").innerText()) &&
       (await customer.locator(".decisionstatus").innerText()).includes(
         "7,910원",
@@ -271,14 +275,14 @@ const audit = async (p, n) => {
   await choose("hecale", "decline");
   ok(
     "거절은 취소 요청으로 접수",
-    (await customer.locator(".receipt").innerText()).includes("취소요청"),
+    (await customer.locator(".receipt").innerText()).includes("취소 요청 접수"),
   );
   active = staff;
   let row = await openOrder(ids.hecale);
   await row.getByRole("button", { name: "모의 환불 처리" }).click();
   await staff
     .locator("#orderlist summary")
-    .filter({ hasText: "환불완료" })
+    .filter({ hasText: "환불 완료" })
     .first()
     .waitFor();
   ok("거절한 고객의 전체 모의 환불", true);
@@ -346,7 +350,9 @@ const audit = async (p, n) => {
     await fresh(customer, brandUrl(k) + "#order/" + ids[k], ".receipt");
     ok(
       k + " 고객 주문도 농가수신 반영",
-      (await customer.locator(".receipt").innerText()).includes("농가수신"),
+      (await customer.locator(".receipt").innerText()).includes(
+        "농가 수신 완료",
+      ),
     );
   }
   active = staff;
@@ -410,7 +416,9 @@ const audit = async (p, n) => {
   ok(
     "변경된 출고일 안내와 추가 발주 반영",
     (await customer.locator("main").innerText()).includes("→ " + friday) &&
-      (await customer.locator(".receipt").innerText()).includes("발주전달"),
+      (await customer.locator(".receipt").innerText()).includes(
+        "농가에 발주 전달",
+      ),
   );
   ok("브라우저 예외 및 HTTP 오류", !errors.length);
   ok("검사 화면 axe 위반 0건", !axeAudit.some((a) => a.violations.length));

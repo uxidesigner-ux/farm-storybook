@@ -161,7 +161,7 @@ export const photo = (name, alt = "", big = false, priority = false) => {
     const crops = name
       .slice(4)
       .split(",")
-      .filter((id) => ["tomato", "rocket", "butterhead"].includes(id));
+      .filter((id) => Object.values(db.catalog.components).includes(id));
     return `<div class="compositephoto" role="img" aria-label="${esc(alt || "구성 원물")}">${crops.map((id) => photo(id, "", big, priority)).join("")}</div>`;
   }
   if (name === "duo")
@@ -253,7 +253,10 @@ export function productPhoto(
       " 포장 연출";
   const pack = (id, alt) =>
     photo("pack-" + brand + "-" + id, alt, big, priority);
-  if (!["tomato", "rocket", "butterhead", "tablebox"].includes(p.id))
+  if (
+    p.id !== "tablebox" &&
+    !Object.values(db.catalog.components).includes(p.id)
+  )
     return photo(p.photo, p.name, big, priority);
   if (p.id === "tablebox" && !p.contents?.length)
     return photo(p.photo, p.name + " 원물 참고 사진", big, priority);
@@ -265,17 +268,41 @@ export function productPhoto(
     ? photo("campaign-" + brand + "-" + p.id, title, big, priority)
     : pack(p.id, title);
 }
+const orderStages = {
+  결제완료: "결제 완료",
+  발주전달: "농가에 발주 전달",
+  농가수신: "농가 수신 완료",
+  포장: "포장 중",
+  출고: "출고 완료",
+  배송완료: "배송 완료",
+  취소요청: "취소 요청 접수",
+  환불완료: "환불 완료",
+  재발송: "재발송 출고",
+};
+export const stageText = (status) => orderStages[status] || status;
+export const customerStage = (o) =>
+  o.proposal?.state === "pending"
+    ? "대체 구성 선택 대기 · 발주 보류"
+    : stageText(o.status);
 export function waybill(tracking) {
   return tracking
     ? `<div class="waybill"><span>모의 송장번호</span><b>${esc(tracking)}</b></div>`
     : "";
 }
 export function purchaseHeading(title, lines, brand = db.catalog.config.theme) {
-  const total = lines.reduce((n, item) => n + item.qty, 0);
-  return `<div class="purchase-heading"><h2>${esc(title)}</h2><span>${esc(db.catalog.themes[brand]?.[0] || "")} · ${lines.length}종 · 총 ${total}개</span></div>`;
+  const quantities = new Map();
+  for (const item of lines) {
+    const unit = saleUnit(item.id);
+    quantities.set(unit, (quantities.get(unit) || 0) + item.qty);
+  }
+  const total = ["팩", "상자"]
+    .filter((u) => quantities.has(u))
+    .map((u) => quantities.get(u) + u)
+    .join(" + ");
+  return `<div class="purchase-heading"><h2>${esc(title)}</h2><span>${esc(db.catalog.themes[brand]?.[0] || "")} · ${lines.length}종 · 주문 수량 ${total}</span></div>`;
 }
 export const saleUnit = (id) =>
-  ["tomato", "rocket", "butterhead"].includes(id) ? "팩" : "상자";
+  Object.values(db.catalog.components).includes(id) ? "팩" : "상자";
 export function purchaseAllowance(p) {
   let limit = Math.max(0, Math.min(p.stock, p.limit) - (db.cart[p.id] || 0));
   let reason = limit

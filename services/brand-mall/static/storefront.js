@@ -19,6 +19,8 @@ import {
   packDescription,
   purchaseLine,
   purchaseHeading,
+  customerStage,
+  waybill,
   purchaseAllowance,
   customPack,
   sku,
@@ -28,6 +30,7 @@ import {
   statusbox,
   storageKey,
 } from "./shared.js";
+import { shelfLine, seasonalSku } from "./seasonal-copy.js";
 import { whyBrand, sampleReviews, sampleInquiries } from "./item-community.js";
 import { experience, signatureHero, brandGuide, recorded } from "./brands.js";
 export { storeDirectory } from "./brands.js";
@@ -99,18 +102,18 @@ export function shell(page) {
 export const stories = [
   {
     id: "butterhead",
-    title: "겹겹이 고른<br>버터헤드레터스",
-    copy: "부드럽게 겹친 잎을 한 장씩. 한 포기의 선별 기준을 살펴보세요.",
+    title: "겉잎부터 안쪽 잎까지<br>버터헤드레터스",
+    copy: "부드러운 잎을 한 장씩 펼쳐, 눌린 곳과 마른 잎끝을 살펴요.",
   },
   {
     id: "rocket",
     title: "가벼운 한 줌,<br>루꼴라",
-    copy: "잎과 줄기의 결을 살피고, 피자에 곁들일 양을 고르세요.",
+    copy: "깊게 갈라진 잎을 펼쳐 눌림을 봐요. 먹을 때는 따뜻한 피자에 한 줌 올려 보세요.",
   },
   {
     id: "tomato",
     title: "한입에 담는<br>대추방울토마토",
-    copy: "간식과 샐러드에 나누어 쓰는 길쭉한 대추방울토마토.",
+    copy: "꼭지 둘레와 껍질을 살펴요. 단단한 열매는 씻어 그대로 한입에 드세요.",
   },
 ];
 function proof(p) {
@@ -120,7 +123,7 @@ function proof(p) {
     gounbat: s
       ? "예시 선별 기록 · " + s.checked + "개 중 " + s.selected + "개 선택"
       : "선별 기준 · " + p.criterion,
-    onari: "소진 예시 · " + p.portion,
+    onari: "나누어 먹는 분량 · " + p.portion,
     hecale: "상차림 제안 · " + p.serve,
     ersa: "배치 " + p.batch + " · " + recorded(p),
   }[cfg.theme];
@@ -138,20 +141,19 @@ function per100(p) {
   return grams ? "100 g당 " + money(Math.round((p.price * 100) / grams)) : "";
 }
 function card(p) {
-  const meta =
-    p.id === "tablebox"
-      ? p.composition
-      : {
-          gounbat: p.use,
-          onari: p.portion,
-          hecale: p.use,
-          ersa: "배치 " + p.batch,
-        }[db.catalog.config.theme];
-  return `<article class="product"><a class="cardlink" href="#item/${p.id}"><div class="cardphoto">${productPhoto(p)}</div><div class="cardtext"><h3>${esc(p.name)}</h3><div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div><p class="cardmeta">${esc(meta)}</p></div></a>
- <button class="tileadd" data-add="${p.id}" aria-label="${esc(p.name)} 한 상자 담기" ${p.stock ? "" : "disabled"}>${icon("bag", 16)} ${p.stock ? "담기" : "예약 마감"}</button></article>`;
+  const meta = shelfLine(p, db.catalog.config.theme);
+  return `<article class="product"><a class="cardlink" href="#item/${p.id}"><div class="cardphoto">${productPhoto(p)}</div><div class="cardtext"><h3>${esc(p.name)}</h3><div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div><p class="cardmeta">${esc(meta)}</p>${p.id === "tablebox" ? `<small class="card-parts">${esc(p.composition)}</small>` : ""}</div></a>
+ <button class="tileadd" data-add="${p.id}" aria-label="${esc(p.name)} 1${saleUnit(p.id)} 담기" ${p.stock ? "" : "disabled"}>${icon("bag", 16)} ${p.stock ? "담기" : "예약 마감"}</button></article>`;
 }
 const cards = (items) =>
   '<div class="grid-products">' + items.map(card).join("") + "</div>";
+function orderedProducts() {
+  const lead = experience().order;
+  return [
+    ...lead.map(sku).filter(Boolean),
+    ...db.catalog.items.filter((p) => !lead.includes(p.id)),
+  ];
+}
 export function home() {
   const s = experience();
   return (
@@ -162,9 +164,13 @@ export function home() {
     "</h2><p>" +
     s.caption +
     "</p></div>" +
-    link("shop", "전체 상품 " + icon("next", 14), "more") +
+    link(
+      "shop",
+      "전체 " + db.catalog.items.length + "종 " + icon("next", 14),
+      "more",
+    ) +
     "</div>" +
-    cards(s.order.map(sku)) +
+    cards(orderedProducts()) +
     '</section><section class="editorial">' +
     productPhoto(sku(s.lead), { big: true }) +
     "<div><h2>" +
@@ -178,17 +184,14 @@ export function home() {
   );
 }
 export function shop() {
-  const filters = ["전체", "열매채소", "잎채소", "혼합 구성"];
-  const groups = [
-    experience().order.map(sku),
-    [sku("tomato")],
-    [sku("rocket"), sku("butterhead")],
-    [sku("tablebox")],
-  ];
+  const filters = ["전체", ...db.catalog.categories];
+  const products = orderedProducts().filter(
+    (p) => db.filter === "전체" || p.category === db.filter,
+  );
   return (
     '<section class="wide shelf shop">' +
     crumb("제철 상점") +
-    '<h1>제철 상점</h1><p>상품 이미지는 판매 구성을 담은 AI 포장 시안입니다.</p><div class="chips">' +
+    '<h1>제철 상점</h1><p>오늘 먹을 채소를 골라 보세요. 한 팩의 중량과 가격을 함께 표시했어요.</p><div class="chips">' +
     filters
       .map(
         (v) =>
@@ -202,11 +205,16 @@ export function shop() {
       )
       .join("") +
     "</div>" +
-    cards(groups[filters.indexOf(db.filter)]) +
+    '<p class="shelf-count" role="status">' +
+    esc(db.filter) +
+    " · " +
+    products.length +
+    "종</p>" +
+    cards(products) +
     "</section>"
   );
 }
-export function packedNote(lines, brand) {
+export function packedNote(lines, brand, order) {
   if (!lines.length) return '<p class="notice">동봉할 상품이 없습니다.</p>';
   const rows = lines
     .map(
@@ -220,7 +228,7 @@ export function packedNote(lines, brand) {
         `<section class="crop-note"><h3>${esc(p.name)}</h3>${notebook(p)}<dl>${pair("수확일", esc(p.harvestDate || "미등록"))}${pair("포장일", esc(p.packDate || "미등록"))}${pair("보관", esc(p.storage))}</dl></section>`,
     )
     .join("");
-  return `<section class="packing-manifest"><h2>동봉 구성</h2><ul>${rows}</ul></section>${details}`;
+  return `<section class="packing-manifest"><h2>동봉 구성</h2><p>주문 ${esc(order.id)} · ${esc(customerStage(order))}</p>${waybill(order.tracking)}<ul>${rows}</ul></section>${details}`;
 }
 export function notebook(p, stats = p.note, batch = p.batch) {
   if (!stats)
@@ -297,8 +305,10 @@ function themeDetails(p) {
   const key = db.catalog.config.theme;
   if (key === "onari")
     return (
-      pair("소진 예시", esc(p.portion)) +
-      pair("손질 시간 예시", esc(p.prepTime))
+      pair(
+        p.id === "tablebox" ? "한 상자 분량" : "한 팩 분량",
+        esc(p.portion),
+      ) + pair("손질 방법", esc(p.prepTime))
     );
   if (key === "hecale")
     return (
@@ -395,9 +405,13 @@ export function gallery(p, selected = 0) {
       tablebox: "salad-serving",
     };
     choices.push(
-      [dishes[p.id], "식탁에서", "식탁 활용 참고 사진"],
+      [dishes[p.id] || p.id + "-dish", "식탁에서", "식탁 활용 참고 사진"],
       [null, "포장 시안", "포트폴리오 포장 시안 · AI 연출"],
-      [p.photo, "원물 보기", "원물 참고 실사진"],
+      [
+        p.photo,
+        "원물 보기",
+        seasonalSku(p.id) ? "원물 · AI 연출" : "원물 참고 실사진",
+      ],
     );
   }
   if (!choices[selected]) selected = 0;
@@ -445,10 +459,10 @@ function purchasePanel(p) {
   const favoriteKey = storageKey("favorite-" + p.id);
   const origin = p.verified && p.origin ? p.origin : "농가 확인 전";
   return `<section class="buybox" id="buy" aria-labelledby="buyTitle">
-    <div class="product-kicker"><span>${esc(p.id === "tablebox" ? "채소 구성 상자" : p.id === "tomato" ? "열매채소" : "잎채소")}</span><button type="button" class="textlink" data-jump="feedbackBlock">샘플 후기 3건</button></div>
+    <div class="product-kicker"><span>${esc(p.category)}</span><button type="button" class="textlink" data-jump="feedbackBlock">샘플 후기 3건</button></div>
     <p class="sale-method">수확 예약</p>
     <div class="product-title"><h1 id="buyTitle">${esc(p.name)} <span>${esc(p.weight)}</span></h1><button class="share-item" type="button" aria-label="상품 링크 공유" data-share-item>${icon("share")}</button></div>
-    <p class="itemreason">${esc(p.use)} · ${esc(p.criterion)}</p><p class="item-origin">원산지 · ${esc(origin)}</p>
+    <p class="itemreason">${esc(shelfLine(p, db.catalog.config.theme))}</p><p class="item-origin">원산지 · ${esc(origin)}</p>
     <div class="bigprice">${money(p.price)}</div>
     <button class="delivery-benefit" type="button" data-shipping-info>${icon("truck", 19)}<span>${money(c.free)} 이상 구매 시 <b>무료배송</b></span>${icon("next", 15)}</button>
     <dl class="sale-facts">${rows.map(([k, v]) => pair(k, v)).join("")}${themeDetails(p)}</dl>
@@ -531,7 +545,7 @@ export function cart(quote, quoteError = "", removableOffer = false) {
       "장바구니",
       '<div class="empty">' +
         icon("bag", 38) +
-        "<h2>아직 담은 상자가 없습니다</h2><p>식탁에 어울리는 제철 상품을 골라보세요.</p>" +
+        "<h2>장바구니가 비어 있어요</h2><p>제철 상점에서 먹을 만큼 골라 담아 보세요.</p>" +
         link("shop", "제철 상점 보기", "btn primary") +
         "</div>",
     );
@@ -620,8 +634,8 @@ export function checkout(q) {
         ? pair("두 번째 식탁 배송 혜택", "−" + money(q.benefit))
         : "") +
       pair("결제 예정 금액", "<strong>" + money(q.total) + "</strong>") +
-      pair("예상 출고일", date(q.ship)) +
-      pair("도착 예상", "택배 이동 후 확인") +
+      pair("예상 출고일", date(q.ship) + " 농가에서 출발 예정") +
+      pair("도착 예정일", "송장 등록 후 배송 조회에서 확인하세요.") +
       "</dl>" +
       select("결제수단", "method", [
         ["mock", "모의 카드 승인"],

@@ -1,6 +1,7 @@
 import {
   db,
   esc,
+  stageText,
   money,
   date,
   icon,
@@ -26,7 +27,7 @@ import {
 import { packedNote } from "./storefront.js";
 export function packingNote(o) {
   const brand = esc(db.catalog.themes[o.brand][0]);
-  return `<article class="wrap reading packnote" data-version="${esc(o.version)}"><div class="notetools">${link("farm", "농가 발주서", "btn")}<button class="btn primary" data-print-note>노트 인쇄</button></div><img class="wordmark" src="/assets/${esc(o.brand)}.png" alt="${brand}"><h1>동봉 선별 노트</h1><p>${esc(o.id)} · 모의 포장용</p>${packedNote(o.lines, o.brand)}</article>`;
+  return `<article class="wrap reading packnote" data-version="${esc(o.version)}"><div class="notetools">${link("farm", "농가 발주서", "btn")}<button class="btn primary" data-print-note>노트 인쇄</button></div><img class="wordmark" src="/assets/${esc(o.brand)}.png" alt="${brand}"><h1>동봉 선별 노트</h1><p>${esc(o.id)} · 모의 포장용</p>${packedNote(o.lines, o.brand, o)}</article>`;
 }
 const tabs = [
   "마감 발주",
@@ -171,10 +172,10 @@ function oneOrder(o, cfg, items) {
     ["농가수신", "포장", "출고", "배송완료", "재발송"].includes(o.status) ||
     Boolean(o.tracking);
   const dispatchPanel = dispatchActive
-    ? `<section class="dispatch-panel"><div class="dispatch-head"><h3>출고·배송</h3><b>${esc(o.status)}</b></div><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(o.id)}</small>${waybill(o.tracking)}${dispatchAction}</section>`
+    ? `<section class="dispatch-panel"><div class="dispatch-head"><h3>출고·배송</h3><b>${esc(stageText(o.status))}</b></div><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(o.id)}</small>${waybill(o.tracking)}${dispatchAction}</section>`
     : "";
   return fold(
-    o.status + "　" + o.id + "　" + money(o.total),
+    stageText(o.status) + "　" + o.id + "　" + money(o.total),
     dispatchPanel +
       "<p>" +
       row +
@@ -270,9 +271,12 @@ function inventory(a) {
       .map(([id, v]) =>
         fold(
           {
-            T: "대추방울토마토",
-            R: "루꼴라",
-            B: "버터헤드레터스",
+            ...Object.fromEntries(
+              Object.entries(db.catalog.components).map(([code, id]) => [
+                code,
+                db.catalog.items.find((p) => p.id === id)?.name || id,
+              ]),
+            ),
             M: "이전 온주밀감",
             O: "이전 오렌지",
             L: "이전 레몬",
@@ -455,10 +459,12 @@ function goods(a) {
                 num("원물 원가", "cost", p.cost) +
                 num("주문당 상한", "limit", p.limit) +
                 (p.id === "tablebox"
-                  ? ["T", "R", "B"]
+                  ? Object.keys(db.catalog.components)
                       .map((k) =>
                         num(
-                          "구성품 " + k + " 단위",
+                          (db.catalog.items.find(
+                            (item) => item.id === db.catalog.components[k],
+                          )?.name || k) + " 구성 팩 수",
                           "part_" + k,
                           p.parts[k] || 0,
                         ),

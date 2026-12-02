@@ -15,7 +15,7 @@ export const stores = {
     title: "겹겹이 고른<br>버터헤드레터스",
     intro: "겹친 잎 사이의 눌림까지 한 포기씩 살펴봅니다.",
     shelf: "이번 주 선별 채소",
-    caption: "쓰임과 중량을 보고 식탁에 맞는 원물을 고르세요.",
+    caption: "채소마다 어디를 살펴 고르는지, 한 팩에 얼마나 담는지 알려드려요.",
     order: ["butterhead", "tomato", "rocket", "tablebox"],
     notes: "선별 노트",
     editorial: "손에서 상자로,<br>고운밭의 선별",
@@ -23,8 +23,9 @@ export const stores = {
   },
   onari: {
     lead: featuredSku.onari,
-    title: "오늘의 식탁에<br>토마토 한 줌",
-    intro: "간식에서 샐러드까지, 한 팩으로 나누어 쓰는 대추방울토마토.",
+    title: "오늘은 한 줌,<br>내일은 샐러드",
+    intro:
+      "대추방울토마토는 먹을 만큼만 씻어요. 오늘 간식으로 덜고, 남은 건 내일 샐러드로 즐겨요.",
     shelf: "한 끼씩 나누는 채소",
     caption: "평소 먹는 양을 떠올리며 한 팩의 분량을 비교하세요.",
     order: ["tomato", "rocket", "butterhead", "tablebox"],
@@ -34,8 +35,9 @@ export const stores = {
   },
   hecale: {
     lead: featuredSku.hecale,
-    title: "한 사람을 위한<br>두 가지 채소",
-    intro: "토마토와 루꼴라를 한 접시에. 받는 분을 생각하며 준비하는 식탁.",
+    title: "토마토와 루꼴라로<br>차리는 한 접시",
+    intro:
+      "반으로 가른 토마토에 루꼴라를 얹어 보세요. 상자에 담긴 두 재료로 손님상을 시작해요.",
     shelf: "함께 내는 한 접시",
     caption: "한 상자의 구성과 접시에 올릴 재료를 확인하세요.",
     order: ["tablebox", "rocket", "tomato", "butterhead"],
@@ -45,10 +47,12 @@ export const stores = {
   },
   ersa: {
     lead: featuredSku.ersa,
-    title: "잎의 결로 읽는<br>루꼴라",
-    intro: "잎의 모양과 줄기를 가까이 보고, 원물의 배치 기록을 확인하세요.",
-    shelf: "원물 관찰 목록",
-    caption: "중량과 배치를 살펴보고 원하는 채소를 고르세요.",
+    title: "깊게 갈라진 잎,<br>알싸한 루꼴라",
+    intro:
+      "잎 가장자리를 따라가 보세요. 가늘게 갈라진 잎을 씹으면 후추를 닮은 향이 올라와요.",
+    shelf: "잎과 줄기를 가까이",
+    caption:
+      "결이 도드라진 줄기부터 겹겹이 포개진 잎까지, 생김새와 식감으로 고르세요.",
     order: ["rocket", "butterhead", "tomato", "tablebox"],
     notes: "배치 기록",
     editorial: "포장 너머로<br>잎을 봅니다",
@@ -82,7 +86,7 @@ export function reading(p) {
   const key = db.catalog.config.theme;
   if (key === "onari")
     return [
-      ["한 상자의 분량", p.portion],
+      ["한 번에 쓰는 분량", p.portion],
       ["손질하기", p.prepTime],
       ["먹는 방법", p.serve],
     ];

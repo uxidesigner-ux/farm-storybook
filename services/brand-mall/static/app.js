@@ -6,6 +6,7 @@ import {
   link,
   sku,
   saveCart,
+  saleUnit,
   purchaseAllowance,
   storeSlug,
   storageKey,
@@ -530,7 +531,16 @@ document.addEventListener("click", async (event) => {
     } else if (b.dataset.add) {
       add(b.dataset.add, b.dataset.detail ? db.qty : 1);
       if (b.dataset.detail) go("cart");
-      else toast("장바구니에 담았습니다.");
+      else
+        toast(
+          sku(b.dataset.add).name +
+            " 1" +
+            saleUnit(b.dataset.add) +
+            " 담았어요. 이 상품은 총 " +
+            db.cart[b.dataset.add] +
+            saleUnit(b.dataset.add) +
+            " 담겨 있어요.",
+        );
     } else if (b.dataset.remove) {
       delete db.cart[b.dataset.remove];
       saved();
@@ -614,6 +624,11 @@ document.addEventListener("change", (e) => {
       sku(route().split("/")[1]),
       e.target.value,
     );
+  }
+  if (e.target.matches("#proposalDecision [name=choice]")) {
+    const confirm = e.target.form.querySelector("button[type=submit]");
+    confirm.textContent = e.target.dataset.confirmLabel;
+    confirm.disabled = false;
   }
   if (e.target.id === "capWeek") {
     db.capWeek = e.target.value;

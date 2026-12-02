@@ -9,7 +9,6 @@ from commerce import CommerceAdapter, cutoff_for
 
 class Fulfillment(unittest.TestCase):
     setUp = base.Flow.setUp
-    tearDown = base.Flow.tearDown
     payload = base.Flow.payload
 
     def buy(self, brand="gounbat", cart=None, **extra):

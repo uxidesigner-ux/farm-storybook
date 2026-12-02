@@ -1,6 +1,8 @@
 import {
   db,
   esc,
+  customerStage,
+  stageText,
   money,
   date,
   icon,
@@ -60,16 +62,15 @@ export function orders(rows) {
   const list = rows
     .map((o) => {
       const brand = o.brand || db.catalog.config.theme;
-      const status =
-        o.proposal?.state === "pending" ? "대체 구성 선택 필요" : o.status;
+      const status = customerStage(o);
       const refunded = o.refunds.reduce((sum, r) => sum + r.amount, 0);
-      return `<a class="orderrow purchase-order" href="#order/${esc(o.id)}"><div class="order-band"><span>${esc(date(o.created))} · ${esc(o.id)}</span><b>${esc(status)}</b></div>${waybill(o.tracking)}${purchaseHeading(o.proposal?.state === "accepted" ? "승인 반영 주문 상품" : "주문 상품", o.lines, brand)}${o.lines.map((p) => purchaseLine(p, { brand, returned: o.returned?.[p.id] || 0 })).join("")}<div class="order-bottom"><b>${refunded ? "환불 반영 금액" : "결제 금액"} ${money(o.total - refunded)}</b><span>주문 상세 ${icon("next", 16)}</span></div></a>`;
+      return `<a class="orderrow purchase-order" href="#order/${esc(o.id)}"><div class="order-band"><span>${esc(date(o.created))} · ${esc(o.id)}</span><b>${esc(status)}</b></div>${waybill(o.tracking)}${purchaseHeading(o.proposal?.state === "accepted" ? "대체 승인을 반영한 상품" : "주문 상품", o.lines, brand)}${o.lines.map((p) => purchaseLine(p, { brand, returned: o.returned?.[p.id] || 0 })).join("")}<div class="order-bottom"><b>${refunded ? "환불 반영 금액" : "결제 금액"} ${money(o.total - refunded)}</b><span>주문 상세 ${icon("next", 16)}</span></div></a>`;
     })
     .join("");
   return wrap(
     "주문 조회",
     (list ||
-      '<p class="notice">이 브라우저에서 확인할 수 있는 주문이 없습니다.</p>') +
+      '<p class="notice">아직 이 브라우저에 연결된 주문이 없어요. 주문번호와 조회 키가 있으면 아래에서 주문을 찾을 수 있어요.</p>') +
       fold(
         "비회원 주문 찾기",
         '<form id="lookup">' +
@@ -90,7 +91,7 @@ export function order(o, key, complete = false) {
     .map(
       ([v, t, a]) =>
         "<li><b>" +
-        esc(v) +
+        esc(stageText(v)) +
         "</b><span>" +
         esc(t.slice(0, 16).replace("T", " ")) +
         " · " +
@@ -116,7 +117,9 @@ export function order(o, key, complete = false) {
   const rows =
     '<section class="receipt-products">' +
     purchaseHeading(
-      o.proposal?.state === "accepted" ? "승인 반영 주문 상품" : "주문 상품",
+      o.proposal?.state === "accepted"
+        ? "대체 승인을 반영한 상품"
+        : "주문 상품",
       o.lines,
       brand,
     ) +
@@ -156,7 +159,7 @@ export function order(o, key, complete = false) {
   return wrap(
     complete ? "모의 주문이 완료되었습니다" : "주문 상세",
     (complete ? flowSteps(2) : "") +
-      `<div class="purchase-record"><div class="receipt"><div><small>${esc(db.catalog.themes[brand]?.[0] || "")} · ${esc(o.proposal?.state === "pending" ? "대체 선택 필요 · 발주 보류" : o.status)}</small><h2>${esc(o.id)}</h2></div><div class="receipt-amount"><b>${money(o.total - o.refunds.reduce((sum, r) => sum + r.amount, 0))}</b><small>${esc(shipCaption)}</small></div></div>` +
+      `<div class="purchase-record"><div class="receipt"><div><small>${esc(db.catalog.themes[brand]?.[0] || "")} · ${esc(customerStage(o))}</small><h2>${esc(o.id)}</h2></div><div class="receipt-amount"><b>${money(o.total - o.refunds.reduce((sum, r) => sum + r.amount, 0))}</b><small>${esc(shipCaption)}</small></div></div>` +
       waybill(o.tracking) +
       (["pending", "accepted"].includes(o.proposal?.state)
         ? decisionBox(o)
@@ -185,10 +188,10 @@ export function order(o, key, complete = false) {
       "<dl>" +
       pair(
         "배송 상태",
-        esc(
-          o.proposal?.state === "pending" ? "대체 구성 선택 필요" : o.status,
-        ) +
-          (o.tracking ? " · 모의 송장 " + esc(o.tracking) : " · 송장 등록 전"),
+        esc(customerStage(o)) +
+          (o.tracking
+            ? " · 모의 송장번호 " + esc(o.tracking)
+            : " · 송장 등록 전"),
       ) +
       pair("판매 상점", esc(db.catalog.themes[o.brand]?.[0] || "")) +
       pair("주문 당시 상품 합계", money(o.subtotal)) +
@@ -217,7 +220,7 @@ export function order(o, key, complete = false) {
                 .map(
                   ([v, t]) =>
                     "<li><b>" +
-                    esc(v) +
+                    esc(stageText(v)) +
                     "</b><span>" +
                     esc(t.slice(0, 16).replace("T", " ")) +
                     "</span></li>",
@@ -238,7 +241,12 @@ export function order(o, key, complete = false) {
           esc(o.address) +
           "</p>",
       ) +
-      fold("동봉 선별 노트", packedNote(o.noteLines, brand)) +
+      fold(
+        "동봉 선별 노트",
+        o.proposal?.state === "pending"
+          ? '<p class="notice">대체 구성을 승인하면 이곳에서 동봉할 품목과 수량을 확인할 수 있어요.</p>'
+          : packedNote(o.noteLines, brand, o),
+      ) +
       (o.status === "배송완료" && !o.arrived
         ? '<button data-orderact="arrive" class="btn">도착 확인</button>'
         : "") +

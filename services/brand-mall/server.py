@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, unquote
 from commerce import (
     CommerceAdapter,
+    StorageUnavailable,
     QuoteChanged,
     DispatchChanged,
     review_signature,
@@ -26,6 +27,7 @@ from catalog import THEMES, COMPONENTS
 from metrics import metrics
 
 ROOT = Path(__file__).resolve().parent
+STORE_RETRY = "지금 주문 저장소를 열 수 없습니다. 잠시 뒤 다시 시도해 주세요."
 failures = {}
 guard = threading.Lock()
 
@@ -444,7 +446,12 @@ def dispatch(store, c, path, d, sid):
             )
             lines = ff.note_lines(o)
             return dict(
-                id=o["id"], brand=o["brand"], lines=lines, version=ff.signature(lines)
+                id=o["id"],
+                brand=o["brand"],
+                status=o["status"],
+                tracking=o["tracking"],
+                lines=lines,
+                version=ff.signature([o["status"], lines]),
             )
         if path == "admin/farm":
             return {
@@ -798,22 +805,23 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(404)
         body = file.read_bytes()
         if path.startswith("/item/") and file.name == "index.html":
-            with self.server.store.tx() as c:
-                p = self.server.store.get(c, "sku", path[6:])
+            try:
+                with self.server.store.tx() as c:
+                    p = self.server.store.get(c, "sku", path[6:])
+            except StorageUnavailable:
+                return self.response(
+                    503, STORE_RETRY.encode(), "text/plain; charset=utf-8"
+                )
             if not p or p.get("archived"):
                 return self.send_error(404)
-            im = p["photo"]
-            preload = (
-                '<link rel="preload" as="image" href="/assets/'
-                + im
-                + '-400.webp" imagesrcset="/assets/'
-                + im
-                + "-400.webp 400w, /assets/"
-                + im
-                + "-820.webp 820w, /assets/"
-                + im
-                + '-1280.webp 1280w" imagesizes="(max-width: 700px) 100vw, 70vw" fetchpriority="high">'
-            )
+            preload = ""
+            if brand and p["id"] in COMPONENTS.values():
+                im = "/assets/pack-" + brand + "-" + p["id"]
+                preload = (
+                    f'<link rel="preload" as="image" href="{im}-320.webp" '
+                    f'imagesrcset="{im}-320.webp 320w, {im}-620.webp 620w" '
+                    'imagesizes="(max-width: 700px) 100vw, 70vw" fetchpriority="high">'
+                )
             body = (
                 body.decode()
                 .replace(
@@ -871,6 +879,9 @@ class Handler(BaseHTTPRequestHandler):
                 headers["Set-Cookie"] = (
                     "harvest=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
                 )
+        except StorageUnavailable:
+            status = 503
+            out = {"error": STORE_RETRY, "code": "storage_unavailable"}
         except DispatchChanged as e:
             status = 409
             out = {"error": str(e), "code": "dispatch_changed"}
@@ -899,7 +910,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port, folder):
     app = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    app.store = CommerceAdapter(folder)
+    try:
+        app.store = CommerceAdapter(folder)
+    except BaseException:
+        app.server_close()
+        raise
     p = app.server_address[1]
     app.hosts = {"127.0.0.1:" + str(p), "localhost:" + str(p)}
     return app
@@ -910,7 +925,10 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=4387)
     ap.add_argument("--data", default=str(ROOT / ".local"))
     args = ap.parse_args()
-    app = serve(args.port, args.data)
+    try:
+        app = serve(args.port, args.data)
+    except StorageUnavailable as error:
+        ap.exit(1, f"{error}\n저장 폴더 {Path(args.data).resolve()}\n")
     (app.store.folder / "port").write_text(str(app.server_port))
     print("http://127.0.0.1:" + str(app.server_port), flush=True)
     print("운영 키 위치", app.store.passfile, flush=True)

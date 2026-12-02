@@ -8,8 +8,14 @@ const assert = require("node:assert/strict"),
 const app = process.env.QA_APP || path.resolve(__dirname, ".."),
   dest = process.env.QA_OUTPUT,
   baseline = !!process.env.QA_BASELINE;
+const seasonal =
+  process.env.QA_SEASONAL === "1" ? require("./seasonal_purchase.cjs") : null;
 const stores = ["gounbat", "onari", "hecale", "ersa"],
   brandNames = ["고운밭", "오나리", "헤칼레", "에르사"];
+if (seasonal && baseline)
+  throw new Error(
+    "QA_SEASONAL and QA_BASELINE select different verification scenarios",
+  );
 async function exercise(browser, width) {
   const height = width === 390 ? 844 : 960,
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "farm-shipping-")),
@@ -70,6 +76,7 @@ async function exercise(browser, width) {
       await p.locator(selector).first().waitFor();
     };
     const shot = async (o, stage, p, el) => {
+      await p.bringToFront();
       await el.waitFor();
       await p.evaluate(() => document.fonts.ready);
       await p.locator("#toast.show").waitFor({ state: "hidden" });
@@ -129,14 +136,69 @@ async function exercise(browser, width) {
         smart: 50,
         safety: 0,
       });
-    await api(staff, "admin/sku", {
-      id: "tablebox",
-      components: { T: 0, R: 1, B: 2 },
-    });
+    if (!seasonal)
+      await api(staff, "admin/sku", {
+        id: "tablebox",
+        components: { T: 0, R: 1, B: 2 },
+      });
+    const staffRow = async (o) => {
+      await visit(staff, base + "/admin", ".adminbody");
+      await staff.getByRole("button", { name: "주문", exact: true }).click();
+      const s = staff
+        .locator("#orderlist>details>summary")
+        .filter({ hasText: o.id });
+      await s.click();
+      return s.locator("..");
+    };
+    const compareManifest = async (el, o) => {
+      const rows = el.locator("[data-note-sku]");
+      assert.equal(await rows.count(), Object.keys(o.items).length);
+      for (const [id, n] of Object.entries(o.items)) {
+        const r = el.locator('[data-note-sku="' + id + '"]');
+        assert.equal(
+          await r.locator("[data-note-qty]").innerText(),
+          n + (id === "tablebox" ? "상자" : "팩"),
+        );
+        if (id === "tablebox") {
+          const t = await r.innerText();
+          assert(
+            t.includes("루꼴라 50 g × 1팩") &&
+              t.includes(
+                seasonal
+                  ? "대추방울토마토 1.5 kg × 1팩"
+                  : "버터헤드레터스 100 g × 2팩",
+              ),
+          );
+        }
+      }
+      return (await rows.allTextContents()).map((t) => t.replace(/\s+/g, " "));
+    };
     for (const [i, k] of stores.entries()) {
       const p = await page(),
         start = base + "/stores/" + k + "/",
         cart = { tomato: i === 3 ? 3 : 2, rocket: 1 };
+      if (seasonal) {
+        const o = {
+          i,
+          k,
+          p,
+          start,
+          track: "00" + width + (i + 1) + "12345678",
+        };
+        await seasonal.checkout({ o, shot });
+        await seasonal.substitute({
+          o,
+          staff,
+          staffRow,
+          api,
+          shot,
+          visit,
+          base,
+          compareManifest,
+        });
+        stored.push(o);
+        continue;
+      }
       const q = await api(p, "quote", { storefront: k, cart });
       const { id } = await api(p, "checkout", {
         storefront: k,
@@ -174,11 +236,41 @@ async function exercise(browser, width) {
     }
     clock("14:01");
     const group = (await api(staff, "admin/data")).cutoffs[0];
-    const { po } = await api(staff, "admin/issue-cutoff", {
-      cutoff: group.cutoff,
-      version: group.version,
-    });
+    let po;
+    if (seasonal) {
+      await visit(staff, base + "/admin", ".adminbody");
+      await staff
+        .getByRole("button", { name: "마감 발주", exact: true })
+        .click();
+      const form = staff.locator("[data-op=issue-cutoff]");
+      const [issued] = await Promise.all([
+        staff.waitForResponse((r) =>
+          r.url().endsWith("/api/admin/issue-cutoff"),
+        ),
+        form.getByRole("button", { name: "4건 일괄 발주 전달" }).click(),
+      ]);
+      assert(issued.ok());
+      po = (await issued.json()).po;
+    } else
+      ({ po } = await api(staff, "admin/issue-cutoff", {
+        cutoff: group.cutoff,
+        version: group.version,
+      }));
     await visit(farm, base + "/farm", ".podoc");
+    if (seasonal) {
+      const totals = farm.locator(".podoc > .packlines > li");
+      assert.equal(await totals.count(), 5);
+      for (const [id, n] of Object.entries({
+        tablebox: 4,
+        ...Object.fromEntries(stored.map((o) => [o.target, 3])),
+      })) {
+        const row = totals.filter({ hasText: "SKU " + id + " ·" });
+        assert.equal(
+          await row.locator("strong").innerText(),
+          n + (id === "tablebox" ? "상자" : "팩"),
+        );
+      }
+    }
     await farm.getByRole("button", { name: "4건 일괄 수신 확인" }).click();
     await farm.getByText(/농가 수신 완료 · 4건/).waitFor();
     const farmRow = async (o) => {
@@ -187,38 +279,16 @@ async function exercise(browser, width) {
       await doc.getByText("주문별 포장·수령 정보", { exact: true }).click();
       return doc.locator(".packorder").filter({ hasText: o.id });
     };
-    const staffRow = async (o) => {
-      await visit(staff, base + "/admin", ".adminbody");
-      await staff.getByRole("button", { name: "주문", exact: true }).click();
-      const s = staff
-        .locator("#orderlist>details>summary")
-        .filter({ hasText: o.id });
-      await s.click();
-      return s.locator("..");
-    };
-    const compareManifest = async (el, o) => {
-      const rows = el.locator("[data-note-sku]");
-      assert.equal(await rows.count(), Object.keys(o.items).length);
-      for (const [id, n] of Object.entries(o.items)) {
-        const r = el.locator('[data-note-sku="' + id + '"]');
-        assert.equal(
-          await r.locator("[data-note-qty]").innerText(),
-          n + (id === "tablebox" ? "상자" : "팩"),
-        );
-        if (id === "tablebox") {
-          const t = await r.innerText();
-          assert(
-            t.includes("루꼴라 50 g × 1팩") &&
-              t.includes("버터헤드레터스 100 g × 2팩"),
-          );
-        }
-      }
-      return (await rows.allTextContents()).map((t) => t.replace(/\s+/g, " "));
-    };
     for (const o of stored) {
       const bump = (m) =>
         clock("14:" + String(3 + o.i * 10 + m).padStart(2, "0"));
       bump(0);
+      if (seasonal) {
+        const received = await farmRow(o);
+        assert((await received.innerText()).includes("농가 수신 완료"));
+        await seasonal.verifyFarm(received, o);
+        await shot(o, "농가발주서", farm, received);
+      }
       let op = await staffRow(o);
       await op.getByRole("button", { name: "포장 시작", exact: true }).click();
       await op.getByLabel("송장 번호", { exact: true }).waitFor();
@@ -251,6 +321,14 @@ async function exercise(browser, width) {
       await note.waitFor();
       let manifest;
       if (!baseline) manifest = await compareManifest(note, o);
+      if (seasonal) {
+        assert(
+          (await note.locator(".packing-manifest").innerText()).includes(
+            o.id + " · 포장 중",
+          ),
+        );
+        assert.equal(await note.locator(".waybill").count(), 0);
+      }
       assert(!(await note.innerText()).includes("가상 수령지"));
       for (const [id, n] of Object.entries(o.items))
         assert(
@@ -272,17 +350,25 @@ async function exercise(browser, width) {
         .waitFor();
       for (const [status, label] of [
         ["출고", "출고"],
-        ["배송완료", "완료"],
+        ["배송 완료", "완료"],
       ]) {
-        if (status === "배송완료") {
+        if (status === "배송 완료") {
           bump(3);
           await op
             .getByRole("button", { name: "배송 완료", exact: true })
             .click();
           await op
             .locator(":scope > summary")
-            .filter({ hasText: "배송완료" })
+            .filter({ hasText: "배송 완료" })
             .waitFor();
+        }
+        const expectedStage = status === "출고" ? "출고 완료" : "배송 완료";
+        if (seasonal) {
+          assert.equal(
+            await op.locator(".dispatch-head b").innerText(),
+            expectedStage,
+          );
+          assert.equal(await op.locator(".waybill b").innerText(), o.track);
         }
         assert((await op.innerText()).includes(o.track));
         await shot(
@@ -292,6 +378,15 @@ async function exercise(browser, width) {
           baseline ? op : op.locator(".dispatch-panel"),
         );
         fr = await farmRow(o);
+        if (seasonal) {
+          assert(
+            (await fr.locator(":scope > small").innerText()).includes(
+              expectedStage,
+            ),
+          );
+          assert.equal(await fr.locator(".waybill b").innerText(), o.track);
+          await seasonal.verifyFarm(fr, o);
+        }
         assert((await fr.innerText()).includes(status));
         assert(!(await fr.innerText()).includes("가상 수령지"));
         if (!baseline) {
@@ -316,11 +411,19 @@ async function exercise(browser, width) {
         const list = o.p.locator(".orderrow");
         assert((await list.innerText()).includes(status));
         if (!baseline) assert((await list.innerText()).includes(o.track));
+        if (seasonal) {
+          assert.equal(
+            await list.locator(".order-band b").innerText(),
+            expectedStage,
+          );
+          assert.equal(await list.locator(".waybill b").innerText(), o.track);
+          await seasonal.verifyReceipt(list, o.items, o.k);
+        }
         await shot(o, "고객" + label, o.p, list);
         await list.click();
         await o.p.locator(".receipt").waitFor();
         assert((await o.p.locator("main").innerText()).includes(o.track));
-        if (status === "배송완료") {
+        if (seasonal || status === "배송 완료") {
           await o.p.getByText("동봉 선별 노트", { exact: true }).click();
           const customerNote = o.p
             .locator("details")
@@ -330,11 +433,41 @@ async function exercise(browser, width) {
             .first();
           if (!baseline)
             assert.deepEqual(await compareManifest(customerNote, o), manifest);
-          await shot(o, "고객동봉노트", o.p, customerNote);
+          if (seasonal) {
+            assert(
+              (await customerNote.innerText()).includes(
+                o.id + " · " + expectedStage,
+              ),
+            );
+            assert.equal(
+              await customerNote.locator(".waybill b").innerText(),
+              o.track,
+            );
+          }
+          if (status === "배송 완료")
+            await shot(o, "고객동봉노트", o.p, customerNote);
         }
       }
     }
     assert.deepEqual(issues, []);
+    if (seasonal && dest)
+      fs.writeFileSync(
+        path.join(dest, "대조-" + width + ".json"),
+        JSON.stringify(
+          stored.map(({ k, id, track, items, source, target }) => ({
+            brand: k,
+            order: id,
+            po,
+            source,
+            target,
+            items,
+            tracking: track,
+            status: "배송 완료",
+          })),
+          null,
+          2,
+        ),
+      );
     if (dest)
       fs.writeFileSync(
         path.join(dest, "검증-" + width + ".json"),
@@ -344,7 +477,9 @@ async function exercise(browser, width) {
       "PASS",
       width,
       screens.length,
-      "screens, 4 approved manifests and four shipment transitions per order",
+      baseline
+        ? "baseline screens captured"
+        : "screens, 4 approved manifests and four shipment transitions per order",
     );
   } finally {
     await Promise.all(contexts.map((c) => c.close()));
