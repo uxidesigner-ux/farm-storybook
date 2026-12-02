@@ -163,7 +163,7 @@ function card(p, popular = false) {
     <a class="${popular ? "popular-link" : "cardlink"}" href="${target}" aria-label="${esc(p.name)} 상품 보기"><div class="cardphoto">${productPhoto(p, { decorative: true })}</div></a>
     <div class="cardtext"><div class="card-heading"><h3><a href="${target}">${esc(p.name)}</a></h3><button type="button" class="quick-cart ${popular ? "popular-add" : "tileadd"}" data-add="${p.id}" title="${esc(label)}" aria-label="${esc(label)}" ${disabled ? "disabled" : ""}>${icon("cart", 19)}</button></div>
     <div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div>
-    ${p.id === "tablebox" && description === p.composition ? "" : `<p class="cardmeta">${esc(description)}</p>`}${p.id === "tablebox" ? `<small class="card-parts">${esc(p.composition)}</small>` : ""}<small class="card-availability" ${reason ? "" : "hidden"}>${esc(reason)}</small></div></article>`;
+    <div class="card-description">${p.id === "tablebox" && description === p.composition ? "" : `<p class="cardmeta">${esc(description)}</p>`}${p.id === "tablebox" ? `<small class="card-parts">${esc(p.composition)}</small>` : ""}<small class="card-availability" ${reason ? "" : "hidden"}>${esc(reason)}</small></div></div></article>`;
 }
 const cards = (items, popular = false) =>
   '<div class="grid-products">' + items.map(p => card(p, popular)).join("") + "</div>";

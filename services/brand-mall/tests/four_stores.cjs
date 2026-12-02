@@ -137,6 +137,17 @@ const audit = async (p, n) => {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
+      const aligned = await customer.locator(".catalog-shelf .product").evaluateAll((cards) => {
+        const rows = new Map();
+        return cards.every((card) => {
+          const row = Math.round(card.getBoundingClientRect().top);
+          const coordinates = ["h3 a", ".quick-cart", ".cardprice", ".card-description"]
+            .map((selector) => card.querySelector(selector).getClientRects()[0].top);
+          if (!rows.has(row)) rows.set(row, coordinates);
+          return coordinates.every((y, index) => Math.abs(y - rows.get(row)[index]) <= 1);
+        });
+      });
+      ok(key + " 상품명·담기·가격·설명 행 정렬 " + w, aligned);
       if (w !== 320) await shot(customer, key + "-home-" + w);
     }
     await audit(customer, key + " 홈");

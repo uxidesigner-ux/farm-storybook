@@ -1440,9 +1440,6 @@ main:focus {
 .cardphoto {
   position: relative;
 }
-.product {
-  container-type: inline-size;
-}
 .quick {
   top: auto;
   bottom: auto;
