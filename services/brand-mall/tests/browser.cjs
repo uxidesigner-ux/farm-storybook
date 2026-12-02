@@ -1,3 +1,4 @@
+const { chooseAdminMenu } = require("./admin-menu.cjs");
 // Set QA_PLAYWRIGHT and QA_AXE to installed modules, or install playwright and axe-core in a test workspace.
 const { chromium } = require(process.env.QA_PLAYWRIGHT || "playwright");
 const fs = require("node:fs"),
@@ -136,11 +137,11 @@ let browser;
       await p.getByRole("button", { name: "농가에 발주 전달" }).click();
       await p.getByText(new RegExp("농가에 발주 전달.*" + id)).waitFor();
       check("모바일 농가 발주 전달", true);
-      await p.getByRole("button", { name: "수확·재고", exact: true }).click();
+      await chooseAdminMenu(p, "수확·재고");
       await p.getByLabel("주간 상한", { exact: true }).first().waitFor();
       await capture(p, "모바일-운영", true);
       await p.setViewportSize({ width: 1440, height: 960 });
-      await p.getByRole("button", { name: "정산·지표", exact: true }).click();
+      await chooseAdminMenu(p, "정산·지표");
       await p.waitForTimeout(3500);
       await capture(p, "운영-정산");
       for (const name of [
@@ -151,7 +152,7 @@ let browser;
         "채널",
         "주문",
       ]) {
-        await p.getByRole("button", { name, exact: true }).click();
+        await chooseAdminMenu(p, name);
         await p.locator(".adminbody h2").waitFor();
         check(
           "운영 탭 " + name,

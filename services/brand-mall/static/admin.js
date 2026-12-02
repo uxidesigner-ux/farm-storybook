@@ -1,3 +1,5 @@
+import { adminWorkspace, adminHeading } from "./admin-navigation.js";
+export { setupAdminNavigation } from "./admin-navigation.js";
 import { claimRecord } from "./returns.js";
 import {
   db,
@@ -14,7 +16,6 @@ import {
   pair,
   fold,
   wrap,
-  crumb,
   statusbox,
   saleUnit,
   waybill,
@@ -31,16 +32,6 @@ export function packingNote(o) {
   const brand = esc(db.catalog.themes[o.brand][0]);
   return `<article class="wrap reading packnote" data-version="${esc(o.version)}"><div class="notetools">${link("farm", "농가 발주서", "btn")}<button class="btn primary" data-print-note>노트 인쇄</button></div><img class="wordmark" src="/assets/${esc(o.brand)}.png" alt="${brand}"><h1>동봉 선별 노트</h1><p>${esc(o.id)} · 모의 포장용</p>${packedNote(o.lines, o.brand, o)}</article>`;
 }
-const tabs = [
-  "마감 발주",
-  "주문",
-  "수확·재고",
-  "상품",
-  "문의",
-  "정산·지표",
-  "운영 설정",
-  "채널",
-];
 const num = (label, key, val) =>
   input(label, key, "number", val, 'required min="0" step="1"');
 const form = (op, body, label, attrs = "") =>
@@ -660,8 +651,10 @@ function kpis(a) {
   );
 }
 export function admin(a) {
-  const t = db.adminTab,
-    c = a.config;
+  return adminWorkspace(a.config.week, adminSection(a));
+}
+export function adminSection(a) {
+  const t = db.adminTab;
   const sections = {
     주문: () =>
       input(
@@ -703,7 +696,7 @@ export function admin(a) {
           ),
         )
         .join("") ||
-      '<p class="notice">접수된 일반 문의가 없습니다. 주문 관련 요청은 주문 탭에 표시합니다.</p>',
+      '<p class="notice">접수된 일반 문의가 없습니다. 주문 관련 요청은 주문 메뉴에서 확인할 수 있습니다.</p>',
     "정산·지표": () => kpis(a),
     "운영 설정": () => settings(a),
     채널: () =>
@@ -748,30 +741,7 @@ export function admin(a) {
         ),
       ),
   };
-  return (
-    '<section class="wide admin">' +
-    crumb("운영 센터") +
-    '<div class="sectitle"><div><h1>수확 운영 센터</h1><p>' +
-    esc(c.week) +
-    ' 주간 · 모의 운영</p></div><button class="btn" data-logout>로그아웃</button></div><div class="admintabs">' +
-    tabs
-      .map(
-        (x) =>
-          '<button data-tab="' +
-          esc(x) +
-          '" aria-pressed="' +
-          (x === t) +
-          '">' +
-          x +
-          "</button>",
-      )
-      .join("") +
-    '</div><section class="adminbody"><h2>' +
-    t +
-    "</h2>" +
-    sections[t]() +
-    "</section></section>"
-  );
+  return adminHeading(t) + '<div class="admin-sheet">' + sections[t]() + "</div>";
 }
 export function orderList(a) {
   const term = (db.search || "").toLowerCase();

@@ -14,8 +14,6 @@ import {
   waybill,
 } from "./shared.js";
 const hidden = (k, v) => `<input type="hidden" name="${k}" value="${esc(v)}">`;
-const refresh =
-  '<button type="button" class="btn" data-retry>최신 상태 확인</button>';
 const brandName = (key) => db.catalog.themes[key]?.[0] || "브랜드몰";
 export const cutoffTime = (value) => value.slice(0, 16).replace("T", " ");
 const units = (p) =>
@@ -119,7 +117,7 @@ function heldOrders(held) {
   );
 }
 export function cutoffDesk(a) {
-  return `${refresh}${heldOrders(a.holds)}<p>한국 시간 기준 마감입니다. 결제완료 주문 중 지금 포장할 수 있는 수량을 모읍니다. 고객 승인 대기·취소 요청·회수 주문은 제외합니다.</p>${a.cutoffs.map((g) => `<section class="podoc"><header><div><small>${g.closed ? "전달 가능" : "마감 전"}</small><h3>${cutoffTime(g.cutoff)} 마감</h3></div><b>${g.rows.length}건</b></header>${lines(g.lines)}${fold("주문별 구성과 출고일", orderRows(g.rows), false, "cutoff-" + g.cutoff)}${g.closed ? `<form class="adminform" data-op="issue-cutoff">${hidden("cutoff", g.cutoff)}${hidden("version", g.version)}${submit(g.rows.length + "건 일괄 발주 전달")}</form>` : "<p>마감 후 이 화면에서 전달할 수 있습니다.</p>"}</section>`).join("") || '<p class="notice">전달할 주문이 없습니다.</p>'}<h3>전달한 발주서</h3>${a.farmPos.map((p) => fold(p.id + " · " + cutoffTime(p.cutoff) + " · " + p.rows.length + "건", lines(p.lines) + orderRows(p.rows, true) + (p.acknowledgments.length ? "<p>농가 수신 기록 " + p.acknowledgments.reduce((n, a) => n + a.orders.length, 0) + "건</p>" : "<p>농가 수신 전</p>"))).join("") || "<p>아직 전달한 발주서가 없습니다.</p>"}`;
+  return `${heldOrders(a.holds)}<h3 class="cutoff-label">발주 대기 <span>${a.cutoffs.reduce((n, g) => n + g.rows.length, 0)}건</span></h3><p class="cutoff-help">결제가 완료된 주문을 한국 시간 기준 마감별로 모읍니다. 고객 승인 대기·취소 요청·회수 중인 주문은 제외됩니다.</p>${a.cutoffs.map((g) => `<section class="podoc"><header><div><small>${g.closed ? "전달 가능" : "마감 전"}</small><h3>${cutoffTime(g.cutoff)} 마감</h3></div><b>${g.rows.length}건</b></header>${lines(g.lines)}${fold("주문별 구성과 출고일", orderRows(g.rows), false, "cutoff-" + g.cutoff)}${g.closed ? `<form class="adminform" data-op="issue-cutoff">${hidden("cutoff", g.cutoff)}${hidden("version", g.version)}${submit(g.rows.length + "건 일괄 발주 전달")}</form>` : "<p>마감 후 이 화면에서 전달할 수 있습니다.</p>"}</section>`).join("") || '<p class="cutoff-empty"><svg class="admin-icon" aria-hidden="true"><use href="/assets/admin-icons.svg#inbox"></use></svg>전달할 주문이 없습니다.</p>'}<h3 class="cutoff-label issued-label">전달한 발주서 <span>${a.farmPos.length}건</span></h3>${a.farmPos.map((p) => fold(p.id + " · " + cutoffTime(p.cutoff) + " · " + p.rows.length + "건", lines(p.lines) + orderRows(p.rows, true) + (p.acknowledgments.length ? "<p>농가 수신 기록 " + p.acknowledgments.reduce((n, a) => n + a.orders.length, 0) + "건</p>" : "<p>농가 수신 전</p>"))).join("") || "<p>아직 전달한 발주서가 없습니다.</p>"}`;
 }
 export function farmDocuments(docs) {
   return docs

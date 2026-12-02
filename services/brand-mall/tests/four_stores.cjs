@@ -1,3 +1,4 @@
+const { chooseAdminMenu } = require("./admin-menu.cjs");
 const { chromium } = require(process.env.QA_PLAYWRIGHT || "playwright");
 const fs = require("node:fs"),
   os = require("node:os"),
@@ -94,7 +95,7 @@ const audit = async (p, n) => {
       .slice(0, 24),
   );
   active = staff;
-  await staff.getByRole("button", { name: "상품", exact: true }).click();
+  await chooseAdminMenu(staff, "상품");
   await staff.getByText("배치 선별 기록 편집", { exact: true }).click();
   await staff.getByText("루꼴라 · ROC-01", { exact: true }).click();
   const batchForm = staff
@@ -191,7 +192,7 @@ const audit = async (p, n) => {
   }
   ok("네 상점의 서로 다른 첫 배너", firstTitles.size === 4);
   const tab = async (name) => {
-    await staff.getByRole("button", { name, exact: true }).click();
+    await chooseAdminMenu(staff, name);
     await heading(staff, name);
   };
   const openOrder = async (id) => {
@@ -410,7 +411,7 @@ const audit = async (p, n) => {
     (await staff.locator('[data-op="issue-cutoff"]').count()) === 0,
   );
   await staff.getByRole("button", { name: ids.ersa + " 주문 열기" }).click();
-  const week = (await staff.locator(".admin .sectitle p").innerText()).match(
+  const week = (await staff.locator(".admin-week").innerText()).match(
     /\d{4}-\d\d-\d\d/,
   )[0];
   const friday = new Date(Date.parse(week + "T12:00:00Z") + 4 * 86400000)

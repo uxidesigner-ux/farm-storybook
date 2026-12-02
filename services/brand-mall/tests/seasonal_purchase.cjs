@@ -1,3 +1,4 @@
+const { chooseAdminMenu } = require("./admin-menu.cjs");
 const assert = require("node:assert/strict");
 
 const pairs = {
@@ -94,7 +95,7 @@ async function substitute({
     .getByText("고객 선택 대기", { exact: true })
     .waitFor({ state: "attached" });
   await visit(staff, base + "/admin", ".adminbody");
-  await staff.getByRole("button", { name: "마감 발주", exact: true }).click();
+  await chooseAdminMenu(staff, "마감 발주");
   await staff.locator("[data-view-order]").filter({ hasText: id }).waitFor();
   assert.equal(
     await staff.locator(".podoc .packorder").filter({ hasText: id }).count(),

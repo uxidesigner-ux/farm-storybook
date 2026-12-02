@@ -1,3 +1,4 @@
+const { chooseAdminMenu } = require("./admin-menu.cjs");
 const { chromium } = require(process.env.QA_PLAYWRIGHT || "playwright");
 const assert = require("node:assert/strict"),
   crypto = require("node:crypto"),
@@ -143,7 +144,7 @@ async function exercise(browser, width) {
       });
     const staffRow = async (o) => {
       await visit(staff, base + "/admin", ".adminbody");
-      await staff.getByRole("button", { name: "주문", exact: true }).click();
+      await chooseAdminMenu(staff, "주문");
       const s = staff
         .locator("#orderlist>details>summary")
         .filter({ hasText: o.id });
@@ -239,9 +240,7 @@ async function exercise(browser, width) {
     let po;
     if (seasonal) {
       await visit(staff, base + "/admin", ".adminbody");
-      await staff
-        .getByRole("button", { name: "마감 발주", exact: true })
-        .click();
+      await chooseAdminMenu(staff, "마감 발주");
       const form = staff.locator("[data-op=issue-cutoff]");
       const [issued] = await Promise.all([
         staff.waitForResponse((r) =>

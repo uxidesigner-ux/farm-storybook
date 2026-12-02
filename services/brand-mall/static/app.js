@@ -34,7 +34,7 @@ import {
 import { communityAction, reviewRows, sheetAction } from "./item-community.js";
 import { experience } from "./brands.js";
 let productStory;
-let auth, orders, order, help, refreshHelpHistory, alertPage, admin, farm, orderList, packingNote;
+let auth, orders, order, help, refreshHelpHistory, alertPage, admin, adminSection, setupAdminNavigation, farm, orderList, packingNote;
 async function loadView(page) {
   if (page === "item" && !productStory)
     ({ productStory } = await import("./produce-detail.js"));
@@ -54,7 +54,7 @@ async function loadView(page) {
   )
     ({ auth, orders, order, help, refreshHelpHistory, alertPage } = await import("./customer.js"));
   if (!admin && ["admin", "farm", "farm-note"].includes(page))
-    ({ admin, farm, orderList, packingNote } = await import("./admin.js"));
+    ({ admin, adminSection, setupAdminNavigation, farm, orderList, packingNote } = await import("./admin.js"));
 }
 let revision = 0,
   current = "",
@@ -269,6 +269,12 @@ async function render(refresh = false) {
     document.documentElement.dataset.page = page;
     shell(page);
     main.innerHTML = html;
+    if (page === "admin" && data.role === "operator") {
+      setupAdminNavigation(main.querySelector(".admin-layout"), (tab) => {
+        db.adminTab = tab;
+        main.querySelector(".admin-section").innerHTML = adminSection(adminData);
+      });
+    }
     if (page === "help") refreshHelpHistory($("#help-history"));
     if (focusSelector) {
       const next =
@@ -405,7 +411,7 @@ document.addEventListener(
 document.addEventListener("click", async (event) => {
   if (event.target.closest(".skip")) {
     event.preventDefault();
-    $("#main").focus();
+    ($("#admin-title") || $("#main")).focus();
     return;
   }
   const b = event.target.closest("button");
@@ -578,12 +584,6 @@ document.addEventListener("click", async (event) => {
       el.tabIndex = -1;
       el.focus({ preventScroll: true });
       el.scrollIntoView({ block: "start" });
-    } else if (b.dataset.tab) {
-      db.adminTab = b.dataset.tab;
-      $("#main").innerHTML = admin(adminData);
-      $('#main [data-tab="' + b.dataset.tab + '"]').focus({
-        preventScroll: true,
-      });
     } else if (b.hasAttribute("data-logout")) {
       await api("logout");
       sessionStorage.removeItem(storageKey("harvest-form"));
@@ -649,7 +649,8 @@ document.addEventListener("change", (e) => {
   }
   if (e.target.id === "capWeek") {
     db.capWeek = e.target.value;
-    $("#main").innerHTML = admin(adminData);
+    $(".admin-section").innerHTML = adminSection(adminData);
+    $("#capWeek").focus({ preventScroll: true });
   }
 });
 document.addEventListener("input", (e) => {

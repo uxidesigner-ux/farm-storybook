@@ -516,22 +516,19 @@ figcaption {
   margin: 14px 0;
   color: var(--muted);
 }
-.chips,
-.admintabs {
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin: 22px 0;
 }
-.chips button,
-.admintabs button {
+.chips button {
   min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--line);
   border-radius: 24px;
 }
-.chips [aria-pressed="true"],
-.admintabs [aria-pressed="true"] {
+.chips [aria-pressed="true"] {
   color: white !important;
   background: var(--ink);
   border-color: var(--ink);
@@ -762,8 +759,7 @@ summary::marker {
   margin: 22px 0;
 }
 .reading h2,
-.narrow h2,
-.admin h2 {
+.narrow h2 {
   font-size: 28px;
   margin: 27px 0 12px;
 }
@@ -777,8 +773,7 @@ summary::marker {
   margin-top: 22px;
 }
 .shop h1,
-.narrow > h1,
-.admin h1 {
+.narrow > h1 {
   margin-bottom: 22px;
 }
 .notice,
@@ -930,10 +925,6 @@ textarea {
   display: block;
   font-size: 14px;
   color: var(--muted);
-}
-.adminbody {
-  max-width: 920px;
-  margin: 24px auto 70px;
 }
 .adminform {
   background: var(--paper);
@@ -1304,16 +1295,6 @@ main:focus {
   }
   .footinner p {
     font-size: 14px;
-  }
-  .adminbody {
-    margin: 20px 0 45px;
-  }
-  .admintabs {
-    gap: 5px;
-  }
-  .admintabs button {
-    font-size: 14px;
-    padding: 6px 11px;
   }
   .adminform {
     padding: 14px;

@@ -1,3 +1,4 @@
+const { chooseAdminMenu } = require("./admin-menu.cjs");
 const { chromium } = require(process.env.QA_PLAYWRIGHT || "playwright");
 const assert = require("node:assert/strict"),
   fs = require("node:fs"),
@@ -143,7 +144,7 @@ async function run(browser, width) {
       evidence.push([o.brand, label, overflow]);
     };
     const tab = async (name) => {
-      await staff.getByRole("button", { name, exact: true }).click();
+      await chooseAdminMenu(staff, name);
       await staff.getByRole("heading", { name, exact: true }).waitFor();
     };
     for (const [i, brand] of brands.entries()) {

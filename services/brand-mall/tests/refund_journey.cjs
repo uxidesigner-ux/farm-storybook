@@ -1,3 +1,4 @@
+const { chooseAdminMenu } = require("./admin-menu.cjs");
 const { chromium } = require(process.env.QA_PLAYWRIGHT || "playwright");
 const { checkout } = require("./seasonal_purchase.cjs");
 const assert = require("node:assert/strict");
@@ -78,7 +79,7 @@ async function scenario(browser, width) {
     }
     async function staffRow(o) {
       await visit(staff, base + "/admin");
-      await staff.getByRole("button", { name: "주문", exact: true }).click();
+      await chooseAdminMenu(staff, "주문");
       const s = staff
         .locator("#orderlist>details>summary")
         .filter({ hasText: o.id });

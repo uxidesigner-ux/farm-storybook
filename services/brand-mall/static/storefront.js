@@ -49,6 +49,11 @@ export function shell(page) {
       '<div class="wide footinner"><p>주문 내역은 주문한 브랜드 상점에서 확인하세요.</p><a class="plain" href="/admin">운영 센터</a></div>';
     return;
   }
+  if (page === "admin" && db.catalog.role === "operator") {
+    $("#shell").innerHTML = "";
+    $("#foot").innerHTML = "";
+    return;
+  }
   if (["admin", "farm", "farm-note"].includes(page)) {
     const label = page === "admin" ? "통합 운영" : "농가 출고";
     $("#shell").innerHTML =
