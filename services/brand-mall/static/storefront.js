@@ -94,7 +94,7 @@ export function shell(page) {
     "<p>" +
     esc(t[4]) +
     "</p></div><div>" +
-    link("help", "배송·교환 안내", "plain") +
+    link("help", "배송·반품 안내", "plain") +
     link("orders", "주문 조회", "plain") +
     link("admin", "운영자", "plain") +
     '<a class="plain" href="/stores/">브랜드 상점 전체</a>' +
@@ -672,7 +672,7 @@ export function checkout(q) {
         : "") +
       pair("결제 예정 금액", "<strong>" + money(q.total) + "</strong>") +
       pair("예상 출고일", date(q.ship) + " 농가에서 출발 예정") +
-      pair("도착 예정일", "송장 등록 후 배송 조회에서 확인하세요.") +
+      pair("도착 예정일", "미정 · 출고 후 주문 상세에서 배송 상태를 확인하세요.") +
       "</dl>" +
       select("결제수단", "method", [
         ["mock", "모의 카드 승인"],

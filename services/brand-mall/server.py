@@ -257,7 +257,7 @@ def dispatch(store, c, path, d, sid):
                 a
                 for a in store.all(c, "inquiry")
                 if a["sid"] == sid
-                and (not slug or a.get("brand", cfg["theme"]) == slug)
+                and a.get("brand", cfg["theme"]) == (slug or cfg["theme"])
                 and (
                     not item_id
                     or (

@@ -34,7 +34,7 @@ import {
 import { communityAction, reviewRows, sheetAction } from "./item-community.js";
 import { experience } from "./brands.js";
 let productStory;
-let auth, orders, order, help, alertPage, admin, farm, orderList, packingNote;
+let auth, orders, order, help, refreshHelpHistory, alertPage, admin, farm, orderList, packingNote;
 async function loadView(page) {
   if (page === "item" && !productStory)
     ({ productStory } = await import("./produce-detail.js"));
@@ -52,7 +52,7 @@ async function loadView(page) {
       "farm",
     ].includes(page)
   )
-    ({ auth, orders, order, help, alertPage } = await import("./customer.js"));
+    ({ auth, orders, order, help, refreshHelpHistory, alertPage } = await import("./customer.js"));
   if (!admin && ["admin", "farm", "farm-note"].includes(page))
     ({ admin, farm, orderList, packingNote } = await import("./admin.js"));
 }
@@ -217,7 +217,7 @@ async function render(refresh = false) {
       html = order(orderData, out.lookup, page === "complete");
       title = "주문 상세";
     } else if (page === "help") {
-      html = help((await api("inquiries")).rows);
+      html = help();
       title = "이용 안내";
     } else if (page === "alert") {
       html = alertPage();
@@ -269,6 +269,7 @@ async function render(refresh = false) {
     document.documentElement.dataset.page = page;
     shell(page);
     main.innerHTML = html;
+    if (page === "help") refreshHelpHistory($("#help-history"));
     if (focusSelector) {
       const next =
         document.querySelector(focusSelector + ":not(:disabled)") ||
@@ -564,6 +565,8 @@ document.addEventListener("click", async (event) => {
     } else if (b.hasAttribute("data-go-checkout")) {
       await api("quote", { cart: db.cart, offer: offer() });
       go("checkout");
+    } else if (b.hasAttribute("data-help-history")) {
+      await refreshHelpHistory($("#help-history"));
     } else if (b.dataset.inquiryList) {
       await readProductInquiries(b);
     } else if (b.dataset.reviews) {
@@ -724,11 +727,12 @@ document.addEventListener("submit", async (e) => {
         ...d,
         id: orderData.id,
         action: formId,
+        ...(formId === "claim" ? { expectedStatus: orderData.status, expectedHistory: orderData.history.length } : {}),
         day: Number(f.dataset.day || 0),
         share: !!d.share,
       });
       await render(true);
-      toast("기록을 저장했습니다.");
+      toast(formId === "claim" ? "요청을 접수했어요. 주문 상세에서 처리 결과를 확인하세요." : "기록을 저장했습니다.");
     } else if (formId === "alert") {
       await api("alert", {
         ...d,
@@ -753,9 +757,12 @@ document.addEventListener("submit", async (e) => {
         feedback.textContent = "문의가 접수되었습니다. 접수번호 " + result.id;
       }
     } else if (formId === "inquiry") {
-      await api("inquiry", d);
-      await render(true);
-      toast("문의를 접수했습니다.");
+      const result = await api("inquiry", d);
+      f.reset();
+      if (f.isConnected) {
+        feedback.textContent = "문의를 접수했어요. 접수번호 " + result.id;
+        await refreshHelpHistory($("#help-history"));
+      }
     } else if (formId === "proposalDecision") {
       await api("proposal-decision", {
         id: d.id,
@@ -765,7 +772,7 @@ document.addEventListener("submit", async (e) => {
       });
       await render(true);
       $(".decisionstatus")?.focus();
-      toast("선택을 주문에 반영했습니다.");
+      toast(d.choice === "decline" ? "주문 전체 취소를 요청했어요." : "선택한 품목과 수량으로 변경했어요.");
     } else if (f.dataset.op) {
       let units = {},
         components = {};
@@ -821,7 +828,7 @@ document.addEventListener("submit", async (e) => {
       }
     } else if (
       err.code === "dispatch_changed" &&
-      (route() === "admin" || formId === "itemReturn")
+      (route() === "admin" || formId === "itemReturn" || formId === "claim")
     ) {
       await render(true);
       toast(err.message);

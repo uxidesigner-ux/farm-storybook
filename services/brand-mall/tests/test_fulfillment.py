@@ -201,6 +201,30 @@ class Fulfillment(unittest.TestCase):
             self.accept(oid, p)
         self.assertEqual(self.order(oid)["proposal"]["state"], "pending")
 
+    def test_general_inquiry_cannot_decline_pending_proposal(self):
+        oid = self.buy()
+        proposal = self.proposal(oid)
+        with self.assertRaisesRegex(ValueError, "대체 제안"):
+            self.a.call("customer-action", id=oid, action="claim", reason="배송 지연")
+        current = self.order(oid)
+        self.assertEqual(current["proposal"]["state"], "pending")
+        self.assertFalse(current["claims"])
+        self.accept(oid, proposal)
+
+    def test_shipdate_uses_same_business_cutoff_on_weekends_and_holidays(self):
+        from datetime import datetime
+        from commerce import KST
+
+        config = dict(cutoff="14:00", shipDays=2, week="2026-11-30", holidays=["2026-12-07"])
+        for day, hour, minute, expected in [
+            (4, 13, 59, "2026-12-09"), (4, 14, 0, "2026-12-10"),
+            (5, 13, 59, "2026-12-10"), (5, 14, 0, "2026-12-10"),
+            (7, 13, 59, "2026-12-10"), (7, 14, 0, "2026-12-10"),
+        ]:
+            with self.subTest(day=day, hour=hour), patch("commerce.datetime", wraps=datetime) as clock:
+                clock.now.return_value = datetime(2026, 12, day, hour, minute, tzinfo=KST)
+                self.assertEqual(self.s.store.shipdate(config), expected)
+
     def test_cutoff_calendar_and_date_snapshot(self):
         cfg = {"cutoff": "14:00", "holidays": ["2026-12-07"]}
         self.assertEqual(

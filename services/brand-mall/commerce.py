@@ -304,10 +304,9 @@ class CommerceAdapter:
 
     def shipdate(self, cfg):
         t = datetime.now(KST)
-        d = max(t.date(), date.fromisoformat(cfg["week"]))
-        days = cfg["shipDays"] + (
-            d == t.date() and t.strftime("%H:%M") >= cfg["cutoff"]
-        )
+        cutoff_day = date.fromisoformat(cutoff_for(t.isoformat(), cfg)[:10])
+        d = max(cutoff_day, date.fromisoformat(cfg["week"]))
+        days = cfg["shipDays"]
         while days or d.weekday() > 4 or d.isoformat() in cfg["holidays"]:
             d += timedelta(days=1)
             if d.weekday() < 5 and d.isoformat() not in cfg["holidays"] and days:
@@ -805,6 +804,8 @@ class CommerceAdapter:
                     "출고된 주문은 반품·품질 문의로 접수해 주세요.",
                 )
             if o.get("proposal", {}).get("state") == "pending":
+                require(reason in ("출고 전 취소", "구성 변경 거절"),
+                        "대체 제안이 있어요. 주문 상세에서 변경을 승인하거나 전체 취소를 선택해 주세요.")
                 o["proposal"].update(state="cancelled", decided=now())
             o["claims"].append(
                 dict(
