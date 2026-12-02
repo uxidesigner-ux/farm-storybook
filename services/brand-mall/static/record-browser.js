@@ -21,6 +21,11 @@ class RecordBrowser extends HTMLElement {
     window.addEventListener("popstate", this.onHistory);
     if (this.hasAttribute("data-filter")) this.filter(document.getElementById(this.dataset.filter).value);
     else this.refresh();
+    const saved = history.state?.farmRecord;
+    if (this.classList.contains("farm-records") && saved?.scope === this.getAttribute("aria-label")) {
+      const row = this.rows.find(row => this.key(row) === saved.key);
+      if (row) this.select(row, false);
+    }
   }
   disconnectedCallback() {
     this.removeEventListener("click", this);
@@ -39,7 +44,7 @@ class RecordBrowser extends HTMLElement {
     this.classList.add("has-selection");
     if (focus) {
       this.drilled = row;
-      const heading = row.querySelector(".record-heading h3");
+      const heading = row.querySelector(".record-heading :is(h2,h3)");
       heading.focus({ preventScroll: true });
       heading.parentElement.scrollIntoView({ block: "start" });
     }
@@ -116,6 +121,9 @@ class RecordBrowser extends HTMLElement {
     if (narrow.matches) {
       const farmRecord = { scope: this.getAttribute("aria-label"), key: this.key(row) };
       history.pushState({ ...history.state, farmRecord }, "");
+    }
+    if (!narrow.matches && this.classList.contains("farm-records")) {
+      history.replaceState({ ...history.state, farmRecord: { scope: this.getAttribute("aria-label"), key: this.key(row) } }, "");
     }
     this.select(row, narrow.matches);
   }

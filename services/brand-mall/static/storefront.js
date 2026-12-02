@@ -1,3 +1,4 @@
+import { originSummary } from "./provenance.js";
 import { hecaleTableNotes } from "./hecale-notes.js";
 import {
   $,
@@ -33,7 +34,7 @@ import {
   storageKey,
 } from "./shared.js";
 import { shelfLine } from "./seasonal-copy.js";
-import { whyBrand, sampleReviews, sampleInquiries } from "./item-community.js";
+import { whyBrand, productAnswers } from "./item-community.js";
 import { experience, signatureHero, brandGuide, recorded } from "./brands.js";
 export { storeDirectory } from "./brands.js";
 export function shell(page) {
@@ -111,18 +112,6 @@ export function shell(page) {
     '<a class="plain" href="/stores/">브랜드 상점 전체</a>' +
     '<a class="plain" href="/assets/produce-credits.txt">사진 출처</a>' +
     "</div></div>";
-}
-function proof(p) {
-  const cfg = db.catalog.config,
-    s = p.note;
-  return {
-    gounbat: s
-      ? "모의 선별 기록 · " + s.checked + "개 중 " + s.selected + "개 선택"
-      : "선별 기준 · " + p.criterion,
-    onari: "나누어 먹는 분량 · " + p.portion,
-    hecale: "상차림 제안 · " + p.serve,
-    ersa: "배치 " + p.batch + " · " + recorded(p),
-  }[cfg.theme];
 }
 export function heroSlides() {
   const store = experience();
@@ -307,7 +296,7 @@ export function notebook(p, stats = p.note, batch = p.batch) {
     esc(p.criterion) +
     "</h2><p>" +
     esc(p.serve) +
-    '</p><div class="notegrid"><div><small>모의 선별 기록</small><strong>' +
+    '</p><div class="notegrid"><div><small>' + (stats.sample ? "모의 선별 기록" : "선별 수량") + '</small><strong>' +
     stats.selected +
     " <em>/ " +
     stats.checked +
@@ -386,9 +375,7 @@ function conditions(p) {
         pair("구성", esc(p.composition)) +
         pair(
           "원산지·생산자",
-          p.verified
-            ? esc(p.origin) + " · " + esc(p.producer)
-            : "원산지와 생산자를 아직 확인하지 못했습니다.",
+          esc(originSummary(p)) + ' <button type="button" class="textlink" data-jump="farmSource">품목별 생산자 보기</button>',
         ) +
         pair("판매 상점", esc(theme()[0])) +
         pair("허용 중량 편차", esc(p.tolerance)) +
@@ -396,10 +383,10 @@ function conditions(p) {
           "크기·수량 기준",
           "원물 크기에 따라 달라지며 표시 중량으로 구성합니다.",
         ) +
-        pair("출하 포장", "농가 포장 사양 확인 전") +
+
         pair(
           "섭취 안내",
-          "수령 후 원물 상태를 살피고 신선할 때 드세요. 출하 배치의 별도 기한은 등록 전입니다.",
+          "수령 후 원물 상태를 살피고 신선할 때 드세요. ",
         ) +
         pair("수확일·포장일", recorded(p)) +
         pair("보관", esc(p.storage)) +
@@ -442,7 +429,7 @@ function conditions(p) {
           "대체 구성",
           "수확 사정으로 제안이 오면 후보 품목·수량과 차액을 확인한 뒤 직접 승인하거나 전체 취소를 선택하세요. 선택 대기 중에는 농가 발주가 보류됩니다.",
         ) +
-        "</dl><p>모의 주문의 처리 내역을 확인하세요. " +
+        "</dl><p>접수 내역과 처리 결과는 주문 조회에서 확인하세요. " +
         link("orders", "내 주문 조회", "textlink") +
         "</p>",
     )
@@ -474,7 +461,7 @@ function detailNavigation(variant) {
     ["feedbackBlock", "후기"],
     ["inquiryBlock", "문의"],
   ];
-  return `<nav class="detailnav ${variant}" aria-label="상품 정보 이동">${sections.map(([id, label]) => `<button type="button" data-jump="${id}"${id === "record" ? ' aria-current="location"' : ""}>${label}${id === "feedbackBlock" ? " <small>(샘플 3)</small>" : ""}</button>`).join("")}</nav>`;
+  return `<nav class="detailnav ${variant}" aria-label="상품 정보 이동">${sections.map(([id, label]) => `<button type="button" data-jump="${id}"${id === "record" ? ' aria-current="location"' : ""}>${label}</button>`).join("")}</nav>`;
 }
 function purchasePanel(p) {
   const c = db.catalog.config;
@@ -490,8 +477,7 @@ function purchasePanel(p) {
       "포장",
       (p.id === "tablebox"
         ? '<span class="boxparts">' + esc(p.composition) + "</span>"
-        : esc(p.composition)) +
-        "<small>출하 포장은 농가 확인 후 안내합니다.</small>",
+        : esc(p.composition)),
     ],
     ["판매 단위", "1" + unit],
     ["중량·용량", esc(p.weight)],
@@ -505,18 +491,18 @@ function purchasePanel(p) {
     ]);
   const { limit, reason } = purchaseAllowance(p);
   const favoriteKey = storageKey("favorite-" + p.id);
-  const origin = p.verified && p.origin ? p.origin : "농가 확인 전";
+  const origin = originSummary(p);
   return `<section class="buybox" id="buy" aria-labelledby="buyTitle">
-    <div class="product-kicker"><span>${esc(p.category)}</span><button type="button" class="textlink" data-jump="feedbackBlock">샘플 후기 3건</button></div>
+    <div class="product-kicker"><span>${esc(p.category)}</span><button type="button" class="textlink" data-jump="feedbackBlock">구매 후기</button></div>
     <p class="sale-method">수확 예약</p>
     <div class="product-title"><h1 id="buyTitle">${esc(p.name)} <span>${esc(p.weight)}</span></h1><button class="share-item" type="button" aria-label="상품 링크 공유" data-share-item>${icon("share")}</button></div>
-    <p class="itemreason">${esc(shelfLine(p, db.catalog.config.theme))}</p><p class="item-origin">원산지 · ${esc(origin)}</p>
+    <p class="itemreason">${esc(shelfLine(p, db.catalog.config.theme))}</p><p class="item-origin">원산지 · ${esc(origin)} <button type="button" class="textlink" data-jump="farmSource">생산자 정보</button></p>
     <div class="bigprice">${money(p.price)}</div>
     <button class="delivery-benefit" type="button" data-shipping-info>${icon("truck", 19)}<span>${money(c.free)} 이상 구매 시 <b>무료배송</b></span>${icon("next", 15)}</button>
     <dl class="sale-facts">${rows.map(([k, v]) => pair(k, v)).join("")}${themeDetails(p)}</dl>
     <div class="purchase-option"><span>상품 선택</span><div class="choice"><div class="option-caption"><b>${label}</b><small>${limit ? "이번 주문에 추가 가능 " + limit + unit : esc(reason)}</small></div><div class="option-controls"><span>${money(p.price)}</span>${qty(db.qty, limit)}</div></div></div>
     <div class="buyactions"><div class="buy-total"><span>총 상품금액</span><strong aria-live="polite">${money(p.price * db.qty)}</strong></div><div class="purchase-buttons"><button class="favorite-item" type="button" data-favorite aria-label="상품 찜" aria-pressed="${localStorage.getItem(favoriteKey) === "1"}">${icon("heart")}</button><button class="btn primary" data-detail="1" ${limit ? `data-add="${esc(p.id)}"` : p.stock ? "data-sheet-cart" : "disabled"}>${limit ? "장바구니 담기" : p.stock ? "장바구니 보기" : "예약 마감"}</button></div></div>
-    <p class="sample">${esc(proof(p))}</p>
+
   </section>`;
 }
 
@@ -534,11 +520,10 @@ export function item(p, productStory) {
     '</div><div class="detailbody">' +
     detailNavigation("desktopnav") +
     '<div id="record">' +
-    productStory(p, notebook(p)) +
+    productStory(p, notebook(p, p.note?.sample ? null : p.note)) +
     '</div><section id="conditions"><h2>상품 상세정보</h2>' +
     conditions(p) +
     '</section><section id="feedbackBlock"><h2>상품 후기</h2>' +
-    sampleReviews(p) +
     fold(
       "구매 고객 사용 기록",
       '<button class="btn" data-reviews="' +
@@ -549,8 +534,8 @@ export function item(p, productStory) {
     esc(p.name) +
     "의 구성이나 손질이 궁금하면 문의를 남겨주세요. 응대 시간은 " +
     esc(c.replyHours) +
-    '입니다.</p><p class="community-hint">아래 3건은 샘플 문의입니다. 작성한 문의는 ‘내 문의와 답변’에서 확인하세요.</p>' +
-    sampleInquiries(p) +
+    '입니다.</p>' +
+    productAnswers(p) +
     fold(
       "이 상품에 문의 남기기",
       '<form id="productInquiry" data-sku="' +

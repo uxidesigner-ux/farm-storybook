@@ -150,7 +150,7 @@ let browser;
           await page.locator(".pd-contents tbody tr").count(),
           id === "tablebox" ? 2 : 1,
         );
-        assert.equal(await page.locator(".pd-questions details").count(), 3);
+        assert.equal(await page.locator(".pd-questions details").count(), 2);
         const heading = await page.locator(".pd-note h3").innerText();
         assert(
           heading.includes(
@@ -176,7 +176,7 @@ let browser;
           .click();
         assert(
           await page
-            .getByText("원산지와 생산자를 아직 확인하지 못했습니다.", { exact: true })
+            .getByRole("button", { name: "품목별 생산자 보기" })
             .isVisible(),
         );
         await page
@@ -202,6 +202,7 @@ let browser;
         const bad = await page
           .locator(".pd-article img")
           .evaluateAll(async (imgs) => {
+            for (const img of imgs) img.loading = "eager";
             await Promise.all(imgs.map((img) => img.decode()));
             return imgs
               .filter((img) => !img.naturalWidth || !img.alt)
@@ -390,13 +391,10 @@ let browser;
   ]);
   await p.getByRole("button", { name: "구성 원물", exact: true }).click();
   assert.equal(await p.locator(".producthero .compositephoto img").count(), 2);
-  assert.equal(await p.locator(".review-strip button").count(), 1);
-  const samples = p.locator("#feedbackBlock");
-  assert((await samples.innerText()).includes("루꼴라"));
-  assert(!(await samples.innerText()).includes("토마토"));
-  assert.equal(await samples.locator('img[src*="review-hecale-tablebox"]').count(), 0);
-  await p.locator(".sample-inquiry summary").first().click();
-  assert((await p.locator(".sample-inquiry[open] .sample-answer").innerText()).includes("버터헤드"));
+  assert.deepEqual(await p.locator("#farmSource section h3").allTextContents(), ["루꼴라", "버터헤드레터스"]);
+  assert.equal(await p.locator("#feedbackBlock .sample-review").count(), 0);
+  await p.locator(".product-faq summary").first().click();
+  assert((await p.locator(".product-faq details[open] p").innerText()).includes("버터헤드"));
 
   await p.locator(".mobilebuy [data-detail]").click();
   assert.deepEqual(
@@ -484,12 +482,8 @@ let browser;
   await p.locator("[data-shipping-info]").click();
   assert(await p.locator("#shippingFacts details[open]").isVisible());
   await p.locator(".product-kicker [data-jump]").click();
-  await p.locator("[data-review-sort]").selectOption("helpful");
-  const vote = p.locator(".sample-review [data-helpful]").first();
-  assert.equal(await vote.getAttribute("data-helpful"), "1");
-  await vote.click();
-  assert.equal(await vote.getAttribute("aria-pressed"), "true");
-  await p.locator("[data-inquiry-open]").click();
+  await p.getByText("아직 공개된 사용 기록이 없습니다.", { exact: true }).waitFor();
+  await p.locator("#farmSource [data-inquiry-open]").click();
   assert.equal(await p.locator(":focus").getAttribute("name"), "detail");
   await ctx.close();
   assert.deepEqual(issues, []);

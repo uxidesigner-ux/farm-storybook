@@ -1,4 +1,4 @@
-const { chooseAdminMenu } = require("./admin-menu.cjs");
+const { chooseAdminMenu, openFarmDocument } = require("./admin-menu.cjs");
 const { chromium } = require(process.env.QA_PLAYWRIGHT || "playwright");
 const fs = require("node:fs"),
   os = require("node:os"),
@@ -97,7 +97,7 @@ const audit = async (p, n) => {
   active = staff;
   await chooseAdminMenu(staff, "상품");
   await staff.getByText("배치 선별 기록 편집", { exact: true }).click();
-  await staff.getByText("루꼴라 · ROC-01", { exact: true }).click();
+  await staff.locator('[data-fold-key="batch-rocket"] > summary').click();
   const batchForm = staff
     .locator("form[data-op=note]")
     .filter({ has: staff.locator("input[value=rocket]") });
@@ -323,8 +323,8 @@ const audit = async (p, n) => {
     .filter({ hasText: /PO-/ })
     .waitFor();
   active = farm;
-  await fresh(farm, base + "/farm", ".podoc");
-  await farm.getByText("주문별 포장·수령 정보", { exact: true }).click();
+  await fresh(farm, base + "/farm", ".farm-workbench");
+  await openFarmDocument(farm);
   ok(
     "농가 발주서 확정 주문 두 건",
     (await farm.locator(".packorder").count()) === 2,
@@ -353,7 +353,7 @@ const audit = async (p, n) => {
   await shot(farm, "06-동봉-선별노트");
   await farm.emulateMedia({ media: "screen" });
   await farm.getByRole("link", { name: "농가 발주서", exact: true }).click();
-  await farm.locator(".podoc").waitFor();
+  await openFarmDocument(farm);
   await farm.getByRole("button", { name: "2건 일괄 수신 확인" }).click();
   await farm.getByText(/농가 수신 완료 · 2건/).waitFor();
   await shot(farm, "05-농가-수신완료");
@@ -385,8 +385,8 @@ const audit = async (p, n) => {
     (await customer.locator(".receipt").innerText()).includes("출고") &&
       (await customer.locator("main").innerText()).includes("123456789012"),
   );
-  await fresh(farm, base + "/farm", ".podoc");
-  await farm.getByText("주문별 포장·수령 정보", { exact: true }).click();
+  await fresh(farm, base + "/farm", ".farm-workbench");
+  await openFarmDocument(farm);
   const shipped = await farm
     .locator(".packorder")
     .filter({ hasText: ids.gounbat })

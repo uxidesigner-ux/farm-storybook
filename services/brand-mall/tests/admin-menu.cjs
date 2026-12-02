@@ -6,4 +6,9 @@ async function chooseAdminMenu(page, name) {
   }
   await button.click();
 }
-module.exports = { chooseAdminMenu };
+async function openFarmDocument(page, id) {
+  const doc = id ? page.locator(".farm-document").filter({ hasText: id }) : page.locator(".farm-document").first();
+  if (!await doc.isVisible()) await doc.locator("xpath=ancestor::details[parent::record-browser][1]/summary").click();
+  return doc;
+}
+module.exports = { chooseAdminMenu, openFarmDocument };

@@ -31,7 +31,7 @@ import {
   cart,
   checkout,
 } from "./storefront.js";
-import { communityAction, reviewRows, sheetAction } from "./item-community.js";
+import { sheetAction } from "./item-community.js";
 import { experience } from "./brands.js";
 let productStory;
 let auth, orders, order, help, refreshHelpHistory, alertPage, admin, adminSection, setupAdminNavigation, farm, orderList, packingNote;
@@ -420,7 +420,7 @@ document.addEventListener("click", async (event) => {
   try {
     if (b.closest(".detail")) {
       const p = sku(route().split("/")[1]);
-      if (p && (communityAction(b, p) || sheetAction(b, p, add, go))) return;
+      if (p && sheetAction(b, p, add, go)) return;
       if (b.hasAttribute("data-share-item")) {
         const url = new URL(location.origin);
         const storePath = storeSlug ? "/stores/" + storeSlug : "";
@@ -638,12 +638,6 @@ document.addEventListener("click", async (event) => {
 document.addEventListener("change", (e) => {
   if (e.target.matches("#itemReturn [name=sku]"))
     updateReturnQuote(e.target.form, orderData, true);
-  if (e.target.matches("[data-review-sort]")) {
-    $(".sample-reviews").innerHTML = reviewRows(
-      sku(route().split("/")[1]),
-      e.target.value,
-    );
-  }
   if (e.target.matches("#proposalDecision [name=choice]")) {
     const confirm = e.target.form.querySelector("button[type=submit]");
     confirm.textContent = e.target.dataset.confirmLabel;

@@ -222,7 +222,7 @@
 .original,
 .decisionstatus {
   padding: 15px;
-  border-left: 3px solid var(--ink);
+  border: 1px solid var(--line);
   background: #f3f2eb;
   color: #27342e;
 }
@@ -2858,3 +2858,14 @@ html[data-brand="ersa"] .popular-shelf {
   .journal-prep figure, .journal-prep .journal-copy { grid-area: auto; }
   .journal-pack, .journal-serve figure { max-width: 360px; }
 }
+
+.pd-source { margin-block: clamp(44px, 7vw, 80px); }
+.pd-source > section { padding-block: 20px; border-top: 1px solid var(--line); }
+.pd-source h3, .pd-source h4 { margin: 0 0 8px; }
+.pd-source dl { display: flex; flex-wrap: wrap; gap: 12px 36px; margin-block: 12px; }
+.pd-source dt { font-size: .875rem; color: var(--muted); }
+.pd-source dd { margin: 2px 0 0; }
+.pd-source p { margin: 10px 0 0; }
+.pd-source dl, .pd-source p { overflow-wrap: anywhere; }
+.pd-source .producer-story { white-space: pre-line; }
+.pd-source .textlink, .item-origin .textlink { min-height: 44px; }

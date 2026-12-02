@@ -1,4 +1,4 @@
-const { chooseAdminMenu } = require("./admin-menu.cjs");
+const { chooseAdminMenu, openFarmDocument } = require("./admin-menu.cjs");
 const { chromium } = require(process.env.QA_PLAYWRIGHT || "playwright");
 const assert = require("node:assert/strict"),
   crypto = require("node:crypto"),
@@ -257,9 +257,12 @@ async function exercise(browser, width) {
         cutoff: group.cutoff,
         version: group.version,
       }));
-    await visit(farm, base + "/farm", ".podoc");
+    await visit(farm, base + "/farm", ".farm-workbench, .podoc");
+    if (!baseline) await openFarmDocument(farm, po);
     if (seasonal) {
-      const totals = farm.locator(".podoc > .packlines > li");
+      const current = farm.locator('[data-fold-key="current-' + po + '"]');
+      await current.locator("summary").click();
+      const totals = current.locator(".packlines > li");
       assert.equal(await totals.count(), 5);
       for (const [id, n] of Object.entries({
         tablebox: 4,
@@ -275,9 +278,10 @@ async function exercise(browser, width) {
     await farm.getByRole("button", { name: "4건 일괄 수신 확인" }).click();
     await farm.getByText(/농가 수신 완료 · 4건/).waitFor();
     const farmRow = async (o) => {
-      await visit(farm, base + "/farm", ".podoc");
+      await visit(farm, base + "/farm", ".farm-workbench, .podoc");
+    if (!baseline) await openFarmDocument(farm, po);
       const doc = farm.locator(".podoc").filter({ hasText: po });
-      await doc.getByText("주문별 포장·수령 정보", { exact: true }).click();
+      if (baseline) await doc.getByText("주문별 포장·수령 정보", { exact: true }).click();
       return doc.locator(".packorder").filter({ hasText: o.id });
     };
     const compareDispatch = async (o, operator, grower, stage, tracking) => {

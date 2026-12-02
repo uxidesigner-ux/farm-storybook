@@ -319,6 +319,9 @@ class Fulfillment(unittest.TestCase):
             doc = farm.call("admin/farm")["batches"][0]
             self.assertEqual(doc["lines"][0]["byBrand"], {"onari": 1, "gounbat": 1})
             self.assertEqual(doc["waiting"], [second])
+            withdrawn = next(row for row in doc["rows"] if row["id"] == first)
+            self.assertEqual(withdrawn["approvedLines"][0]["qty"], 1)
+            self.assertEqual(withdrawn["lines"], [])
             self.assertIsNone(
                 next(r["recipient"] for r in doc["rows"] if r["id"] == first)
             )

@@ -667,10 +667,15 @@ class Flow(unittest.TestCase):
             producer="예시 농가",
             origin="예시 원산지",
             reference="MOCK",
+            farmStory="검증 자료에 기재된 재배 기록",
         )
-        self.assertTrue(self.a.call("catalog")["items"][0]["verified"])
+        shown = self.a.call("catalog")["items"][0]
+        self.assertTrue(shown["verified"])
+        self.assertEqual(shown["farmStory"], "검증 자료에 기재된 재배 기록")
+        self.assertNotIn("reference", shown)
         self.admin.call("admin/farm-proof", id="tomato", verified=False)
-        self.assertEqual(self.a.call("catalog")["items"][0]["producer"], "")
+        hidden = self.a.call("catalog")["items"][0]
+        self.assertEqual((hidden["producer"], hidden["farmStory"]), ("", ""))
 
     def test_25_scoped_notes_and_bundle_recall(self):
         o = self.buy({"tablebox": 1})

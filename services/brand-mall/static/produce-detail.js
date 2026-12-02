@@ -1,3 +1,4 @@
+import { farmSource } from "./provenance.js";
 import { tableboxRecipe } from "./tablebox-recipe.js";
 import { db, esc, fold, customPack, productPhoto, storyPhoto, sku, theme } from "./shared.js";
 import { seasonalGuide } from "./seasonal-copy.js";
@@ -283,53 +284,6 @@ const list = (entries, tag) =>
 function contentsFor(p) {
   return p.contents.map((row) => ({ product: sku(row.id), count: row.count }));
 }
-const cultivation = {
-  tomato: [
-    "시설 재배 대추형 토마토",
-    "한국농업기술진흥원 방울토마토 재배 가이드",
-    "https://gj.koat.or.kr/guides/1/pdf",
-  ],
-  butterhead: [
-    "버터헤드 Rex의 온실 수경 재배 시험",
-    "퍼듀대학교 품종 시험",
-    "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-311-w.html",
-  ],
-  rocket: [
-    "샐러드 로켓 Astro의 수경 재배 시험",
-    "HortScience 연구 원문",
-    "https://doi.org/10.21273/HORTSCI18391-24",
-  ],
-};
-function cultivationNotes(rows) {
-  const references = rows.map(({ product }) => {
-    const [subject, label, url] =
-      cultivation[product.id] ||
-      (["pepper", "cucumber"].includes(product.id)
-        ? [
-            "온실 과채류 재배",
-            "미국 메릴랜드대학교 채소 재배 자료",
-            "https://extension.umd.edu/sites/extension.umd.edu/files/2022-01/2022-2023%20Vegetable%20Production%20Recommendations.pdf",
-          ]
-        : product.id === "celery"
-          ? [
-              "셀러리류의 환경제어 재배 연구",
-              "Chinese celery 재배 시험",
-              "https://doi.org/10.1016/J.ATECH.2024.100545",
-            ]
-          : [
-              "잎채소와 허브의 환경제어 재배",
-              "뉴질랜드 1차산업부 Greengrower 보고서",
-              "https://www.mpi.govt.nz/dmsdocument/70246/direct",
-            ]);
-    return `<li>${esc(subject)} · <a href="${url}">${esc(label)}</a></li>`;
-  });
-  return fold(
-    "어떤 재배 자료를 참고했나요?",
-    "<p>아래 자료에서 품목별 재배 방식을 살펴볼 수 있어요. 공급 농가의 품종·재배 방식·인증 여부는 아직 확인되지 않았습니다.</p><ul>" +
-      references.join("") +
-      "</ul>",
-  );
-}
 const packaging = {
   gounbat: ["크림색 띠지의 초록 심벌로 고운밭 포장을 알아볼 수 있어요.", "넓은 칸에는 토마토, 좁은 칸에는 루꼴라를 담고 크림색 띠지로 둘렀어요."],
   onari: ["종이 라벨의 재료 그림과 투명한 창으로 안에 든 채소를 확인할 수 있어요.", "크라프트 상자를 열면 토마토와 루꼴라가 칸을 나눠 담겨 있어요."],
@@ -372,13 +326,14 @@ export function productStory(p, selectionNote) {
     r = profile.recipe;
   return `<article class="pd-article" aria-label="${esc(p.name)} 상품설명">
   <header class="pd-opening"><figure>${storyPhoto(p, "raw", profile.rawAlt)}</figure><div><p class="pd-meta">${esc(p.name)} · ${esc(p.weight)}</p><h2>${esc(profile.title)}</h2><p>${esc(profile.intro)}</p></div></header>
-  <nav class="pd-links" aria-label="상품설명 바로가기"><button type="button" data-jump="insidePack">구성·분량</button><button type="button" data-jump="keeping">손질·보관</button><button type="button" data-jump="recipe">레시피</button></nav>
+  <nav class="pd-links" aria-label="상품설명 바로가기"><button type="button" data-jump="farmSource">산지·생산자</button><button type="button" data-jump="insidePack">구성·분량</button><button type="button" data-jump="keeping">손질·보관</button><button type="button" data-jump="recipe">레시피</button></nav>
   <section class="pd-points"><h2>구매 전 알아두세요</h2><dl>${profile.points.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>
   ${contentsTable(p, rows)}
+  ${farmSource(p)}
   <aside class="pd-note"><h3>${esc(theme()[0])}의 ${esc(pack.notes)}</h3><p>${esc(brand === "gounbat" && p.photo.startsWith("mix:") ? "이번 상자의 선별 기준은 구성 품목별로 확인할 수 있어요." : brandComments[brand][p.id] || seasonalNote)}</p>${fold("배치 " + p.batch + " 선별 기록 보기", selectionNote)}</aside>
-  <section class="pd-parcel"><figure>${productPhoto(p, { big: true })}</figure><div><h2>${esc(theme()[0])}의 포장</h2><p>${esc(packagingCopy(brand, p))}</p><p>판매 구성 · ${esc(p.composition)}. 실제 출하 포장 사양은 농가 확정 후 안내합니다.</p></div></section>
+  <section class="pd-parcel"><figure>${productPhoto(p, { big: true })}</figure><div><h2>${esc(theme()[0])}의 포장</h2><p>${esc(packagingCopy(brand, p))}</p><p>판매 구성 · ${esc(p.composition)}.</p></div></section>
   <section class="pd-care" id="keeping"><h2>${p.photo.startsWith("mix:") ? "원물별 손질과 보관" : "받은 날부터 남은 분량까지"}</h2><dl>${profile.handling.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="pd-storage"><strong>보관 안내</strong> ${esc(p.storage)}</p></section>
   ${recipePanel(p, r, rows)}
-  <section class="pd-questions"><h2>구매 전 궁금한 점</h2>${profile.questions.map(([q, a]) => fold(q, `<p>${esc(a)}</p>`)).join("")}${cultivationNotes(rows)}</section>
+  <section class="pd-questions"><h2>구매 전 궁금한 점</h2>${profile.questions.map(([q, a]) => fold(q, `<p>${esc(a)}</p>`)).join("")}</section>
   </article>`;
 }

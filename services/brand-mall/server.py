@@ -344,6 +344,7 @@ def dispatch(store, c, path, d, sid):
                 verified=verified,
                 producer=field(d, "producer") if verified else "",
                 origin=field(d, "origin") if verified else "",
+                farmStory=field(d, "farmStory", 1000) if verified else "",
             )
             store.put(c, "sku", p["id"], p)
             store.put(

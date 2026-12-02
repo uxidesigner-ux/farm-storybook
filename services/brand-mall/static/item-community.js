@@ -10,15 +10,10 @@ import {
   customPack,
   saleUnit,
   theme,
-  storageKey,
 } from "./shared.js";
 
 import { communityNotes } from "./community-notes.js";
 
-const authors = ["민**", "서**", "유**"];
-const dates = ["2026.11.30", "2026.11.28", "2026.11.26"];
-const roles = ["pack", "raw", "dish"];
-const labels = ["받은 포장", "꺼낸 원물", "한 끼 활용"];
 const brandKey = () => db.catalog.config.theme;
 const changedBox = (p) =>
   p.id === "tablebox" && (customPack(p) || !p.contents?.length || p.photo.startsWith("mix:"));
@@ -74,43 +69,6 @@ export function whyBrand(p) {
   const points = whyPoints(p, changedBox(p));
   return `<section id="brandWhy" aria-label="${esc(label)}의 상품 운영 기준"><h2>WHY ${esc(latin)}</h2><p class="why-product">${esc(p.name)} · ${esc(p.weight)}</p><div class="why-grid">${points.map(([title, body], i) => `<section>${icon(marks[i], 30)}<h3>${esc(title)}</h3><p>${esc(body)}</p></section>`).join("")}</div></section>`;
 }
-function samplesFor(p) {
-  if (changedBox(p)) return [
-    "주문 조회에 적힌 구성과 각 팩을 맞춰 봤어요. 이번 구성은 " + p.composition + "예요.",
-    "같은 재료가 여러 팩이면 먼저 쓸 팩만 열었어요. 나머지는 품목별로 따로 보관했어요.",
-    "동봉 노트에 적힌 수량을 보고 한 끼에 쓸 양을 각각 덜었어요.",
-  ];
-  const note = communityNotes[p.id][brandKey()];
-  return [packObservation(p, brandKey()), note[0], note[1]];
-}
-function reviewPhoto(p, i, big = false) {
-  if (changedBox(p)) return productPhoto(p, { big });
-  const src = "/assets/review-" + brandKey() + "-" + p.id + "-" + roles[i] + "-";
-  const note = communityNotes[p.id];
-  const description = [p.name + " 포장", note.raw, note.dish][i];
-  return `<img class="ph" src="${src}180.webp" srcset="${src}180.webp 180w, ${src}720.webp 720w" sizes="${big ? '(max-width: 640px) 96vw, 580px' : '120px'}" width="720" height="720" alt="${esc(theme()[0] + ' · ' + description)}" loading="lazy">`;
-}
-function voteKey(p, i) {
-  return storageKey("sample-help-" + p.id + "-" + i);
-}
-function votes(p, i) {
-  const mine = localStorage.getItem(voteKey(p, i)) === "1";
-  return { mine, n: [2, 4, 1][i] + Number(mine) };
-}
-export function reviewRows(p, sort = "recent") {
-  const samples = samplesFor(p);
-  const order = [0, 1, 2];
-  if (sort === "helpful") order.sort((a, b) => votes(p, b).n - votes(p, a).n);
-  return order.map(i => {
-    const { mine, n } = votes(p, i);
-    const hasPhoto = !changedBox(p) || i === 0;
-    return `<article class="sample-review"><div class="review-author"><b>${authors[i]}</b></div><div class="review-content"><small>${esc(theme()[0])} · ${esc(p.name)} ${esc(p.weight)}</small><p>${esc(samples[i])}</p>${hasPhoto ? `<button class="review-photo" type="button" data-review-photo="${i}" aria-label="${labels[i]} 후기 사진 크게 보기">${reviewPhoto(p,i)}</button>` : ""}<div class="review-foot"><time>${dates[i]}</time><button type="button" data-helpful="${i}" aria-pressed="${mine}">도움돼요 ${n}</button></div></div></article>`;
-  }).join("");
-}
-export function sampleReviews(p) {
-  const indices = changedBox(p) ? [0] : [0, 1, 2];
-  return `<p class="community-hint">샘플 후기 3건 · ${changedBox(p) ? "구성품 포장 사진" : "포장부터 한 끼 활용까지"}</p><div class="review-strip" role="group" aria-label="사진 후기">${indices.map(i => `<button class="review-photo" type="button" data-review-photo="${i}" aria-label="${labels[i]} 후기 크게 보기">${reviewPhoto(p,i)}<span>${labels[i]}</span></button>`).join("")}</div><div class="review-toolbar"><strong>후기 3건</strong><label>정렬 <select data-review-sort><option value="recent">최근등록순</option><option value="helpful">도움순</option></select></label></div><div class="sample-reviews">${reviewRows(p)}</div>`;
-}
 function inquiryData(p) {
   const brand = brandKey();
   const changed = changedBox(p);
@@ -138,47 +96,16 @@ function inquiryData(p) {
   }[brand];
   return [productQ, second, [pending, p.name + " 다음 출고분에 대해 문의드려요.", ""]];
 }
-export function sampleInquiries(p) {
-  return `<div class="question-table"><div class="question-head"><b>제목</b><span>작성자</span><span>작성일</span><span>답변상태</span></div>${inquiryData(p).map(([t,q,a],i) => `<details class="sample-inquiry"><summary><b>${esc(t)}</b><span>${authors[i]}</span><time>${dates[i]}</time><strong>${a ? "답변완료" : "답변대기"}</strong></summary><div class="qa-thread"><p><b>질문</b> ${esc(q)}</p>${a ? `<p class="sample-answer"><b>${esc(theme()[0])} 답변</b> ${esc(a)}</p>` : "<small>아직 등록된 답변이 없습니다.</small>"}</div></details>`).join("")}</div>`;
+export function productAnswers(p) {
+  return `<div class="product-faq"><h3>자주 묻는 질문</h3>${inquiryData(p).filter(([, , answer]) => answer).map(([question, , answer]) => `<details><summary>${esc(question)}</summary><p>${esc(answer)}</p></details>`).join("")}</div>`;
 }
-function openSamplePhoto(dialog,p,i) {
-  const multiple = !changedBox(p);
-  dialog.dataset.photoIndex = String(i);
-  const nav = multiple ? `<nav class="review-pager" aria-label="후기 사진 넘기기"><button type="button" data-review-step="-1">이전 후기</button><span>${i+1} / 3</span><button type="button" data-review-step="1">다음 후기</button></nav>` : "";
-  dialog.innerHTML = `<header><h2 id="dialogTitle">${labels[i]} · 포토 후기</h2><button data-dialog-close aria-label="닫기">${icon("close")}</button></header><div class="review-enlarged">${reviewPhoto(p,i,true)}</div><p>${esc(samplesFor(p)[i])}</p><small>${esc(theme()[0])} · ${esc(p.name)} · 샘플 후기 · ${authors[i]}</small>${nav}`;
-  if (!dialog.open) dialog.showModal();
-}
-
-export function communityAction(button, p) {
+export function sheetAction(button, p, add, go) {
   const dialog = document.getElementById("itemDialog");
+  const { limit: remaining, reason } = purchaseAllowance(p);
   if (button.hasAttribute("data-dialog-close")) {
     dialog.close();
     return true;
   }
-  if (button.hasAttribute("data-review-photo")) {
-    openSamplePhoto(dialog, p, Number(button.dataset.reviewPhoto));
-    return true;
-  }
-  if (button.hasAttribute("data-review-step")) {
-    const step = Number(button.dataset.reviewStep);
-    openSamplePhoto(dialog, p, (Number(dialog.dataset.photoIndex) + step + 3) % 3);
-    dialog.querySelector('[data-review-step="' + step + '"]').focus();
-    return true;
-  }
-  if (button.hasAttribute("data-helpful")) {
-    const i = Number(button.dataset.helpful),
-      next = !votes(p, i).mine;
-    localStorage.setItem(voteKey(p, i), next ? "1" : "0");
-    button.setAttribute("aria-pressed", String(next));
-    button.textContent = "도움돼요 " + votes(p, i).n;
-    return true;
-  }
-  return false;
-}
-
-export function sheetAction(button, p, add, go) {
-  const dialog = document.getElementById("itemDialog");
-  const { limit: remaining, reason } = purchaseAllowance(p);
   if (button.hasAttribute("data-open-sheet")) {
     const chosen = Math.min(db.qty, remaining);
     dialog.innerHTML =

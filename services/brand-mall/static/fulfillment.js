@@ -142,18 +142,39 @@ function documentList(rows, label, title, render, showSingle = true) {
 export function cutoffDesk(a) {
   return `${heldOrders(a.holds)}<h3 class="cutoff-label">발주 대기 <span>${a.cutoffs.reduce((n, g) => n + g.rows.length, 0)}건</span></h3><p class="cutoff-help">결제가 완료된 주문을 한국 시간 기준 마감별로 모읍니다. 고객 승인 대기·취소 요청·회수 중인 주문은 제외됩니다.</p>${a.cutoffs.length ? documentList(a.cutoffs, "발주 대기 목록", g => cutoffTime(g.cutoff) + " 마감 · " + g.rows.length + "건", (g) => `<section class="podoc"><header><div><small>${g.closed ? "전달 가능" : "마감 전"}</small><h3>${cutoffTime(g.cutoff)} 마감</h3></div><b>${g.rows.length}건</b></header>${lines(g.lines)}${fold("주문별 구성과 출고일", orderRows(g.rows), false, "cutoff-" + g.cutoff)}${g.closed ? `<form class="adminform" data-op="issue-cutoff">${hidden("cutoff", g.cutoff)}${hidden("version", g.version)}${submit(g.rows.length + "건 일괄 발주 전달")}</form>` : "<p>마감 후 이 화면에서 전달할 수 있습니다.</p>"}</section>`) : '<p class="cutoff-empty"><svg class="admin-icon" aria-hidden="true"><use href="/assets/admin-icons.svg#inbox"></use></svg>전달할 주문이 없습니다.</p>'}<h3 class="cutoff-label issued-label">전달한 발주서 <span>${a.farmPos.length}건</span></h3>${a.farmPos.length ? documentList(a.farmPos, "전달한 발주서 목록", p => p.id + " · " + cutoffTime(p.cutoff) + " · " + p.rows.length + "건", p => lines(p.lines) + orderRows(p.rows, true) + (p.acknowledgments.length ? "<p>농가 수신 기록 " + p.acknowledgments.reduce((n, a) => n + a.orders.length, 0) + "건</p>" : "<p>농가 수신 전</p>"), false) : "<p>아직 전달한 발주서가 없습니다.</p>"}`;
 }
+function farmOrder(r) {
+  const approved = r.approvedLines || (r.shipped ? r.shippedLines : r.lines);
+  const adjusted = !r.shipped && approved.some(p => p.qty !== (r.lines.find(v => v.sku === p.sku)?.qty || 0));
+  const recipient = r.recipient ? fold("수령 정보",
+    `<p>${esc(r.recipient.name)} · ${esc(r.recipient.phone)}<br>${esc(r.recipient.zip)} ${esc(r.recipient.address)} ${esc(r.recipient.memo)}</p>`,
+    false, "recipient-" + r.id) : "";
+  return `<div class="packorder farm-order">
+    <div>${dispatchHeading(r.id, r)}<small>${esc(r.ship)} 출고 예정${r.substituted ? " · 대체 승인 반영" : ""}</small>
+      ${recipient}${r.recipient ? link("farm-note/" + r.id, "동봉 노트 보기", "textlink") : ""}</div>
+    <div><h4>승인 품목·수량</h4>${lines(approved, r.brand)}
+    ${adjusted ? '<h4>현재 포장 가능 수량</h4>' + (r.lines.length ? lines(r.lines, r.brand) : "<p>포장할 수량이 없습니다.</p>") : ""}</div>
+    <div class="waybill"><span>송장번호</span>${r.tracking ? "<b>" + esc(r.tracking) + "</b>" : "<span>미등록</span>"}</div></div>`;
+}
 export function farmDocuments(docs) {
   if (!docs.length) return "";
-  return documentList(docs, "농가 발주서 목록", p => p.id + " · " + cutoffTime(p.cutoff), (p) => {
+  const sorted = [...docs].sort((a, b) => b.cutoff.localeCompare(a.cutoff) || (b.created || "").localeCompare(a.created || ""));
+  return `<record-browser class="farm-records" aria-label="마감별 발주 목록">${sorted.map(p => {
+    const brands = new Map();
+    for (const row of p.rows) {
+      if (!brands.has(row.brand)) brands.set(row.brand, []);
+      brands.get(row.brand).push(row);
+    }
+    const cutoff = esc(cutoffTime(p.cutoff));
     const receipt = p.waiting.length && db.catalog.role === "farm"
       ? `<form class="farm-receive" data-op="ack-cutoff">${hidden("po", p.id)}${hidden("version", p.version)}${submit(p.waiting.length + "건 일괄 수신 확인")}</form>`
-      : `<span class="admin-status">${p.waiting.length ? "수신 대기 " + p.waiting.length + "건" : "수신 대기 0건"}</span>`;
-    return `<section class="admin-sheet podoc farm-document">
-      <header><div><p>마감 ${esc(cutoffTime(p.cutoff))} · 한국 시간</p><h2>${esc(p.id)}</h2><span>주문 ${p.rows.length}건</span></div>${receipt}</header>
-      <h3>현재 포장할 수량</h3>${p.currentLines.length ? lines(p.currentLines) : "<p>현재 포장할 수량이 없습니다.</p>"}
-      ${fold("주문별 포장·수령 정보", orderRows(p.rows), false, "packing-" + p.id)}
+      : `<span class="admin-status">수신 대기 ${p.waiting.length}건</span>`;
+    return `<details data-fold-key="doc-${esc(p.id)}"><summary><b>${cutoff} 마감</b><small>${esc(p.id)} · 주문 ${p.rows.length}건</small></summary>
+    <section class="fold admin-sheet podoc farm-document">
+      <div class="record-heading"><button type="button" class="btn record-back">마감 목록으로</button><p>마감 ${cutoff} · 한국 시간</p><h2 tabindex="-1">${esc(p.id)}</h2><div class="farm-receipt"><span>${brands.size}개 브랜드 · 주문 ${p.rows.length}건</span>${receipt}</div></div>
+      ${[...brands].map(([key,rows]) => `<section class="farm-brand"><h3>${esc(brandName(key))} <small>주문 ${rows.length}건</small></h3>${rows.map(farmOrder).join("")}</section>`).join("")}
+      ${fold("현재 포장할 수량", p.currentLines.length ? lines(p.currentLines) : "<p>현재 포장할 수량이 없습니다.</p>", false, "current-" + p.id)}
       ${fold("전달 시 원본 수량", lines(p.lines), false, "original-" + p.id)}
-      ${p.acknowledgments.map((a) => `<p class="receipt-log">농가 수신 완료 · ${a.orders.length}건 · ${esc(cutoffTime(a.time))}</p>`).join("")}
-      </section>`;
-  });
+      ${p.acknowledgments.map(a => `<p class="receipt-log">농가 수신 완료 · ${a.orders.length}건 · ${esc(cutoffTime(a.time))}</p>`).join("")}
+    </section></details>`;
+  }).join("")}</record-browser>`;
 }

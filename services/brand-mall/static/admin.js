@@ -289,6 +289,10 @@ function oneOrder(o, cfg, items) {
       );
   return `<details data-fold-key="${esc(o.id)}">${summary}<div class="fold">${body}</div></details>`;
 }
+function cropRecord(key, product, title, detail, body) {
+  const image = product?.photo ? productPhoto(product, { decorative: true }) : icon("box", 20);
+  return `<details data-fold-key="${esc(key)}"><summary class="goods-summary crop-summary"><span class="packing-thumb" aria-hidden="true">${image}</span><span><b>${esc(title)}</b>${detail ? "<small>" + esc(detail) + "</small>" : ""}</span></summary><div class="fold">${body}</div></details>`;
+}
 function inventory(a) {
   const c = a.config;
   const week = c.weeks[db.capWeek] ? db.capWeek : c.week;
@@ -301,15 +305,16 @@ function inventory(a) {
     return start.replaceAll("-", ".") + " – " + (start.slice(0, 4) === last.slice(0, 4) ? last.slice(5) : last).replaceAll("-", ".");
   };
   const renderCrop = ([id, v]) => {
-    const name = a.items.find((p) => p.id === current[id])?.name || retired[id] || id;
-    return fold(name + " · 상한 " + v.cap + " · 확약 " + v.confirmed + " · 사용 " + (v.usedBrand + v.usedSmart),
+    const product = a.items.find((p) => p.id === current[id]);
+    const name = product?.name || retired[id] || id;
+    return cropRecord("crop-" + week + "-" + id, product, name, "상한 " + v.cap + " · 확약 " + v.confirmed + " · 사용 " + (v.usedBrand + v.usedSmart),
       form("cap", hidden("comp", id) + hidden("week", week) +
         '<div class="fields two">' +
         [["주간 상한", "cap"], ["농가 확약", "confirmed"], ["브랜드몰 배분", "brand"],
          ["스마트스토어 배분", "smart"], ["안전 여유", "safety"]]
           .map(([label, key]) => num(label, key, v[key])).join("") +
         `</div><p>확정 사용량 · 브랜드몰 ${v.usedBrand} / 스마트스토어 ${v.usedSmart}</p>`,
-        "주간 배분 저장"), false, "crop-" + week + "-" + id);
+        "주간 배분 저장"));
   };
   const rows = Object.entries(c.weeks[week]);
   const legacy = rows.filter(([id]) => !(id in current));
@@ -326,8 +331,7 @@ function goods(a) {
     '<record-browser aria-label="배치 선별 목록">' + a.items
       .map((p) => {
         const n = c.notesBySku[p.id];
-        return fold(
-          p.name + " · " + n.batch,
+        return cropRecord("batch-" + p.id, p, p.name + " · " + n.batch, p.weight,
           form(
             "note",
             hidden("id", p.id) +
@@ -350,7 +354,6 @@ function goods(a) {
               ),
             "선별 기록 저장",
           ),
-          false, "batch-" + p.id,
         );
       })
       .join("") + "</record-browser>",
@@ -405,6 +408,7 @@ function goods(a) {
       ) +
         input("생산자명", "producer") +
         input("원산지", "origin") +
+        '<label>농가 이야기 (선택)<textarea name="farmStory" maxlength="1000"></textarea></label>' +
         input("내부 증빙 참조", "reference") +
         '<label class="check"><input name="verified" type="checkbox"> 증빙과 공개 동의를 확인했습니다. 체크 해제 시 정보를 숨깁니다.</label>',
       "표시 상태 저장",

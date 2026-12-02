@@ -144,8 +144,11 @@ async function run(browser, width) {
       evidence.push([o.brand, label, overflow]);
     };
     const selectDocument = async (document) => {
-      if (!await document.isVisible())
-        await document.locator("xpath=ancestor::details[parent::record-browser][1]/summary").click();
+      if (await document.isVisible()) return;
+      const group = document.locator("xpath=ancestor::record-browser[1]");
+      const back = group.locator(".record-back:visible");
+      if (await back.count()) await back.click();
+      await document.locator("xpath=ancestor::details[parent::record-browser][1]/summary").click();
     };
     const tab = async (name) => {
       await chooseAdminMenu(staff, name);
@@ -327,7 +330,8 @@ async function run(browser, width) {
       await selectDocument(doc);
       await doc.waitFor();
       const po = await doc.locator("h2").innerText();
-      await doc.getByText("주문별 포장·수령 정보", { exact: true }).click();
+      if (baseline) await doc.getByText("주문별 포장·수령 정보", { exact: true }).click();
+      else await doc.getByText("현재 포장할 수량", { exact: true }).click();
       for (const o of pair) {
         const r = doc.locator(".packorder").filter({ hasText: o.id });
         const rows = r.locator(".packlines li");
@@ -351,8 +355,7 @@ async function run(browser, width) {
               o.descriptions[id],
             );
             const brandSplit = doc
-              .locator(".packlines")
-              .first()
+              .locator('[data-fold-key^="current-"] .packlines')
               .locator("li")
               .filter({ hasText: "SKU " + id + " ·" });
             assert(
@@ -374,7 +377,7 @@ async function run(browser, width) {
         if (!baseline) {
           assert((await r.innerText()).includes("대체 승인 반영"));
           assert(
-            (await doc.locator(".packlines").first().innerText()).includes(
+            (await doc.locator('[data-fold-key^="current-"] .packlines').innerText()).includes(
               names[o.i],
             ),
           );
