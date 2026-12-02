@@ -49,3 +49,5 @@ tomato-plate | File:Liat Portal for Foodie Disorder - Cherry tomatoes on the vin
 브랜드별 상품 구성 이미지 (pack-*) 16종 · 각 브랜드의 portfolio-v15 포장 보드와 워드마크를 참조한 신규 AI 연출 시안. 대표 배너 (campaign-*) 4종은 해당 상품 컷을 참조해 가로 구도로 제작했습니다. 단품 1팩, 기본 혼합 상자 토마토 1팩 + 루꼴라 1팩. 포트폴리오 기준 https://uxidesigner-ux.github.io/farm-storybook/showcase/
 
 추가 채소 8종 | 원물·활용 컷은 AI 연출, 브랜드별 포장 컷은 동일 품목의 포장 시안에 포트폴리오 워드마크와 품목 라벨을 적용했습니다. 실물 촬영 전의 샘플입니다.
+
+헤칼레 추가 채소 8종의 pack-hecale-* 포장 시안은 기존 헤칼레 루꼴라의 버건디 촬영 배경, 포장 띠와 크림색 식물 라벨을 참조해 품목별로 제작했습니다. hecale-unboxing-*는 기본 혼합 상자(대추방울토마토 1.5 kg, 루꼴라 50 g) 개봉을 담은 가로형 AI 연출 컷입니다.

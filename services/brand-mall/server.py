@@ -817,9 +817,10 @@ class Handler(BaseHTTPRequestHandler):
             preload = ""
             if brand and p["id"] in COMPONENTS.values():
                 im = "/assets/pack-" + brand + "-" + p["id"]
+                revision = "?series=2" if brand == "hecale" else ""
                 preload = (
-                    f'<link rel="preload" as="image" href="{im}-320.webp" '
-                    f'imagesrcset="{im}-320.webp 320w, {im}-620.webp 620w" '
+                    f'<link rel="preload" as="image" href="{im}-320.webp{revision}" '
+                    f'imagesrcset="{im}-320.webp{revision} 320w, {im}-620.webp{revision} 620w" '
                     'imagesizes="(max-width: 700px) 100vw, 70vw" fetchpriority="high">'
                 )
             body = (

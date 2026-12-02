@@ -396,6 +396,10 @@ let browser;
     await p.locator('.cardlink[href="#item/tablebox"] .live-packs img').count(),
     2,
   );
+  await p.goto(base + "/stores/hecale/");
+  await p.locator(".editorial .live-packs img").first().waitFor();
+  assert.equal(await p.locator(".editorial .live-packs img").count(), 2);
+  assert.equal(await p.locator(".editorial .ph-hecale-unboxing").count(), 0);
   await p.goto(base + "/stores/gounbat/item/tablebox");
   await p.locator(".pd-note").waitFor();
   assert(!(await p.locator(".pd-note").innerText()).includes("열매"));

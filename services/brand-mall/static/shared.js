@@ -175,7 +175,7 @@ export const photo = (name, alt = "", big = false, priority = false) => {
     ? [320, 620]
     : name.startsWith("campaign-")
       ? [480, 960, 1440]
-      : /-(cover|parcel|table)$/.test(name)
+      : /-(cover|parcel|table|unboxing)$/.test(name)
         ? [480, 960, 1440]
         : [
               "tomato",
@@ -194,22 +194,16 @@ export const photo = (name, alt = "", big = false, priority = false) => {
           : ["orchard", "grove"].includes(name)
             ? [480, 960, 1680]
             : [400, 820];
+  const revision = name.startsWith("pack-hecale-") ? "?series=2" : "";
+  const url = (width) => "/assets/" + name + "-" + width + ".webp" + revision;
+  const sizes =
+    name === "hecale-unboxing"
+      ? "(max-width: 700px) 100vw, (max-width: 1392px) 50vw, 696px"
+      : big
+        ? "(max-width: 700px) 100vw, 70vw"
+        : "(max-width: 700px) 48vw, 28vw";
   return (
-    '<img class="ph ph-' +
-    esc(name) +
-    '" alt="' +
-    esc(alt) +
-    '" src="/assets/' +
-    name +
-    "-" +
-    widths[0] +
-    '.webp" srcset="' +
-    widths
-      .map((w) => "/assets/" + name + "-" + w + ".webp " + w + "w")
-      .join(",") +
-    '" sizes="' +
-    (big ? "(max-width: 700px) 100vw, 70vw" : "(max-width: 700px) 48vw, 28vw") +
-    '" ' +
+    `<img class="ph ph-${esc(name)}" alt="${esc(alt)}" src="${url(widths[0])}" srcset="${widths.map((w) => url(w) + " " + w + "w").join(",")}" sizes="${sizes}" ` +
     (priority ? 'fetchpriority="high"' : 'loading="lazy"') +
     ">"
   );

@@ -156,6 +156,22 @@ function orderedProducts() {
 }
 export function home() {
   const s = experience();
+  const lead = sku(s.lead);
+  const unboxing =
+    db.catalog.config.theme === "hecale" &&
+    lead.id === "tablebox" &&
+    lead.contents?.length &&
+    !customPack(lead);
+  const editorialPhoto = unboxing
+    ? photo(
+        "hecale-unboxing",
+        "식탁에서 헤칼레 상자의 뚜껑을 열어 두 칸에 담긴 대추방울토마토와 루꼴라를 꺼내기 전 모습",
+        true,
+      )
+    : productPhoto(lead, { big: true });
+  const editorialCopy = unboxing
+    ? "한쪽에는 대추방울토마토 1.5 kg, 다른 쪽에는 루꼴라 50 g을 담았어요."
+    : esc(lead.composition) + " 구성의 브랜드 포장 시안입니다.";
   return (
     '<div class="wide"><section id="heroarea" aria-label="이번 계절의 상품">' +
     hero() +
@@ -171,13 +187,12 @@ export function home() {
     ) +
     "</div>" +
     cards(orderedProducts()) +
-    '</section><section class="editorial">' +
-    productPhoto(sku(s.lead), { big: true }) +
+    `</section><section class="editorial${unboxing ? " unboxing" : ""}">` +
+    editorialPhoto +
     "<div><h2>" +
     s.editorial +
     "</h2><p>" +
-    esc(sku(s.lead).composition) +
-    " 구성의 브랜드 포장 시안입니다." +
+    editorialCopy +
     "</p><small>포트폴리오 · AI 포장 시안</small>" +
     link("notes", s.notes + " 읽기 " + icon("arrow", 16), "textlink") +
     "</div></section></div>"
