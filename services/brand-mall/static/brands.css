@@ -188,7 +188,7 @@
   flex-shrink: 0;
   accent-color: var(--ink);
 }
-.decisionoption span {
+.decisionoption .option-copy {
   display: grid;
   gap: 3px;
 }
@@ -1591,5 +1591,102 @@ html:is([data-page="cart"], [data-page="checkout"])
   }
   body:has(.cart-action) #toast {
     bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Use the same sale units and pack anatomy on the buyer and grower screens. */
+.decisionbox .original,
+.packing-copy,
+.packing-head {
+  display: grid;
+  gap: 3px;
+}
+.decisionbox .original {
+  margin-top: 12px;
+}
+.decisionbox .option-copy {
+  flex: 1;
+  min-width: 0;
+}
+.decisionoption .line-composition {
+  font-size: 14px;
+}
+.packing-thumb {
+  width: 62px;
+  height: 62px;
+  display: block;
+  overflow: hidden;
+  flex: 0 0 auto;
+  align-self: start;
+}
+.packing-thumb img,
+.packing-thumb .live-packs {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.packing-thumb .live-packs small {
+  display: none;
+}
+.packing-thumb .live-packs {
+  min-height: 0;
+}
+.packing-copy {
+  min-width: 0;
+  flex: 1;
+}
+.packlines li > strong {
+  white-space: nowrap;
+}
+.packlines .line-composition {
+  color: var(--text);
+  font-size: 14px;
+}
+.brand-split {
+  font-weight: 650;
+  color: var(--ink);
+}
+.packing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+}
+.packing-head b {
+  font-size: 18px;
+}
+.packing-head span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.packorder .textlink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.purchase-record .decisionbox {
+  margin: 14px 0 22px;
+}
+.purchase-record .decisionstatus,
+.po-reference {
+  margin: 12px 0;
+}
+.po-reference {
+  font-size: 14px;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .decisionoption {
+    gap: 8px;
+  }
+  .packing-thumb {
+    width: 48px;
+    height: 48px;
+  }
+  .packlines li {
+    gap: 8px;
+  }
+  .packing-copy small {
+    overflow-wrap: anywhere;
   }
 }

@@ -15,7 +15,7 @@ import {
   purchaseHeading,
 } from "./shared.js";
 import { notebook, flowSteps } from "./storefront.js";
-import { decisionBox } from "./fulfillment.js";
+import { decisionBox, cutoffTime } from "./fulfillment.js";
 export function auth(mode = "login") {
   const ops = ["admin", "farm"].includes(mode),
     join = mode === "join";
@@ -62,7 +62,7 @@ export function orders(rows) {
       const status =
         o.proposal?.state === "pending" ? "대체 구성 선택 필요" : o.status;
       const refunded = o.refunds.reduce((sum, r) => sum + r.amount, 0);
-      return `<a class="orderrow purchase-order" href="#order/${esc(o.id)}"><div class="order-band"><span>${esc(date(o.created))} · ${esc(o.id)}</span><b>${esc(status)}</b></div>${purchaseHeading("주문 상품", o.lines, brand)}${o.lines.map((p) => purchaseLine(p, { brand })).join("")}<div class="order-bottom"><b>${refunded ? "환불 반영 금액" : "결제 금액"} ${money(o.total - refunded)}</b><span>주문 상세 ${icon("next", 16)}</span></div></a>`;
+      return `<a class="orderrow purchase-order" href="#order/${esc(o.id)}"><div class="order-band"><span>${esc(date(o.created))} · ${esc(o.id)}</span><b>${esc(status)}</b></div>${purchaseHeading(o.proposal?.state === "accepted" ? "승인 반영 주문 상품" : "주문 상품", o.lines, brand)}${o.lines.map((p) => purchaseLine(p, { brand, returned: o.returned?.[p.id] || 0 })).join("")}<div class="order-bottom"><b>${refunded ? "환불 반영 금액" : "결제 금액"} ${money(o.total - refunded)}</b><span>주문 상세 ${icon("next", 16)}</span></div></a>`;
     })
     .join("");
   return wrap(
@@ -112,9 +112,19 @@ export function order(o, key, complete = false) {
   const brand = o.brand || db.catalog.config.theme;
   const rows =
     '<section class="receipt-products">' +
-    purchaseHeading("주문 상품", o.lines, brand) +
+    purchaseHeading(
+      o.proposal?.state === "accepted" ? "승인 반영 주문 상품" : "주문 상품",
+      o.lines,
+      brand,
+    ) +
     o.lines
-      .map((p) => purchaseLine(p, { brand, variant: "summaryrow" }))
+      .map((p) =>
+        purchaseLine(p, {
+          brand,
+          variant: "summaryrow",
+          returned: o.returned?.[p.id] || 0,
+        }),
+      )
       .join("") +
     "</section>";
   const diary = o.delivered
@@ -144,6 +154,12 @@ export function order(o, key, complete = false) {
     complete ? "모의 주문이 완료되었습니다" : "주문 상세",
     (complete ? flowSteps(2) : "") +
       `<div class="purchase-record"><div class="receipt"><div><small>${esc(db.catalog.themes[brand]?.[0] || "")} · ${esc(o.proposal?.state === "pending" ? "대체 선택 필요 · 발주 보류" : o.status)}</small><h2>${esc(o.id)}</h2></div><div class="receipt-amount"><b>${money(o.total - o.refunds.reduce((sum, r) => sum + r.amount, 0))}</b><small>${esc(shipCaption)}</small></div></div>` +
+      (["pending", "accepted"].includes(o.proposal?.state)
+        ? decisionBox(o)
+        : "") +
+      (o.farmPo && o.cutoffAt
+        ? `<p class="po-reference">농가 발주서 ${esc(o.farmPo)} · ${esc(cutoffTime(o.cutoffAt))} 마감</p>`
+        : "") +
       rows +
       (complete
         ? '<div class="receipt-next">' +
@@ -151,7 +167,9 @@ export function order(o, key, complete = false) {
           "</div>"
         : "") +
       "</div>" +
-      decisionBox(o) +
+      (["pending", "accepted"].includes(o.proposal?.state)
+        ? ""
+        : decisionBox(o)) +
       fold(
         "다른 기기에서 조회할 때",
         '주문번호와 조회 키를 함께 보관하세요.<p class="key">' +

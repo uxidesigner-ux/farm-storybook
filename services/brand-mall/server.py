@@ -401,7 +401,12 @@ def dispatch(store, c, path, d, sid):
                 cutoffs=ff.cutoff_groups(orders),
                 holds=ff.cutoff_holds(orders),
                 farmPos=sorted(
-                    store.all(c, "farm-po"), key=lambda p: p["created"], reverse=True
+                    (
+                        {**p, "lines": ff.original_totals(p)}
+                        for p in store.all(c, "farm-po")
+                    ),
+                    key=lambda p: p["created"],
+                    reverse=True,
                 ),
                 items=[store.describe(c, cfg, p) for p in store.all(c, "sku")],
                 recallItems=[
@@ -428,6 +433,7 @@ def dispatch(store, c, path, d, sid):
             allowed(
                 o
                 and o.get("farmPo")
+                and ff.packing(o)
                 and o["status"] in ("발주전달", "농가수신", "포장")
                 and not o.get("hold")
             )
@@ -439,6 +445,7 @@ def dispatch(store, c, path, d, sid):
                         "name",
                         "batch",
                         "weight",
+                        "contents",
                         "criterion",
                         "serve",
                         "note",

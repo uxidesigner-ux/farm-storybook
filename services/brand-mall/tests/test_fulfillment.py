@@ -168,6 +168,18 @@ class Fulfillment(unittest.TestCase):
         self.assertEqual(self.order(oid)["status"], "환불완료")
         self.assertEqual(self.caps(), before)
 
+    def test_pending_offer_created_before_packing_photos(self):
+        oid = self.buy()
+        proposal = self.proposal(oid)
+        with self.s.store.tx() as c:
+            o = self.s.store.get(c, "order", oid)
+            for option in [o["proposal"]["source"], *o["proposal"]["options"]]:
+                option.pop("contents", None)
+                option.pop("photo", None)
+            self.s.store.put(c, "order", oid, o)
+        self.accept(oid, proposal)
+        self.assertEqual(self.order(oid)["lines"][0]["id"], "rocket")
+
     def test_stock_rechecked_when_last_unit_taken(self):
         oid = self.buy()
         p = self.proposal(oid)
@@ -250,6 +262,45 @@ class Fulfillment(unittest.TestCase):
             self.accept(third, p, storefront="hecale")
             later = self.issue(self.desk()["cutoffs"][0])
             self.assertNotEqual(later["po"], doc["id"])
+
+    def test_legacy_po_brand_split_and_zero_pack_acknowledgment(self):
+        first = self.buy()
+        second = self.buy("onari")
+        with self.s.store.tx() as c:
+            o = self.s.store.get(c, "order", first)
+            o["lines"][0].pop("contents")
+            self.s.store.put(c, "order", first, o)
+        with patch("fulfillment.now", return_value=self.order(first)["cutoffAt"]):
+            g = self.desk()["cutoffs"][0]
+            self.assertEqual(len(g["lines"]), 1)
+            self.assertEqual(g["lines"][0]["byBrand"], {"onari": 1, "gounbat": 1})
+            po = self.issue(g)["po"]
+            with self.s.store.tx() as c:
+                doc = self.s.store.get(c, "farm-po", po)
+                doc["lines"][0].pop("byBrand")
+                self.s.store.put(c, "farm-po", po, doc)
+            self.a.call(
+                "customer-action", action="claim", id=first, reason="출고 전 취소"
+            )
+            self.admin.call(
+                "admin/action",
+                action="refund",
+                id=first,
+                amount=12900,
+                units={"tomato": 1},
+            )
+            farm = self.farm()
+            doc = farm.call("admin/farm")["batches"][0]
+            self.assertEqual(doc["lines"][0]["byBrand"], {"onari": 1, "gounbat": 1})
+            self.assertEqual(doc["waiting"], [second])
+            self.assertIsNone(
+                next(r["recipient"] for r in doc["rows"] if r["id"] == first)
+            )
+            with self.assertRaisesRegex(ValueError, "403"):
+                farm.call("admin/packing-note", id=first)
+            farm.call("admin/ack-cutoff", po=po, version=doc["version"])
+            self.assertEqual(self.order(second)["status"], "농가수신")
+            self.assertNotEqual(self.order(first)["status"], "농가수신")
 
     def test_inquiries_alerts_and_packing_role(self):
         for brand in ("gounbat", "onari"):

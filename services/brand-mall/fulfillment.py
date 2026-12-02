@@ -7,7 +7,7 @@ from commerce import field, integer, now, require
 
 
 def brief(line):
-    return {
+    snapshot = {
         k: line.get(k)
         for k in (
             "id",
@@ -23,6 +23,20 @@ def brief(line):
             "packDate",
         )
     }
+    for key in ("contents", "photo"):
+        if key in line:
+            snapshot[key] = line[key]
+    return snapshot
+
+
+def matches_offer(line, offered):
+    # Pending proposals from older versions lack the photo and structured contents.
+    snapshot = brief(line)
+    return all(
+        snapshot.get(key) == value
+        for key, value in offered.items()
+        if key not in ("refund", "fingerprint")
+    )
 
 
 def pending(order):
@@ -112,7 +126,7 @@ def choose_line(store, c, o, source, target, qty):
     line = {**store.describe(c, cfg, item), "qty": qty, "week": o["week"]}
     if other:
         require(
-            brief(dict(other, qty=qty)) == brief(line)
+            matches_offer(line, brief(dict(other, qty=qty)))
             and other["parts"] == line["parts"],
             "기존 주문행과 배치 또는 단가가 다릅니다. 다른 후보를 선택하세요.",
         )
@@ -230,7 +244,7 @@ def decide(store, c, o, d):
     source = next(l for l in o["lines"] if l["id"] == p["source"]["id"])
     line, diff, caps = choose_line(store, c, o, source, chosen["id"], chosen["qty"])
     require(
-        brief(line) == {k: chosen[k] for k in brief(line)}
+        matches_offer(line, chosen)
         and diff == chosen["refund"]
         and signature(line["parts"]) == chosen["fingerprint"],
         "상품의 가격·구성 또는 배치가 바뀌었습니다. 운영자에게 새 제안을 요청해 주세요.",
@@ -275,6 +289,8 @@ def packing(o):
     return [
         {
             "sku": p["id"],
+            "contents": p.get("contents", []),
+            "photo": p.get("photo"),
             "name": p["name"],
             "batch": p["batch"],
             "qty": p["qty"] - o["returned"].get(p["id"], 0),
@@ -299,9 +315,19 @@ def totals(rows):
                 line.get("composition", ""),
             )
             if key not in counts:
-                counts[key] = {**line, "qty": 0}
+                counts[key] = {**line, "qty": 0, "byBrand": {}}
+            if not counts[key].get("contents") and line.get("contents"):
+                counts[key]["contents"] = line["contents"]
             counts[key]["qty"] += line["qty"]
+            split = counts[key]["byBrand"]
+            split[row["brand"]] = split.get(row["brand"], 0) + line["qty"]
     return list(counts.values())
+
+
+def original_totals(doc):
+    if any("byBrand" not in p for p in doc["lines"]):
+        return totals(doc["rows"])
+    return doc["lines"]
 
 
 def cutoff_groups(orders):
@@ -309,7 +335,13 @@ def cutoff_groups(orders):
     for o in orders:
         if order_ready(o) and packing(o):
             groups[o["cutoffAt"]].append(
-                dict(id=o["id"], brand=o["brand"], ship=o["ship"], lines=packing(o))
+                dict(
+                    id=o["id"],
+                    brand=o["brand"],
+                    ship=o["ship"],
+                    lines=packing(o),
+                    substituted=o.get("proposal", {}).get("state") == "accepted",
+                )
             )
     result = []
     for cutoff, rows in sorted(groups.items()):
@@ -369,23 +401,26 @@ def batch_receipts(store, c):
             visible = o["status"] in ("발주전달", "농가수신", "포장") and not o.get(
                 "hold"
             )
+            packable = packing(o) if visible else []
             rows.append(
                 {
                     **row,
                     "status": o["status"],
+                    "substituted": o.get("proposal", {}).get("state") == "accepted",
                     "hold": o.get("hold", False),
-                    "lines": packing(o) if visible else [],
+                    "lines": packable,
                     "recipient": (
                         {k: o[k] for k in ("name", "phone", "zip", "address", "memo")}
-                        if visible
+                        if packable
                         else None
                     ),
                 }
             )
-        waiting = [r["id"] for r in rows if r["status"] == "발주전달" and not r["hold"]]
+        waiting = [r["id"] for r in rows if r["status"] == "발주전달" and r["lines"]]
         result.append(
             {
                 **doc,
+                "lines": original_totals(doc),
                 "rows": rows,
                 "waiting": waiting,
                 "currentLines": totals(rows),

@@ -130,8 +130,9 @@ export const submit = (label) =>
   statusbox();
 export const pair = (k, v) =>
   '<div class="pair"><dt>' + esc(k) + "</dt><dd>" + v + "</dd></div>";
-export const fold = (title, html, open = false) =>
+export const fold = (title, html, open = false, key = "") =>
   "<details " +
+  (key ? 'data-fold-key="' + esc(key) + '" ' : "") +
   (open ? "open" : "") +
   "><summary>" +
   esc(title) +
@@ -265,29 +266,38 @@ export function purchaseHeading(title, lines, brand = db.catalog.config.theme) {
   const total = lines.reduce((n, item) => n + item.qty, 0);
   return `<div class="purchase-heading"><h2>${esc(title)}</h2><span>${esc(db.catalog.themes[brand]?.[0] || "")} · ${lines.length}종 · 총 ${total}개</span></div>`;
 }
-export function purchaseLine(
-  p,
-  { brand = db.catalog.config.theme, editable = false, variant = "" } = {},
-) {
-  const isBag = ["tomato", "rocket", "butterhead"].includes(p.id);
-  const unit = isBag ? "팩" : "상자";
+export const saleUnit = (id) =>
+  ["tomato", "rocket", "butterhead"].includes(id) ? "팩" : "상자";
+export function packDescription(p) {
+  const unit = saleUnit(p.id);
   const parts = p.contents || [];
-  const composition =
-    p.id === "tablebox" &&
+  return p.id === "tablebox" &&
     parts.length &&
     parts.every((row) => row.name && row.weight)
-      ? '<span class="line-basis">1상자 구성</span>' +
+    ? '<span class="line-basis">1상자 구성</span>' +
         parts
           .map(
             (row) =>
               `<span class="line-part">${esc(row.name)} ${esc(row.weight)} × ${row.count}팩</span>`,
           )
           .join("")
-      : esc(
-          p.id === "tablebox" && p.composition
-            ? "한 상자에 " + p.composition
-            : "한 " + unit + " " + p.weight,
-        );
+    : esc(
+        p.id === "tablebox" && p.composition
+          ? "한 상자에 " + p.composition
+          : "한 " + unit + " " + p.weight,
+      );
+}
+export function purchaseLine(
+  p,
+  {
+    brand = db.catalog.config.theme,
+    editable = false,
+    variant = "",
+    returned = 0,
+  } = {},
+) {
+  const unit = saleUnit(p.id);
+  const composition = packDescription(p);
   const max = editable ? Math.min(p.stock, p.limit) : 0;
   const title = editable
     ? link("item/" + p.id, esc(p.name), "plain")
@@ -296,7 +306,7 @@ export function purchaseLine(
   const controls = editable
     ? `<div class="line-controls">${qty(p.qty, max, p.id)}<span>${unit}</span></div>`
     : `<span class="line-quantity">주문 수량 ${p.qty}${unit}</span>`;
-  return `<div class="purchase-line ${variant}" data-purchase-sku="${esc(p.id)}"><div class="thumb">${productPhoto(p, { brand, decorative: true })}</div><div class="line-info"><strong>${title}</strong><span class="line-composition">${composition}</span>${controls}${editable && p.qty > max ? '<p class="warn">예약 수량을 줄이거나 삭제해 주세요.</p>' : ""}</div><div class="line-end">${editable ? `<button type="button" data-remove="${esc(p.id)}" aria-label="${esc(p.name)} 삭제">${icon("close", 16)}</button>` : ""}<b>${amount}</b></div></div>`;
+  return `<div class="purchase-line ${variant}" data-purchase-sku="${esc(p.id)}"><div class="thumb">${productPhoto(p, { brand, decorative: true })}</div><div class="line-info"><strong>${title}</strong><span class="line-composition">${composition}</span>${controls}${returned > 0 ? `<span class="line-quantity">환불 수량 ${returned}${unit} · 남은 수량 ${Math.max(0, p.qty - returned)}${unit}</span>` : ""}${editable && p.qty > max ? '<p class="warn">예약 수량을 줄이거나 삭제해 주세요.</p>' : ""}</div><div class="line-end">${editable ? `<button type="button" data-remove="${esc(p.id)}" aria-label="${esc(p.name)} 삭제">${icon("close", 16)}</button>` : ""}<b>${amount}</b></div></div>`;
 }
 export function toast(msg) {
   const el = $("#toast");

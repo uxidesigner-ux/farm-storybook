@@ -13,6 +13,8 @@ import {
   wrap,
   crumb,
   statusbox,
+  saleUnit,
+  packDescription,
 } from "./shared.js";
 import {
   proposalSummary,
@@ -24,7 +26,7 @@ import {
 import { notebook } from "./storefront.js";
 export function packingNote(o) {
   const brand = esc(db.catalog.themes[o.brand][0]);
-  return `<article class="wrap reading packnote"><div class="notetools">${link("farm", "농가 발주서", "btn")}<button class="btn primary" data-print-note>노트 인쇄</button></div><img class="wordmark" src="/assets/${esc(o.brand)}.png" alt="${brand}"><h1>동봉 선별 노트</h1><p>${esc(o.id)} · 모의 포장용</p>${o.lines.map((p) => `<section><h2>${esc(p.name)} · ${esc(p.weight)} × ${p.qty}</h2>${notebook(p)}<dl>${pair("수확일", esc(p.harvestDate || "미등록"))}${pair("포장일", esc(p.packDate || "미등록"))}${pair("보관", esc(p.storage))}</dl></section>`).join("")}</article>`;
+  return `<article class="wrap reading packnote"><div class="notetools">${link("farm", "농가 발주서", "btn")}<button class="btn primary" data-print-note>노트 인쇄</button></div><img class="wordmark" src="/assets/${esc(o.brand)}.png" alt="${brand}"><h1>동봉 선별 노트</h1><p>${esc(o.id)} · 모의 포장용</p>${o.lines.map((p) => `<section><h2>${esc(p.name)} · ${esc(p.weight)} × ${p.qty}${saleUnit(p.id)}</h2><div class="line-composition">${packDescription(p)}</div>${notebook(p)}<dl>${pair("수확일", esc(p.harvestDate || "미등록"))}${pair("포장일", esc(p.packDate || "미등록"))}${pair("보관", esc(p.storage))}</dl></section>`).join("")}</article>`;
 }
 const tabs = [
   "마감 발주",
@@ -58,7 +60,10 @@ const opts = (vs, v) =>
     .join("");
 function oneOrder(o, cfg, items) {
   const row = o.lines
-    .map((p) => esc(p.name) + " × " + p.qty + " · " + esc(p.batch))
+    .map(
+      (p) =>
+        esc(p.name) + " × " + p.qty + saleUnit(p.id) + " · " + esc(p.batch),
+    )
     .join("<br>");
   const next = {
     결제완료: "농가에 발주 전달",

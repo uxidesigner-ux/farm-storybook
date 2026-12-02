@@ -121,6 +121,13 @@ function errorAt(el, msg) {
     target.scrollIntoView({ block: "nearest" });
   } else toast(msg);
 }
+function foldKey(s) {
+  return (
+    s.parentElement.dataset.foldKey ||
+    s.textContent.match(/GB-[A-F0-9]+/)?.[0] ||
+    s.textContent
+  );
+}
 async function render(refresh = false) {
   const rev = ++revision,
     [page, id] = route().split("/");
@@ -133,9 +140,7 @@ async function render(refresh = false) {
   const existingY = scrollY;
   const openKeys = refresh
     ? new Set(
-        Array.from(main.querySelectorAll("details[open]>summary")).map(
-          (s) => s.textContent.match(/GB-[A-F0-9]+/)?.[0] || s.textContent,
-        ),
+        Array.from(main.querySelectorAll("details[open]>summary")).map(foldKey),
       )
     : new Set();
   main.setAttribute("aria-busy", "true");
@@ -270,10 +275,7 @@ async function render(refresh = false) {
       next?.focus({ preventScroll: true });
     }
     for (const s of main.querySelectorAll("details>summary"))
-      if (
-        openKeys.has(s.textContent.match(/GB-[A-F0-9]+/)?.[0] || s.textContent)
-      )
-        s.parentElement.open = true;
+      if (openKeys.has(foldKey(s))) s.parentElement.open = true;
     document.title = title + " · " + theme()[0];
     current = snapshot;
     if (changed) selectionSeen = false;
@@ -622,6 +624,7 @@ document.addEventListener("submit", async (e) => {
         selection: d.choice === "decline" ? null : Number(d.choice),
       });
       await render(true);
+      $(".decisionstatus")?.focus();
       toast("선택을 주문에 반영했습니다.");
     } else if (f.dataset.op) {
       let units = {},
