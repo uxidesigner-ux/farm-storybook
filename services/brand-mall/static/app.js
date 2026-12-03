@@ -6,6 +6,7 @@ import {
   db,
   esc,
   link,
+  money,
   sku,
   saveCart,
   saleUnit,
@@ -62,6 +63,7 @@ let revision = 0,
   orderData = null,
   adminData = null,
   lock = false,
+  pendingPayment = null,
   selectionSeen = false;
 const source = new URLSearchParams(location.search).get("utm_source");
 if (source)
@@ -97,6 +99,13 @@ function attempt() {
   return k;
 }
 function saved() {
+  // If the shopper removes an original unit while approval is pending,
+  // a unit added later belongs to the next purchase.
+  if (pendingPayment) {
+    for (const id of Object.keys(pendingPayment.remaining)) {
+      pendingPayment.remaining[id] = Math.min(pendingPayment.remaining[id], db.cart[id] || 0);
+    }
+  }
   saveCart();
   resetAttempt();
   if (!Object.keys(db.cart).length)
@@ -193,6 +202,9 @@ async function render(refresh = false) {
         html = cart(null, e.message, Boolean(offer()));
       }
       title = "장바구니";
+    } else if (page === "checkout" && pendingPayment) {
+      title = "결제 승인 중";
+      html = wrap(title, '<p class="notice" role="status">' + money(pendingPayment.total) + " 결제 승인 결과를 확인하고 있어요.</p>");
     } else if (page === "checkout") {
       try {
         db.quote = await api("quote", { cart: db.cart, offer: offer() });
@@ -675,17 +687,26 @@ document.addEventListener("submit", async (e) => {
   if (!(f instanceof HTMLFormElement)) return;
   const formId = f.getAttribute("id");
   e.preventDefault();
-  if (lock) return;
+  if (lock || f.dataset.paymentComplete === "true") return;
   lock = true;
   const b = e.submitter || f.querySelector("button[type=submit]");
   b.disabled = true;
   const label = b.textContent;
-  b.textContent = "처리 중…";
+  const paymentStatus = f.querySelector(".payment-status");
+  const paymentHint = paymentStatus?.textContent;
   const d = Object.fromEntries(new FormData(f));
+  const paymentFields = paymentStatus ? [...f.querySelectorAll("input:enabled, select:enabled, textarea:enabled")] : [];
+  if (paymentStatus) {
+    for (const field of paymentFields) field.disabled = true;
+    b.setAttribute("aria-busy", "true");
+    b.textContent = money(db.quote.total) + " 결제 승인 중…";
+    paymentStatus.textContent = "승인 결과를 확인하고 있어요.";
+  } else b.textContent = "처리 중…";
   const feedback = f.querySelector(".feedback");
   if (feedback) feedback.textContent = "";
   try {
     if (formId === "checkout") {
+      pendingPayment = { remaining: { ...db.cart }, total: db.quote.total };
       const out = await api("checkout", {
         ...d,
         cart: db.cart,
@@ -699,10 +720,18 @@ document.addEventListener("submit", async (e) => {
         attempt: attempt(),
       });
       if (out.failed) throw Error(out.failed);
-      db.cart = {};
+      for (const [id, paid] of Object.entries(pendingPayment.remaining)) {
+        const remaining = (db.cart[id] || 0) - paid;
+        if (remaining > 0) db.cart[id] = remaining;
+        else delete db.cart[id];
+      }
+      pendingPayment = null;
+      f.dataset.paymentComplete = "true";
       saved();
       sessionStorage.removeItem(storageKey("harvest-offer"));
       sessionStorage.removeItem(storageKey("harvest-form"));
+      b.textContent = "결제 승인 완료";
+      paymentStatus.textContent = "주문 내역을 불러오고 있어요.";
       go("complete/" + out.id);
     } else if (formId === "auth") {
       await api("auth", { ...d, mode: f.dataset.mode });
@@ -817,18 +846,18 @@ document.addEventListener("submit", async (e) => {
       );
     }
   } catch (err) {
-    if (
-      err.code === "quote_changed" &&
-      f.isConnected &&
-      route() === "checkout"
-    ) {
+    if (formId === "checkout") pendingPayment = null;
+    if (formId === "checkout" && route().split("/")[0] === "checkout" &&
+        (err.code === "quote_changed" || !f.isConnected)) {
       await render(true);
       const notice = $("#checkout .checkout-notice");
       if (notice) {
         notice.textContent = err.message;
         notice.hidden = false;
         notice.focus();
-      }
+      } else toast(err.message);
+    } else if (formId === "checkout" && !f.isConnected) {
+      toast(err.message);
     } else if (
       err.code === "dispatch_changed" &&
       (route() === "admin" || formId === "itemReturn" || formId === "claim")
@@ -838,7 +867,12 @@ document.addEventListener("submit", async (e) => {
     } else errorAt(f, err.message);
   } finally {
     lock = false;
-    if (b.isConnected) {
+    if (b.isConnected && f.dataset.paymentComplete !== "true") {
+      if (paymentStatus) {
+        for (const field of paymentFields) field.disabled = false;
+        b.removeAttribute("aria-busy");
+        paymentStatus.textContent = paymentHint;
+      }
       b.disabled = false;
       b.textContent = label;
     }

@@ -141,15 +141,19 @@ function per100(p) {
 function cartAction(p) {
   const { limit, reason } = purchaseAllowance(p);
   const label = limit ? p.name + " 1" + saleUnit(p.id) + " 담기" : p.name + " · " + reason;
-  return { label, reason, disabled: !limit };
+  const count = db.cart[p.id] || 0;
+  return { label: count ? label + " · 장바구니에 " + count + saleUnit(p.id) : label, reason, count, disabled: !limit };
 }
 export function updateCardAvailability() {
   for (const button of document.querySelectorAll(".quick-cart")) {
-    const { label, reason, disabled } = cartAction(sku(button.dataset.add));
+    const { label, reason, count, disabled } = cartAction(sku(button.dataset.add));
     if (disabled && document.activeElement === button) button.closest("article").querySelector("h3 a")?.focus({ preventScroll: true });
     button.disabled = disabled;
     button.setAttribute("aria-label", label);
     button.title = label;
+    const badge = button.querySelector(".in-cart-count");
+    badge.textContent = count || "";
+    badge.hidden = !count;
     const message = button.closest("article").querySelector(".card-availability");
     message.textContent = reason;
     message.hidden = !reason;
@@ -158,10 +162,10 @@ export function updateCardAvailability() {
 function card(p, popular = false) {
   const target = "#item/" + p.id;
   const description = shelfLine(p, db.catalog.config.theme);
-  const { label, reason, disabled } = cartAction(p);
+  const { label, reason, count, disabled } = cartAction(p);
   return `<article class="${popular ? "product popular-product" : "product"}">
     <a class="${popular ? "popular-link" : "cardlink"}" href="${target}" aria-label="${esc(p.name)} 상품 보기"><div class="cardphoto">${productPhoto(p, { decorative: true })}</div></a>
-    <div class="cardtext"><div class="card-heading"><h3><a href="${target}">${esc(p.name)}</a></h3><button type="button" class="quick-cart ${popular ? "popular-add" : "tileadd"}" data-add="${p.id}" title="${esc(label)}" aria-label="${esc(label)}" ${disabled ? "disabled" : ""}>${icon("cart", 19)}</button></div>
+    <div class="cardtext"><div class="card-heading"><h3><a href="${target}">${esc(p.name)}</a></h3><button type="button" class="quick-cart ${popular ? "popular-add" : "tileadd"}" data-add="${p.id}" title="${esc(label)}" aria-label="${esc(label)}" ${disabled ? "disabled" : ""}>${icon("cart", 19)}<span class="in-cart-count" aria-hidden="true" ${count ? "" : "hidden"}>${count || ""}</span></button></div>
     <div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div>
     <div class="card-description">${p.id === "tablebox" && description === p.composition ? "" : `<p class="cardmeta">${esc(description)}</p>`}${p.id === "tablebox" ? `<small class="card-parts">${esc(p.composition)}</small>` : ""}<small class="card-availability" ${reason ? "" : "hidden"}>${esc(reason)}</small></div></div></article>`;
 }
@@ -674,13 +678,13 @@ export function checkout(q) {
         ["mock", "모의 카드 승인"],
         ["fail", "결제 실패 시험"],
       ]) +
-      '<p class="sample">모의 결제이며 실제 금액은 청구되지 않습니다.</p>' +
       fold(
         "주문 처리와 배송 정보 이용 안내",
         "모의 주문 처리를 위해 수령인·연락처·주소를 로컬 운영 화면에 보관합니다. 농가는 전달된 발주에 한해 수령 정보를 확인할 수 있습니다. 시험용 수령 정보를 입력해 주세요.",
       ) +
       '<label class="check"><input type="checkbox" name="agree" required> [필수] 주문 내용 및 배송 정보 이용에 동의합니다.</label><label class="check"><input type="checkbox" name="marketing"> [선택] 소진 시점에 두 번째 식탁 안내를 받습니다.</label>' +
       submit(money(q.total) + " 모의 결제") +
+      '<p class="payment-status sample" role="status">모의 결제이며 실제 금액은 청구되지 않습니다.</p>' +
       "</aside></form>",
     "cart",
     "장바구니",

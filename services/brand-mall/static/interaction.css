@@ -103,3 +103,40 @@ label[for]:is(:active, [data-touch-pressed]) + :is(input, textarea, select):enab
     border: 2px solid Highlight;
   }
 }
+
+/* Zoom the photograph inside its existing frame. The hit area and type stay still. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(a[href], button:enabled, summary, label:has(input:enabled)) img {
+    transition: scale 180ms ease-out;
+  }
+  :where(a[href], button:enabled, summary, label:has(input:enabled)):not([aria-disabled="true"]) img:hover {
+    scale: 1.09;
+  }
+}
+
+.quick-cart { position: relative; }
+.in-cart-count:not([hidden]) {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 4px;
+  border: 1px solid var(--bg);
+  border-radius: 1em;
+  color: white;
+  background: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.quick-cart:disabled:has(.in-cart-count:not([hidden])) { opacity: 1; }
+.quick-cart:disabled svg { opacity: .5; }
+#checkout [type="submit"][aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+#checkout .payment-status { margin: 8px 0 0; }
