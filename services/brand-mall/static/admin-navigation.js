@@ -1,8 +1,8 @@
 import { db, esc } from "./shared.js";
 
 const menuGroups = [
-  ["판매·출고", [["마감 발주", "truck"], ["주문", "receipt"], ["수확·재고", "boxes-stacked"], ["상품", "box-open"]]],
-  ["고객·운영", [["문의", "comment-dots"], ["정산·지표", "chart-column"], ["운영 설정", "gear"], ["채널", "store"]]],
+  ["판매·출고", [["오늘 처리할 일","inbox"], ["마감 발주", "truck"], ["주문", "receipt"], ["수확·재고", "boxes-stacked"], ["상품", "box-open"]]],
+  ["고객·운영", [["고객 안내","receipt"], ["문의", "comment-dots"], ["정산·지표", "chart-column"], ["운영 설정", "gear"], ["채널", "store"]]],
 ];
 const narrow = matchMedia("(max-width: 760px)");
 narrow.addEventListener("change", () => {
@@ -25,7 +25,7 @@ function menuGroup([label, items]) {
 export function adminWorkspace(week, content) {
   return `<div class="admin-layout">
     <aside class="admin-sidebar" id="admin-sidebar" aria-label="운영 메뉴">
-      <div class="admin-identity">${glyph("layer-group")}<strong class="nav-text">창립 수확 예약</strong><button type="button" class="nav-close" aria-label="운영 메뉴 닫기">${glyph("xmark")}</button></div>
+      <div class="admin-identity">${glyph("layer-group")}<strong class="nav-text">수확 예약 관리</strong><button type="button" class="nav-close" aria-label="운영 메뉴 닫기">${glyph("xmark")}</button></div>
       <nav class="admin-menu" aria-label="운영 메뉴">${menuGroups.map(menuGroup).join("")}</nav>
       <div class="admin-account">
         <a href="/stores/" class="admin-nav-item" aria-label="브랜드 상점 전체" title="브랜드 상점 전체">${glyph("arrow-up-right-from-square")}<span class="nav-text">브랜드 상점 전체</span></a>

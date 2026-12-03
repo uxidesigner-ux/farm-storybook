@@ -149,16 +149,18 @@ export function cutoffDesk(a) {
   return `${heldOrders(a.holds)}<h3 class="cutoff-label">발주 대기 <span>${a.cutoffs.reduce((n, g) => n + g.rows.length, 0)}건</span></h3><p class="cutoff-help">결제가 완료된 주문을 한국 시간 기준 마감별로 모읍니다. 고객 승인 대기·취소 요청·회수 중인 주문은 제외됩니다.</p>${a.cutoffs.length ? documentList(a.cutoffs, "발주 대기 목록", g => cutoffTime(g.cutoff) + " 마감 · " + g.rows.length + "건", (g) => `<section class="podoc"><header><div><small>${g.closed ? "전달 가능" : "마감 전"}</small><h3>${cutoffTime(g.cutoff)} 마감</h3></div><b>${g.rows.length}건</b></header>${lines(g.lines)}${fold("주문별 구성과 출고일", orderRows(g.rows), false, "cutoff-" + g.cutoff)}${g.closed ? `<form class="adminform" data-op="issue-cutoff">${hidden("cutoff", g.cutoff)}${hidden("version", g.version)}${submit(g.rows.length + "건 일괄 발주 전달")}</form>` : "<p>마감 후 이 화면에서 전달할 수 있습니다.</p>"}</section>`) : '<p class="cutoff-empty"><svg class="admin-icon" aria-hidden="true"><use href="/assets/admin-icons.svg#inbox"></use></svg>전달할 주문이 없습니다.</p>'}<h3 class="cutoff-label issued-label">전달한 발주서 <span>${a.farmPos.length}건</span></h3>${a.farmPos.length ? documentList(a.farmPos, "전달한 발주서 목록", p => p.id + " · " + cutoffTime(p.cutoff) + " · " + p.rows.length + "건", p => lines(p.lines) + orderRows(p.rows, true) + (p.acknowledgments.length ? "<p>농가 수신 기록 " + p.acknowledgments.reduce((n, a) => n + a.orders.length, 0) + "건</p>" : "<p>농가 수신 전</p>"), false) : "<p>아직 전달한 발주서가 없습니다.</p>"}`;
 }
 function farmAction(row, po) {
+  if (row.packingHold) return '<p class="notice">포장 보류 · '+esc(row.packingHold)+'</p>';
   if (db.catalog.role !== "farm" || row.hold) return "";
   const labels = { 농가수신: "포장 시작", 포장: "송장 등록·출고", 출고: "배송 완료" };
   const action = labels[row.status];
   if (!action || (row.status !== "출고" && !row.lines.length)) return "";
   let fields = "";
   if (row.status === "포장")
-    fields = input("송장번호 (숫자 8~18자리)", "tracking", "text", "", 'required inputmode="numeric" pattern="[0-9]{8,18}" maxlength="18" autocomplete="off"');
+    fields = '<label>택배사<select name="carrier"><option>모의 배송</option><option>CJ대한통운</option><option>기타 택배</option></select></label>'+input("실제 택배 이용 시 인계 근거","handoff")+input("송장번호 (숫자 8~18자리)", "tracking", "text", "", 'required inputmode="numeric" pattern="[0-9]{8,18}" maxlength="18" autocomplete="off"');
   if (row.status === "출고")
     fields = '<label class="farm-confirm"><input type="checkbox" name="receiptConfirmed" value="yes" required>수령 완료를 확인했습니다</label>';
-  return `<form class="adminform farm-action" data-op="farm-dispatch">
+  const hold = ["농가수신","포장"].includes(row.status) ? fold("포장 문제 보고",'<form class="adminform" data-op="farm-hold">'+hidden("po",po)+hidden("id",row.id)+hidden("expectedHistory",row.historyLength)+input("보류 사유","detail","text","","required")+submit("포장 보류 요청")+'</form>') : "";
+  return hold + `<form class="adminform farm-action" data-op="farm-dispatch">
     ${hidden("po", po)}${hidden("id", row.id)}${hidden("expectedStatus", row.status)}${hidden("expectedHistory", row.historyLength)}
     ${fields}${submit(action)}</form>`;
 }
@@ -177,7 +179,7 @@ function farmOrder(r, po) {
       ${recipient}${r.recipient ? link("farm-note/" + r.id, "동봉 노트 보기", "textlink") : ""}</div>
     <div><h4>승인 품목·수량</h4>${lines(approved, r.brand)}
     ${adjusted ? (r.shipped ? "<h4>실제 출고 수량</h4>" : "<h4>현재 포장 가능 수량</h4>") + (actual.length ? lines(actual, r.brand) : "<p>포장할 수량이 없습니다.</p>") : ""}</div>
-    ${bill}${action}</div>`;
+    ${bill}${r.carrier ? "<p>"+esc(r.carrier)+" · "+esc(r.handoff||"모의 인계")+"</p>" : ""}${action}</div>`;
 }
 export function farmDocuments(docs) {
   if (!docs.length) return "";

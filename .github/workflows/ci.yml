@@ -22,6 +22,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: 브랜드몰 주문·복구·산지 검수 회귀 검사
+        working-directory: services/brand-mall
+        run: python3 -m unittest discover -s tests
       - run: npm ci
       - name: 작업 기록 · 운영 기준 · 포트폴리오 정적 빌드
         run: npm run build

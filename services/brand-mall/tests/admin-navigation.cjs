@@ -9,7 +9,7 @@ const { spawn } = require("node:child_process");
 const data = fs.mkdtempSync(path.join(os.tmpdir(), "admin-navigation-"));
 const server = spawn("python3", ["-u", "server.py", "--port", "0", "--data", data],
   { cwd: path.resolve(__dirname, "..") });
-const sections = ["마감 발주", "주문", "수확·재고", "상품", "문의", "정산·지표", "운영 설정", "채널"];
+const sections = ["오늘 처리할 일", "고객 안내", "마감 발주", "주문", "수확·재고", "상품", "문의", "정산·지표", "운영 설정", "채널"];
 let browser;
 
 (async () => {
@@ -138,10 +138,10 @@ let browser;
     await photo.scrollIntoViewIfNeeded();
     assert(await photo.evaluate(async el => { await el.decode(); return el.naturalWidth > 0; }));
     assert((await products.innerText()).includes("스위트 바질"));
-    await products.locator("summary").press("Enter");
+    await products.locator(":scope > summary").press("Enter");
     assert.ok(await products.getByRole("button", { name: "상품 저장" }).isVisible());
     await products.getByRole("button", { name: "목록으로" }).click();
-    assert.ok(await products.locator("summary").evaluate(el => el === document.activeElement));
+    assert.ok(await products.locator(":scope > summary").evaluate(el => el === document.activeElement));
     await chooseAdminMenu(page, "채널");
     await page.getByText("채널 상태 대조", { exact: true }).click();
     const group = page.getByRole("group", { name: "채널 출고 상태" });
@@ -157,7 +157,7 @@ let browser;
     await page.goto(base + "/stores/" + brand + "/#admin");
     await page.getByLabel("접근 키").waitFor();
     await page.close();
-    console.log("PASS", brand, "8 sections on desktop and mobile, preserved draft, keyboard, resizing, logout");
+    console.log("PASS", brand, sections.length+" sections on desktop and mobile, preserved draft, keyboard, resizing, logout");
   }
   assert.deepEqual(failures, []);
 })().catch(error => { console.error(error); process.exitCode = 1; })

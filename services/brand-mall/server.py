@@ -51,10 +51,28 @@ def login_limit(sid, success=False):
         failures[sid] = old + [time.time()]
 
 
+import product_meta
+import publication
+import customer_access
+import workdesk
+
+
 def dispatch(store, c, path, d, sid):
     s = store.session(c, sid)
     cfg = store.cfg(c)
     role = s.get("role", "")
+    staff_key = s.get("staffKey")
+    staff = store.get(c, "staff", staff_key) if staff_key else None
+    if staff_key and not (staff and staff["enabled"] and staff["role"] == role):
+        s.pop("role", None)
+        s.pop("staffKey", None)
+        store.put(c, "session", sid, s)
+        role = ""
+    actor = (
+        staff["name"]
+        if staff and role
+        else ("농가" if role == "farm" else "운영 책임자")
+    )
     slug = d.get("storefront")
     require(
         slug is None or isinstance(slug, str) and slug in THEMES,
@@ -65,13 +83,31 @@ def dispatch(store, c, path, d, sid):
         return o and (not slug or o["brand"] == slug)
 
     result = {}
+    if path == "health":
+        return {"ready": bool(cfg.get("week") and store.get(c, "secret", "salt"))}
     if path == "instance":
         return {"instance": digest(store.adminpass)[:20]}
     if path == "catalog":
-        catalog = store.catalog(c)
+        catalog = store.catalog(c, slug)
         if slug:
             catalog["config"]["theme"] = slug
         return {**catalog, "signed": bool(s.get("member")), "role": role}
+    if path == "policy":
+        version = field(d, "version")
+        if version:
+            result = (
+                publication.PREVIEW
+                if version == "local-1"
+                else store.get(c, "policy", version)
+            )
+            require(result, "정책 버전을 찾을 수 없습니다.")
+            return result
+        return publication.current_terms(store, c)
+    if path in ("recovery-request", "recovery-redeem"):
+        login_limit(sid)
+        if path == "recovery-request":
+            return customer_access.request(store, c, d, slug or cfg["theme"])
+        return customer_access.redeem(store, c, d, sid, slug or cfg["theme"])
     if path == "event":
         e = field(d, "event")
         require(
@@ -93,6 +129,7 @@ def dispatch(store, c, path, d, sid):
             key = digest(field(d, "password"))
             grant = store.get(c, "grant", key)
             allowed(grant and grant["until"] > time.time())
+            s.pop("staffKey", None)
             s["role"] = grant["role"]
             c.execute("delete from records where kind='grant' and key=?", (key,))
         elif mode in ("operator", "farm"):
@@ -103,7 +140,14 @@ def dispatch(store, c, path, d, sid):
                     store.adminpass.encode(), b"farm", hashlib.sha256
                 ).hexdigest()[:24]
             )
-            allowed(hmac.compare_digest(valid.encode(), field(d, "password").encode()))
+            credential = field(d, "password")
+            key = digest(credential)
+            person = store.get(c, "staff", key)
+            if person and person["enabled"] and person["role"] == mode:
+                s["staffKey"] = key
+            else:
+                allowed(hmac.compare_digest(valid.encode(), credential.encode()))
+                s.pop("staffKey", None)
             s["role"] = mode
         elif mode in ("join", "login"):
             email = field(d, "email").lower()
@@ -133,7 +177,7 @@ def dispatch(store, c, path, d, sid):
     elif path == "quote":
         q = store.apply_offer(
             c,
-            store.quote(c, d.get("cart")),
+            store.quote(c, d.get("cart"), brand=slug),
             sid,
             field(d, "offer"),
             slug or cfg["theme"],
@@ -149,6 +193,7 @@ def dispatch(store, c, path, d, sid):
         o = store.get(c, "order", field(d, "id").upper())
         allowed(
             same_brand(o)
+            and not o.get("member")
             and hmac.compare_digest(
                 store.guestkey(c, o).encode(), field(d, "lookup").encode()
             )
@@ -231,6 +276,14 @@ def dispatch(store, c, path, d, sid):
             require(
                 product and not product.get("archived"), "문의할 상품을 확인해 주세요."
             )
+        related = field(d, "order")
+        if related:
+            order = store.get(c, "order", related)
+            allowed(
+                order
+                and order["brand"] == (slug or cfg["theme"])
+                and store.owns(c, sid, order)
+            )
         key = "CS-" + secrets.token_hex(3).upper()
         store.put(
             c,
@@ -241,6 +294,8 @@ def dispatch(store, c, path, d, sid):
                 brand=slug or cfg["theme"],
                 sid=sid,
                 sku=item_id,
+                order=related,
+                member=s.get("member"),
                 productName=store.describe(c, cfg, product)["name"] if product else "",
                 body=field(d, "detail", 500),
                 time=now(),
@@ -254,9 +309,22 @@ def dispatch(store, c, path, d, sid):
         item_id = field(d, "sku")
         return {
             "rows": [
-                a
+                {k: v for k, v in a.items() if k not in ("sid", "member")}
                 for a in store.all(c, "inquiry")
-                if a["sid"] == sid
+                if (
+                    (
+                        a.get("order")
+                        and store.owns(c, sid, store.get(c, "order", a["order"]))
+                    )
+                    or (
+                        not a.get("order")
+                        and (
+                            (not a.get("member") and a["sid"] == sid)
+                            or s.get("member")
+                            and a.get("member") == s["member"]
+                        )
+                    )
+                )
                 and a.get("brand", cfg["theme"]) == (slug or cfg["theme"])
                 and (
                     not item_id
@@ -273,9 +341,76 @@ def dispatch(store, c, path, d, sid):
             or (
                 role == "farm"
                 and path
-                in ("admin/farm", "admin/ack", "admin/ack-cutoff", "admin/packing-note", "admin/farm-dispatch")
+                in (
+                    "admin/farm",
+                    "admin/ack",
+                    "admin/ack-cutoff",
+                    "admin/packing-note",
+                    "admin/farm-dispatch",
+                    "admin/farm-hold",
+                )
             )
         )
+        if path not in ("admin/data", "admin/farm", "admin/packing-note"):
+            store.put(
+                c,
+                "staff-audit",
+                token(),
+                dict(actor=actor, action=path[6:], time=now(), target=field(d, "id")),
+            )
+        if path == "admin/recovery-issue":
+            return customer_access.issue(store, c, d)
+        if path == "admin/staff-create":
+            allowed(not staff_key)
+            name, job = field(d, "name"), field(d, "role")
+            require(name and job in ("operator", "farm"), "담당자와 역할을 확인하세요.")
+            secret = secrets.token_urlsafe(24)
+            key = digest(secret)
+            store.put(c, "staff", key, dict(id=key, name=name, role=job, enabled=True))
+            return {"secret": secret, "destination": name}
+        if path == "admin/staff-revoke":
+            allowed(not staff_key)
+            person = store.get(c, "staff", field(d, "id"))
+            require(person, "담당자를 확인하세요.")
+            person["enabled"] = False
+            store.put(c, "staff", person["id"], person)
+            return {"ok": True}
+        if path in ("admin/farm-hold", "admin/resolve-hold"):
+            allowed((path == "admin/farm-hold") == (role == "farm"))
+            workdesk.hold(store, c, d, path == "admin/resolve-hold", actor)
+            return {"ok": True}
+        if path == "admin/notice-state":
+            workdesk.notice_state(store, c, d, actor)
+            return {"ok": True}
+        if path == "admin/ledger":
+            workdesk.ledger(store, c, d, actor)
+            return {"ok": True}
+        if path == "admin/recall-outcome":
+            o = store.get(c, "order", field(d, "id"))
+            require(o and o.get("hold"), "회수 대상 주문을 확인하세요.")
+            status, detail = field(d, "state"), field(d, "detail")
+            require(
+                status in ("고객 연락 중", "회수 완료", "폐기 확인", "취소·환불 확인")
+                and detail,
+                "회수 상태와 확인 근거를 입력하세요.",
+            )
+            require(
+                str(len(o["history"])) == str(d.get("expectedHistory")),
+                "회수 이력을 다시 확인하세요.",
+            )
+            require(
+                status != "취소·환불 확인" or o["status"] == "환불완료",
+                "먼저 환불 처리를 확인하세요.",
+            )
+            o["recallOutcome"] = dict(state=status, detail=detail, time=now())
+            o["history"].append(
+                ["회수 처리 · " + status + " · " + detail, now(), actor]
+            )
+            store.put(c, "order", o["id"], o)
+            return {"ok": True}
+        if path == "admin/collection":
+            workdesk.collection(store, c, d, actor)
+            return {"ok": True}
         if path == "admin/reschedule":
             return ff.reschedule(store, c, d)
         if path == "admin/propose":
@@ -298,8 +433,28 @@ def dispatch(store, c, path, d, sid):
                 require(d.get("receiptConfirmed") == "yes", "수령 완료를 확인해 주세요.")
             store.change(c, o, "advance", d, "농가")
             return {"status": o["status"]}
+        if path == "admin/campaign":
+            budget = integer(d.get("budget"))
+            balance = workdesk.campaign_budget(store.all(c, "order"))
+            require(
+                budget >= balance["spent"] + balance["reserved"],
+                "이미 사용했거나 고객에게 약속한 금액 이상으로 입력하세요.",
+            )
+            cfg.update(campaignBudget=budget, campaignPaused=d.get("state") == "paused")
+            store.put(c, "cfg", "store", cfg)
+            return {"ok": True}
         if path == "admin/second-table":
+            require(
+                not cfg.get("campaignPaused"), "새 재구매 안내가 중단되어 있습니다."
+            )
             orders = store.all(c, "order")
+            balance = workdesk.campaign_budget(orders)
+            budget = cfg.get("campaignBudget", 0 if cfg.get("approvedOnly") else None)
+            available = (
+                None
+                if budget is None
+                else max(0, budget - balance["spent"] - balance["reserved"])
+            )
             sent = [o for o in orders if o.get("offer")]
             require(
                 not sent
@@ -324,8 +479,11 @@ def dispatch(store, c, path, d, sid):
                 grant = (
                     min(cfg["shipping"], max(0, store.profit(o) - 1)) if group else 0
                 )
+                if available is not None:
+                    grant = min(grant, available)
+                    available -= grant
                 o["offer"] = {
-                    "group": "안내+배송 혜택" if group else "안내만",
+                    "group": "안내+배송 혜택" if grant else "안내만",
                     "limit": grant,
                     "time": now(),
                 }
@@ -343,6 +501,19 @@ def dispatch(store, c, path, d, sid):
             )
             o["reviews"][0]["approved"] = d.get("approve") == "yes"
             store.put(c, "order", o["id"], o)
+            return {"ok": True}
+        if path == "admin/publish-policy":
+            publication.publish(store, c, d)
+            return {"ok": True}
+        if path == "admin/sale-review":
+            publication.approve(store, c, d)
+            return {"ok": True}
+        if path == "admin/sale-mode":
+            require(
+                d.get("mode") in ("preview", "approved"), "판매 기준을 선택해 주세요."
+            )
+            cfg["approvedOnly"] = d["mode"] == "approved"
+            store.put(c, "cfg", "store", cfg)
             return {"ok": True}
         if path == "admin/farm-proof":
             p = store.get(c, "sku", field(d, "id"))
@@ -367,20 +538,69 @@ def dispatch(store, c, path, d, sid):
                 {
                     "reference": field(d, "reference"),
                     "approved": verified,
+                    "batch": cfg["notesBySku"][p["id"]]["batch"],
                     "time": now(),
                 },
             )
             return {"ok": True}
+        if path == "admin/channel-try":
+            key = field(d, "external")
+            require(re.fullmatch(r"[\w-]{3,50}", key), "채널 주문번호를 입력하세요.")
+            c.execute("savepoint channel_import")
+            try:
+                result = dispatch(store, c, "admin/import", d, sid)
+            except ValueError as e:
+                c.execute("rollback to channel_import")
+                message = str(e)
+                entry = dict(
+                    id=key,
+                    same=False,
+                    message=message,
+                    time=now(),
+                    map=field(d, "map"),
+                    qty=d.get("qty"),
+                    job="import",
+                    status="",
+                    tracking="",
+                )
+                store.put(c, "channel-check", key, entry)
+                result = {"retry": message}
+            else:
+                old = store.get(c, "channel-check", key)
+                if old and old.get("job") == "import":
+                    store.put(
+                        c,
+                        "channel-check",
+                        key,
+                        dict(old, same=True, message="수집 완료", time=now()),
+                    )
+            c.execute("release channel_import")
+            return result
         if path == "admin/reconcile":
             key = field(d, "external")
             oid = store.get(c, "channel", key)
-            require(
-                oid,
-                "수집되지 않은 주문입니다. 옵션 매핑을 확인하고 수집을 재시도하세요.",
+            require(key and field(d, "status"), "채널 주문번호와 상태를 입력하세요.")
+            check = dict(
+                id=key,
+                status=field(d, "status"),
+                tracking=field(d, "tracking"),
+                time=now(),
             )
+            if not oid:
+                message = "수집되지 않은 주문 · 옵션 확인 후 수집 및 재대조"
+                store.put(
+                    c, "channel-check", key, dict(check, same=False, message=message)
+                )
+                return {"reconciliation": message}
             o = store.get(c, "order", oid)
             same = o["status"] == field(d, "status") and o["tracking"] == field(
                 d, "tracking"
+            )
+            store.put(
+                c,
+                "channel-check",
+                key,
+                dict(check, same=same, message="일치" if same else "상태·송장 차이"),
             )
             return {
                 "reconciliation": (
@@ -418,7 +638,28 @@ def dispatch(store, c, path, d, sid):
             ]
             return dict(
                 config=cfg,
+                asOf=now(),
+                campaign=workdesk.campaign_budget(orders),
                 cohorts=cohorts,
+                recoveries=customer_access.pending(store, c),
+                expired=store.all(c, "recovery-expired")[-40:],
+                staff=store.all(c, "staff"),
+                manageStaff=not staff_key,
+                audits=store.all(c, "staff-audit")[-40:],
+                notices=store.all(c, "notice"),
+                checks=store.all(c, "channel-check"),
+                ledgers={
+                    r["id"]: workdesk.compare(store.get(c, "order", r["id"]), r)
+                    for r in store.all(c, "ledger")
+                },
+                policy=publication.current_terms(store, c),
+                reviews={
+                    p["id"]: {
+                        brand: publication.review(store, c, cfg, p, brand)
+                        for brand in THEMES
+                    }
+                    for p in store.all(c, "sku")
+                },
                 cutoffs=ff.cutoff_groups(orders),
                 holds=ff.cutoff_holds(orders),
                 farmPos=sorted(
@@ -538,6 +779,7 @@ def dispatch(store, c, path, d, sid):
                     )
                     and o["status"] != "환불완료"
                 ):
+                    o.pop("recallOutcome", None)
                     o["incident"] = True
                     o["hold"] = True
                     o["history"].append(["회수 안내 · " + reason, now(), "운영자"])
@@ -746,7 +988,11 @@ def dispatch(store, c, path, d, sid):
                     and o["name"]
                     and not any(not a["resolved"] for a in o["claims"])
                 ):
-                    for k in ("name", "phone", "address", "zip", "memo"):
+                    c.execute(
+                        "delete from records where kind='recovery' and json_extract(value,'$.identity')=?",
+                        (o["id"],),
+                    )
+                    for k in ("name", "phone", "address", "zip", "memo", "buyerEmail"):
                         o[k] = ""
                     store.put(c, "order", o["id"], o)
                     n += 1
@@ -821,7 +1067,17 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/item/") and file.name == "index.html":
             try:
                 with self.server.store.tx() as c:
-                    p = self.server.store.get(c, "sku", path[6:])
+                    store = self.server.store
+                    cfg = store.cfg(c)
+                    p = store.get(c, "sku", path[6:])
+                    if p and not p.get("archived"):
+                        brand = brand or cfg["theme"]
+                        approved = (
+                            cfg.get("approvedOnly")
+                            and cfg.get("termsVersion")
+                            and publication.review(store, c, cfg, p, brand)["ready"]
+                        )
+                        p = store.describe(c, cfg, p)
             except StorageUnavailable:
                 return self.response(
                     503, STORE_RETRY.encode(), "text/plain; charset=utf-8"
@@ -838,14 +1094,8 @@ class Handler(BaseHTTPRequestHandler):
                     'imagesizes="(max-width: 700px) 100vw, 70vw" fetchpriority="high">'
                 )
             body = (
-                body.decode()
-                .replace(
-                    "<title>고운밭 · 제철 상점</title>",
-                    preload
-                    + "<title>"
-                    + html.escape(p["name"])
-                    + " · 창립 수확 예약</title>",
-                )
+                product_meta.decorate(body.decode(), p, brand, approved)
+                .replace("</head>", preload + "</head>")
                 .encode()
             )
         if brand and file.name == "index.html":
@@ -887,8 +1137,9 @@ class Handler(BaseHTTPRequestHandler):
                     + raw
                     + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000"
                 )
-            sid = digest(raw)
             with self.server.store.tx() as c:
+                epoch = self.server.store.get(c, "secret", "session-epoch") or ""
+                sid = digest(epoch + raw)
                 out = dispatch(self.server.store, c, self.path[5:], d, sid)
             if self.path == "/api/logout":
                 headers["Set-Cookie"] = (

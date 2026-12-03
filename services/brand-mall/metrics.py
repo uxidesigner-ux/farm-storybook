@@ -76,13 +76,9 @@ def metrics(store, c):
         if any(
             x["created"][:10] >= today.strftime("%Y-%m-01")
             and datetime.fromisoformat(x["created"]) <= origin + timedelta(days=60)
-            and all(
-                y["delivered"]
-                and not y["discount"]
-                and not y["benefit"]
-                and not y["incident"]
-                for y in (first, x)
-            )
+            and not x["discount"]
+            and not x["benefit"]
+            and all(y["delivered"] and not y["incident"] for y in (first, x))
             and store.profit(first) + store.profit(x) > 0
             for x in later
         ):

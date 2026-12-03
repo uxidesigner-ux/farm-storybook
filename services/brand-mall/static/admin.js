@@ -1,5 +1,6 @@
 import "./record-browser.js";
 import { adminWorkspace, adminHeading } from "./admin-navigation.js";
+import {today, deliveryDesk, editablePolicies, campaignSettings, staffSettings, saleMode, reviewForm, orderWork, channelHistory} from "./desk.js";
 export { setupAdminNavigation } from "./admin-navigation.js";
 import { claimRecord } from "./returns.js";
 import {
@@ -49,7 +50,7 @@ const fieldGroup = (heading, fields) =>
   `<fieldset class="admin-field-group"><legend>${esc(heading)}</legend><div class="fields two">${fields.join("")}</div></fieldset>`;
 const hidden = (k, v) =>
   '<input type="hidden" name="' + k + '" value="' + esc(v) + '">';
-function oneOrder(o, cfg, items) {
+function oneOrder(o, cfg, items, ledger) {
   const record = claimRecord(o);
   const row = o.lines
     .map((p) => {
@@ -192,7 +193,7 @@ function oneOrder(o, cfg, items) {
     <span class="order-identity"><span class="admin-status">${esc(customerStage(o))}</span>
       <b>${esc(o.id)}</b><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(date(o.created))}</small></span>
     <strong>${esc(amount)}</strong></summary>`;
-  const body = record +
+  const body = record + orderWork(o,ledger) +
       actions +
       dispatchPanel +
       (record
@@ -423,7 +424,7 @@ function goods(a) {
       const summary = `<summary class="goods-summary"><span class="packing-thumb" aria-hidden="true">${p.photo ? productPhoto(p, { decorative: true }) : icon("box", 20)}</span>
         <span><b>${esc(p.name)}</b><small>${esc(p.weight)} · ${money(p.price)}</small><small>SKU ${esc(p.id)} · ${esc(batch)}</small></span>
         <span class="admin-status">${p.paused ? "판매 중단" : "예약 설정"}</span></summary>`;
-      const body =
+      const body = reviewForm(p,a.reviews[p.id]) +
           "<p>SKU " +
             esc(p.id) +
             " · 구성 " +
@@ -609,6 +610,8 @@ export function admin(a) {
 export function adminSection(a) {
   const t = db.adminTab;
   const sections = {
+    "오늘 처리할 일": () => today(a),
+    "고객 안내": () => deliveryDesk(a),
     주문: () =>
       input(
         "주문번호·배치 검색",
@@ -622,7 +625,7 @@ export function adminSection(a) {
       "</record-browser>",
     "마감 발주": () => cutoffDesk(a),
     "수확·재고": () => inventory(a),
-    상품: () => goods(a),
+    상품: () => saleMode(a)+goods(a),
     문의: () => a.inquiries.length ? '<record-browser aria-label="문의 목록">' +
       a.inquiries
         .map((r) =>
@@ -651,9 +654,9 @@ export function adminSection(a) {
         )
         .join("") + "</record-browser>" :
       '<p class="notice">접수된 일반 문의가 없습니다. 주문 관련 요청은 주문 메뉴에서 확인할 수 있습니다.</p>',
-    "정산·지표": () => kpis(a),
-    "운영 설정": () => settings(a),
-    채널: () =>
+    "정산·지표": () => kpis(a)+"<p>CS 응답 지표는 평일 09–18시 기준으로 계산합니다. 고객에게 공지한 응대 시간은 운영 설정에서 확인하세요.</p>",
+    "운영 설정": () => settings(a)+campaignSettings(a)+editablePolicies(a)+staffSettings(a),
+    채널: () => channelHistory(a)+
       "<p>스마트스토어 수집 예시입니다. 동일한 외부 주문번호는 한 번만 반영합니다.</p>" +
       form(
         "import",
@@ -700,7 +703,7 @@ export function orderList(a) {
           ...o.lines.flatMap((l) => [l.batch, ...(l.componentBatches || [])]),
         ].some((x) => x.toLowerCase().includes(term)),
       )
-      .map((o) => oneOrder(o, a.config, a.items))
+      .map((o) => oneOrder(o, a.config, a.items, a.ledgers[o.id]))
       .join("") ||
     '<div class="empty"><h3>표시할 주문이 없습니다</h3><p>모의 결제를 완료하면 여기서 발주·출고·정산을 확인할 수 있습니다.</p></div>'
   );

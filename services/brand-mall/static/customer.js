@@ -58,7 +58,7 @@ export function auth(mode = "login") {
       ) +
       submit(join ? "가입하고 계속하기" : "로그인") +
       "</form>" +
-      (!ops && !join ? link("join", "회원 가입", "textlink") : ""),
+      (!ops && !join ? link("join", "회원 가입", "textlink") + " · "+link("recover/member","비밀번호 재설정","textlink") : ""),
   );
 }
 export function orders(rows) {
@@ -88,6 +88,7 @@ export function orders(rows) {
           "</form>",
         !rows.length,
       ) +
+      link("recover/order","주문 조회 키를 잊으셨나요?","textlink") + " · " +
       (db.catalog.signed
         ? '<button class="textlink" data-logout>로그아웃</button>'
         : link("login", "회원 로그인", "textlink")),
@@ -173,7 +174,8 @@ export function order(o, key, complete = false) {
     complete ? "모의 주문이 완료되었습니다" : "주문 상세",
     (complete ? flowSteps(2) : "") +
       `<div class="purchase-record"><div class="receipt"><div><small>${esc(db.catalog.themes[brand]?.[0] || "")} · ${esc(customerStage(o))}</small><h2>${esc(o.id)}</h2></div><div class="receipt-amount"><b>${money(o.total - o.refunds.reduce((sum, r) => sum + r.amount, 0))}</b><small>${esc(shipCaption)}</small></div></div>` +
-      waybill(o.tracking) +
+      waybill(o.tracking) + (o.carrier ? "<p>"+esc(o.carrier)+" · "+esc(o.handoff||"모의 인계")+"</p>" : "") +
+      (o.carrier === "CJ대한통운" ? '<a class="textlink" rel="noopener noreferrer" target="_blank" href="https://www.cjlogistics.com/ko/tool/parcel/tracking?gnbInvcNo='+encodeURIComponent(o.tracking)+'">택배사에서 조회 (새 창)</a>' : "") +
       (["pending", "accepted"].includes(o.proposal?.state)
         ? decisionBox(o)
         : "") +
@@ -194,20 +196,20 @@ export function order(o, key, complete = false) {
       (["pending", "accepted"].includes(o.proposal?.state)
         ? ""
         : decisionBox(o)) +
-      fold(
+      (key ? fold(
         "다른 기기에서 조회할 때",
         '주문번호와 조회 키를 함께 보관하세요.<p class="key">' +
           esc(key) +
           "</p>",
         complete && !db.catalog.signed,
-      ) +
+      ) : "<p>같은 회원 계정으로 로그인하면 다른 기기에서도 주문을 확인할 수 있어요.</p>") +
       messages +
       "<dl>" +
       pair(
         "배송 상태",
         esc(shipmentStage(o)) +
           (o.tracking
-            ? " · 모의 송장번호 " + esc(o.tracking)
+            ?  " · 송장번호 " + esc(o.tracking)
             : " · 송장 등록 전"),
       ) +
       pair("판매 상점", esc(db.catalog.themes[o.brand]?.[0] || "")) +
@@ -321,7 +323,10 @@ export function order(o, key, complete = false) {
               "</form>",
           )
         : "") +
-      link("help", "주문 상태 변경 없이 문의하기", "textlink") +
+      link("payment/"+o.id,"결제·환불 내역","textlink")+" · " +
+      (o.policyVersion ? link("agreement/"+o.policyVersion,"구매 당시 약관·반품 조건","textlink")+" · " : "") +
+      o.claims.flatMap(c => (c.collection || []).map(r => "<p>반품 "+esc(r.state)+" · "+esc(r.payer||"회수")+" 비용 "+money(r.cost)+" · "+esc(r.detail)+"</p>")).join("") +
+      link("help/"+o.id, "이 주문에 대해 문의하기", "textlink") +
       diary +
       (o.marketing
         ? '<button class="textlink" data-orderact="unsubscribe">두 번째 식탁 안내 수신 거부</button>'
@@ -351,7 +356,7 @@ export async function refreshHelpHistory(container) {
     container.innerHTML = rows.length ? rows.slice().reverse().map(q => {
       const excerpt = q.body.length > 32 ? q.body.slice(0, 32) + "…" : q.body;
       return fold((q.answer ? "답변 완료" : "답변 대기") + " · " + excerpt,
-        `<small>접수번호 ${esc(q.id)}${q.productName ? " · " + esc(q.productName) : ""}</small><p>${esc(q.body)}</p><p><b>답변</b> ${esc(q.answer || "확인 중이에요.")}</p>`);
+        `<small>접수번호 ${esc(q.id)}${q.order ? " · "+esc(q.order) : ""}${q.productName ? " · " + esc(q.productName) : ""}</small><p>${esc(q.body)}</p><p><b>답변</b> ${esc(q.answer || "확인 중이에요.")}</p>`);
     }).join("") : "<p>현재 이 브라우저에서 확인할 수 있는 문의가 없어요.</p>";
   } catch {
     if (historyReads.get(container) === request)
@@ -361,7 +366,7 @@ export async function refreshHelpHistory(container) {
   }
 }
 
-export function help() {
+export function help(orderId = "") {
   const c = db.catalog.config;
   const deliveryFee = !c.shipping || !c.free ? "배송비는 무료예요." :
     `상품 금액이 ${money(c.free)} 이상이면 무료이고, 미만이면 ${money(c.shipping)}이에요.`;
@@ -371,14 +376,14 @@ export function help() {
     '<div class="help-layout"><section class="help-faq"><h2>자주 묻는 질문</h2>' +
     (c.notice ? `<p class="notice">${esc(c.notice)}</p>` : "") +
     fold("언제 출고되나요?", `농가 발주 마감은 영업일 ${esc(c.cutoff)}(한국 시간)예요. 마감 시각부터 다음 영업일 마감에 포함돼요. 내 주문의 출고 예정일은 주문 상세에서 확인하세요. 도착일은 확정되지 않았어요.`, true) +
-    fold("배송비와 송장번호는 어디서 확인하나요?", deliveryFee + " 결제 전 주문서에서 최종 배송비를 확인하세요. 모의 송장번호는 등록 후 주문 상세에 표시돼요.") +
+    fold("배송비와 송장번호는 어디서 확인하나요?", deliveryFee + " 결제 전 주문서에서 최종 배송비를 확인하세요. 송장번호는 등록 후 주문 상세에 표시돼요.") +
     fold("주문한 상품이 품절되면 어떻게 하나요?", "대체 제안이 오면 주문 상세에서 품목·수량·차액을 확인해 주세요. 원하는 구성을 승인하면 차액은 모의 환불하고, 승인 전에는 발주를 보류해요. 대체를 원하지 않으면 주문 전체 취소를 요청할 수 있어요.") +
     fold("출고 전에 주문을 취소할 수 있나요?", "주문 상세에서 취소를 요청하세요. 운영자가 처리하면 취소 수량과 환불액을 확인할 수 있어요.") +
     fold("받은 상품 중 일부만 반품할 수 있나요?", "배송 완료 후 주문 상세에서 ‘반품할 상품 선택’을 눌러 한 품목과 반품 수량을 고르세요. 최초 배송비는 유지돼요. 승인 전에는 예상 환불액을, 처리 후에는 실제 모의 환불액과 남은 결제액을 확인할 수 있어요.") +
     fold("받은 채소는 어떻게 보관하나요?", "잎채소와 열매채소는 보관법이 달라요. 상품 상세의 ‘손질·보관’에서 품목별 보관법을 확인하세요.") +
     '</section><section class="help-inquiry"><h2>문의 남기기</h2><p>답변 시간 ' + esc(c.replyHours) +
-    ' · 일반 문의는 주문 상태에 영향을 주지 않아요.</p><form id="inquiry"><label for="help-detail">문의 내용</label><p id="help-hint">3~500자로 적어 주세요. 연락처나 주소는 입력하지 마세요.</p><textarea id="help-detail" name="detail" aria-describedby="help-hint" required minlength="3" maxlength="500"></textarea>' +
-    submit("문의 접수") + '</form><h3>내 문의와 답변</h3><p>문의한 브라우저에서 확인할 수 있어요. 로그아웃하거나 사이트 데이터를 지우면 내역이 보이지 않아요.</p><div id="help-history" aria-live="polite">문의 내역을 불러오는 중이에요.</div></section></div>');
+    ' · 일반 문의는 주문 상태에 영향을 주지 않아요.</p><form id="inquiry">' + (orderId ? '<p>주문번호 '+esc(orderId)+'</p><input type="hidden" name="order" value="'+esc(orderId)+'">' : "") + '<label for="help-detail">문의 내용</label><p id="help-hint">3~500자로 적어 주세요. 연락처나 주소는 입력하지 마세요.</p><textarea id="help-detail" name="detail" aria-describedby="help-hint" required minlength="3" maxlength="500"></textarea>' +
+    submit("문의 접수") + '</form><h3>내 문의와 답변</h3><p>회원 문의는 로그인 후, 주문 문의는 해당 주문을 연결한 뒤 확인할 수 있어요.</p><div id="help-history" aria-live="polite">문의 내역을 불러오는 중이에요.</div></section></div>');
 }
 export function alertPage() {
   return wrap(

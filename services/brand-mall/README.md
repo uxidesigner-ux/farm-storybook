@@ -30,14 +30,23 @@ python3 launch.py farm
 
 ```mermaid
 flowchart LR
- Home[홈 · 제철 상점] --> Product[상품 상세 · 배치 노트]
+ Home[홈 · 제철 상점] --> Search[상품명 검색 · 정렬 · 찜한 상품] --> Product[상품 상세 · 배치 노트]
  Product --> Cart[장바구니] --> Checkout[주소 · 동의 · 모의 결제]
- Checkout --> Receipt[주문번호와 조회 키] --> Track[주문 상세 · 배송]
+ Checkout --> Terms[판매자 · 약관 · 개인정보 · 반품 조건]
+ Checkout --> Receipt[주문번호 · 결제 내역] --> Track[주문 상세 · 배송]
+ Track --> Agreement[구매 당시 문서]
+ Recover[비회원 주문 찾기 · 회원 비밀번호 재설정] --> Verify[운영 확인 · 일회용 코드] --> Track
+ Track --> Support[이 주문에 대해 문의하기]
+ Work[오늘 처리할 일] --> Dispatch[거래 안내 · 전달 결과 · 실패 재처리]
+ Work --> PO
+ Work --> Claim
  Track --> Use[도착 확인 · 사용 기록] --> Cart
  Track --> Claim[취소 · 품질 문의]
  Stock[주차 · 채널 배분 · 세트 구성] --> Checkout
  Receipt --> PO[권한 제한 발주서] --> Farm[농가 수신 · 포장] --> Ship[송장 등록] --> Track
  Claim --> Settle[환불 · 재발송 · 정산]
+ Farm --> Hold[포장 문제 보고] --> Release[운영자 해제] --> Farm
+ Claim --> Collection[수거 · 폐기 · 비용 기록]
  Ship --> Settle
 ```
 
@@ -73,6 +82,12 @@ Chrome과 Playwright가 있는 환경에서 `node tests/refund_journey.cjs`로 �
 ## 검증 재실행
 
 `python3 -m unittest discover -s tests -v`는 별도 임시 DB와 임의 포트에서 요청을 검증합니다. 브라우저 검증에는 Playwright와 Chrome이 필요하고 접근성 검사는 axe-core를 사용합니다. 설치된 모듈 경로는 `QA_PLAYWRIGHT`, `QA_AXE`로 지정할 수 있습니다. `QA_OUTPUT`은 화면 캡처 폴더입니다. `node tests/browser.cjs`는 기존 구매·운영 흐름, `node tests/four_stores.cjs`는 네 상점과 서로 다른 세 역할의 대체·일괄 발주·동봉 노트·출고일 재확인을 검증합니다. 후자는 임시 시험 서버에서만 시계를 이동합니다. `node tests/performance.cjs`는 상세 성능을 측정합니다. LCP 스크립트는 네트워크와 CPU를 제한한 콜드 스타트를 세 번 측정합니다.
+
+## 검수 결과와 복원 절차
+
+누락 IA별 완료 기준과 실제 통과 범위, 외부 연동 준비물은 [구현·검수 결과](audits/2026-12-03/implementation.md)에 정리했습니다. 복구와 게시를 포함한 모바일·데스크톱 여정은 `node tests/readiness_browser.cjs`로 재현합니다.
+
+`python3 store_backup.py backup .local /별도경로/새백업`으로 실행 중인 저장소를 백업합니다. `python3 store_backup.py restore /별도경로/새백업 /별도경로/새복원본`으로 독립 사본을 복원합니다. 두 대상 경로는 매번 새 디렉터리여야 합니다. 백업에는 수령 정보가 있으므로 접근 제한 저장소에서 보관하세요. 복원 시 기존 담당자 인증·세션·복구 코드를 폐기하고 새 운영 키를 발급하며 수령정보 보관기한을 다시 적용합니다. 서비스 전환 전 최신 삭제·권한 회수 이력을 대조하세요. `python3 healthcheck.py http://127.0.0.1:4387 /보호경로/health.json`은 주문 DB에 접근할 수 있는지 검사합니다. 장애 시 종료 코드 1을 반환하고 상태가 바뀔 때만 메시지를 출력합니다. 외부 당직 알림 수신처는 배포 환경에서 연결합니다.
 
 ## 운영 전 결정
 

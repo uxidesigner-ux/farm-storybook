@@ -108,6 +108,7 @@ export function shell(page) {
     "</p></div><div>" +
     link("help", "배송·반품 안내", "plain") +
     link("orders", "주문 조회", "plain") +
+    link("policy/terms","구매 약관·판매자 정보","plain") + link("policy/privacy","개인정보 처리방침","plain") + link("favorites","찜한 상품","plain") +
     link("admin", "운영자", "plain") +
     '<a class="plain" href="/stores/">브랜드 상점 전체</a>' +
     '<a class="plain" href="/assets/produce-credits.txt">사진 출처</a>' +
@@ -231,15 +232,17 @@ export function home() {
     "</div></section></div>"
   );
 }
-export function shop() {
+export function shop(favorites = false) {
   const filters = ["전체", ...db.catalog.categories];
   const products = orderedProducts().filter(
-    (p) => db.filter === "전체" || p.category === db.filter,
+    (p) => favorites ? localStorage.getItem(storageKey("favorite-"+p.id)) === "1" : (db.filter === "전체" || p.category === db.filter) && p.name.includes(db.shopQuery || ""),
   );
+  if (!favorites && db.shopSort === "price") products.sort((a,b)=>a.price-b.price);
+  if (favorites) return wrap("찜한 상품",products.length ? cards(products) : "<p>아직 찜한 상품이 없어요. 상품 상세에서 하트를 눌러 저장하세요.</p>"+link("shop","제철 채소 보기","btn"));
   return (
     '<section class="wide shelf shop">' +
     crumb("제철 상점") +
-    '<h1>제철 상점</h1><p>샐러드와 볶음, 구이에 어울리는 제철 채소</p><div class="chips">' +
+    '<h1>제철 상점</h1><p>샐러드와 볶음, 구이에 어울리는 제철 채소</p>' + '<form id="shopSearch" class="search-tools">'+input("상품명","query","search",db.shopQuery||"")+select("정렬","sort",[["display","기본 순서"],["price","낮은 가격순"]],db.shopSort||"display")+submit("상품 찾기")+'</form>'+link("favorites","찜한 상품 보기","textlink")+'<div class="chips">' +
     filters
       .map(
         (v) =>
@@ -253,12 +256,12 @@ export function shop() {
       )
       .join("") +
     "</div>" +
-    '<p class="shelf-count" role="status">' +
-    esc(db.filter) +
+    '<p class="shelf-count" id="shopResults" tabindex="-1" role="status">' +
+    (db.shopQuery ? '“'+esc(db.shopQuery)+'” 검색 결과 · ' : '') + esc(db.filter) +
     " · " +
     products.length +
-    "종</p>" +
-    cards(products) +
+    "종</p>" + (db.shopQuery ? '<button type="button" class="textlink" data-clear-query>검색어 지우기</button>' : "") +
+    (products.length ? cards(products) : "<p>검색 결과가 없어요. 다른 상품명이나 전체 카테고리로 찾아보세요.</p>") +
     "</section>"
   );
 }
@@ -273,7 +276,7 @@ export function packedNote(lines, brand, order) {
   const details = lines
     .map(
       (p) =>
-        `<section class="crop-note"><h3>${esc(p.name)}</h3>${notebook(p)}<dl>${pair("수확일", esc(p.harvestDate || "미등록"))}${pair("포장일", esc(p.packDate || "미등록"))}${pair("보관", esc(p.storage))}</dl></section>`,
+        `<section class="crop-note"><h3>${esc(p.name)}</h3>${notebook(p)}<dl>${(p.contents || []).filter(row=>row.origin).map(row=>pair(row.name+" 산지·생산자",esc(row.origin+" · "+row.producer))).join("")}${pair("수확일", esc(p.harvestDate || "미등록"))}${pair("포장일", esc(p.packDate || "미등록"))}${pair("보관", esc(p.storage))}</dl></section>`,
     )
     .join("");
   return `<section class="packing-manifest"><h2>동봉 구성</h2><p>주문 ${esc(order.id)} · ${esc(shipmentStage(order))}</p>${waybill(order.tracking)}<ul>${rows}</ul></section>${details}`;
@@ -663,6 +666,7 @@ export function checkout(q) {
         "",
         'required minlength="5" autocomplete="street-address"',
       ) +
+      input("구매자 이메일 (선택 · 조회 키 분실 시 사용)","buyerEmail","email","","autocomplete=email") +
       input("배송 요청사항 (선택)", "memo") +
       '</div></section></div><aside class="bill" id="checkoutSummary"><h2>결제 확인</h2><dl>' +
       pair("상품 합계", money(q.subtotal)) +
@@ -674,6 +678,7 @@ export function checkout(q) {
       pair("예상 출고일", date(q.ship) + " 농가에서 출발 예정") +
       pair("도착 예정일", "미정 · 출고 후 주문 상세에서 배송 상태를 확인하세요.") +
       "</dl>" +
+      '<p><a class="textlink" target="_blank" rel="noopener" href="#agreement/'+esc(q.policyVersion)+'">판매자·구매 조건 및 개인정보 처리방침 (새 창)</a></p>' +
       select("결제수단", "method", [
         ["mock", "모의 카드 승인"],
         ["fail", "결제 실패 시험"],

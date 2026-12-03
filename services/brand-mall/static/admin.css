@@ -419,3 +419,12 @@ html[data-page="farm"] :is(.farm-top > div, .farm-workbench) { width: auto; marg
 @media (max-width: 600px) {
   .farm-action > label, .farm-action > .btn { width: 100%; }
 }
+
+.work-queue { padding:0; margin:0; list-style:none; }
+.work-queue li { display:flex; gap:var(--gap-field); align-items:center; justify-content:space-between; border-bottom:1px solid var(--field-surface); padding:var(--gap-field) 0; }
+.work-queue li > :first-child { min-width:0; overflow-wrap:anywhere; }
+.work-queue li p { margin:.35em 0 0; }
+.work-queue .btn { flex-shrink:0; }
+@media (max-width:480px) {
+  .work-queue li { align-items:start; flex-direction:column; }
+}

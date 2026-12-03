@@ -53,7 +53,7 @@ export const db = {
   slide: 0,
   qty: 1,
   filter: "전체",
-  adminTab: "주문",
+  adminTab: "오늘 처리할 일",
   attempt: "",
   quote: null,
 };
@@ -281,7 +281,7 @@ export function shipmentStage(o) {
 }
 export function waybill(tracking) {
   return tracking
-    ? `<div class="waybill"><span>모의 송장번호</span><b>${esc(tracking)}</b></div>`
+    ? `<div class="waybill"><span>송장번호</span><b>${esc(tracking)}</b></div>`
     : "";
 }
 export function purchaseHeading(title, lines, brand = db.catalog.config.theme) {

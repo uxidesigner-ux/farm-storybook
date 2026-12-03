@@ -4,6 +4,7 @@ import copy, hashlib, hmac, json, os, re, secrets, sqlite3, statistics
 from contextlib import contextmanager
 from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
+import publication
 from refunds import item_return, settlement
 from catalog import (
     CATEGORY,
@@ -54,6 +55,7 @@ def review_signature(quote, brand):
         quote.get("benefit", 0),
         quote["total"],
         quote["ship"],
+        quote.get("policyVersion", "local-1"),
     ]
     return digest(
         json.dumps(terms, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -241,6 +243,10 @@ class CommerceAdapter:
         return json.loads(row[0]) if row else None
 
     def put(self, c, k, i, v):
+        if k == "order":
+            from workdesk import record_events
+
+            record_events(self, c, v, self.get(c, k, i))
         c.execute(
             "insert into records values(?,?,?) on conflict(kind,key) do update set value=excluded.value",
             (k, i, json.dumps(v, ensure_ascii=False)),
@@ -302,6 +308,14 @@ class CommerceAdapter:
 
         return max(0, min(remaining(k) // n for k, n in sku["parts"].items()))
 
+    def sale_stock(self, c, cfg, sku, channel="brand", brand=None):
+        if (
+            cfg.get("approvedOnly")
+            and not publication.review(self, c, cfg, sku, brand)["ready"]
+        ):
+            return 0
+        return self.stock(cfg, sku, channel)
+
     def shipdate(self, cfg):
         t = datetime.now(KST)
         cutoff_day = date.fromisoformat(cutoff_for(t.isoformat(), cfg)[:10])
@@ -322,12 +336,22 @@ class CommerceAdapter:
         total_grams = 0
         for code, n in p["parts"].items():
             source = self.get(c, "sku", COMPONENTS[code])
+            batch = cfg["notesBySku"][source["id"]]["batch"]
+            proof = self.get(c, "evidence", source["id"]) or {}
+            verified = (
+                source.get("verified")
+                and proof.get("approved")
+                and proof.get("batch") == batch
+            )
             ingredients.append(source)
             contents.append(
                 dict(
                     id=source["id"],
                     count=n,
                     name=source["name"],
+                    origin=source.get("origin", "") if verified else "",
+                    producer=source.get("producer", "") if verified else "",
+                    batch=batch,
                     grams=source["grams"],
                     weight=source["weight"],
                 )
@@ -340,7 +364,12 @@ class CommerceAdapter:
                 + (" × " + str(n) if n > 1 else "")
             )
             batches.append(cfg["notesBySku"][source["id"]]["batch"])
-        presentation = {}
+        proof = self.get(c, "evidence", p["id"]) or {}
+        presentation = (
+            {}
+            if proof.get("approved") and proof.get("batch") == note["batch"]
+            else dict(verified=False, origin="", producer="", farmStory="")
+        )
         default = next(item for item in PRODUCTS if item["id"] == p["id"])
         if (
             p["id"] != "tablebox"
@@ -422,7 +451,7 @@ class CommerceAdapter:
             for brand, counts in totals.items()
         }
 
-    def catalog(self, c):
+    def catalog(self, c, brand=None):
         cfg = self.cfg(c)
         skus = [p for p in self.all(c, "sku") if p["id"] in CATEGORY]
         public = {
@@ -441,7 +470,11 @@ class CommerceAdapter:
             )
         }
         return dict(
-            config=public,
+            config={
+                **public,
+                "policy": publication.current_terms(self, c),
+                "approvedOnly": bool(cfg.get("approvedOnly")),
+            },
             themes=THEMES,
             popularByBrand=self.popular_by_brand(c, {p["id"] for p in skus}),
             categories=list(SHELVES),
@@ -454,7 +487,7 @@ class CommerceAdapter:
             items=[
                 dict(
                     self.public_sku(self.describe(c, cfg, p)),
-                    stock=self.stock(cfg, p),
+                    stock=self.sale_stock(c, cfg, p, brand=brand),
                     category=CATEGORY[p["id"]],
                 )
                 for p in skus
@@ -479,7 +512,7 @@ class CommerceAdapter:
             ]
         return result
 
-    def quote(self, c, cart, channel="brand"):
+    def quote(self, c, cart, channel="brand", brand=None):
         require(
             isinstance(cart, dict) and 0 < len(cart) <= 12,
             "장바구니에 상품을 담아 주세요.",
@@ -492,7 +525,7 @@ class CommerceAdapter:
             require(p, "상품 구성을 다시 선택해 주세요.")
             integer(qty, 1, p["limit"])
             require(
-                qty <= self.stock(cfg, p, channel),
+                qty <= self.sale_stock(c, cfg, p, channel, brand),
                 p["name"] + "의 예약 가능 수량이 부족합니다. 수량을 조정해 주세요.",
             )
             lines.append({**self.describe(c, cfg, p), "qty": qty, "week": cfg["week"]})
@@ -507,6 +540,7 @@ class CommerceAdapter:
         fee = cfg["shipping"] if subtotal < cfg["free"] else 0
         return dict(
             lines=lines,
+            policyVersion=cfg.get("termsVersion", "local-1"),
             subtotal=subtotal,
             shipping=fee,
             total=subtotal + fee,
@@ -546,15 +580,21 @@ class CommerceAdapter:
 
     def owns(self, c, sid, o):
         s = self.session(c, sid)
-        return o and (
-            o["sid"] == sid
-            or (s.get("member") and o["member"] == s["member"])
-            or o["id"] in s.get("grants", [])
+        if not o:
+            return False
+        if o.get("member"):
+            return o["member"] == s.get("member")
+        return (o["sid"] == sid and not o.get("accessReset")) or o["id"] in s.get(
+            "grants", []
         )
 
     def guestkey(self, c, o):
+        if o.get("member"):
+            return ""
         return hmac.new(
-            self.get(c, "secret", "salt").encode(), o["id"].encode(), hashlib.sha256
+            self.get(c, "secret", "salt").encode(),
+            (o["id"] + o.get("lookupVersion", "")).encode(),
+            hashlib.sha256,
         ).hexdigest()[:16]
 
     def charge(self, c, d, sid, channel="brand"):
@@ -571,15 +611,26 @@ class CommerceAdapter:
                 prior = old
         if prior:
             o = self.get(c, "order", prior)
+            require(self.owns(c, sid, o), "현재 기기에 주문을 다시 연결하세요.")
             return dict(id=prior, lookup=self.guestkey(c, o))
         try:
             q = self.apply_offer(
-                c, self.quote(c, d.get("cart"), channel), sid, field(d, "offer"), brand
+                c,
+                self.quote(c, d.get("cart"), channel, brand),
+                sid,
+                field(d, "offer"),
+                brand,
             )
         except ValueError as err:
             if "review" in d:
                 raise QuoteChanged(str(err)) from err
             raise
+        if (
+            channel == "brand"
+            and q["policyVersion"] != "local-1"
+            and not d.get("review")
+        ):
+            raise QuoteChanged("변경된 구매 조건을 확인하고 다시 동의해 주세요.")
         if "review" in d and d["review"] != review_signature(q, brand):
             raise QuoteChanged(
                 "상품 구성·수량·금액 또는 출고일이 변경되었습니다. 새 주문 내용을 확인하고 다시 동의해 주세요."
@@ -643,6 +694,7 @@ class CommerceAdapter:
             brand=brand,
             cutoffRequired=bool(d.get("storefront")) and channel == "brand",
             channel=channel,
+            paymentRef=("CHANNEL-" if channel == "smart" else "LOCAL-") + oid,
             week=cfg["week"],
             created=now(),
             member=s.get("member"),
@@ -674,6 +726,12 @@ class CommerceAdapter:
             messages=[],
             offer=None,
         )
+        buyer_email = field(d, "buyerEmail").lower()
+        require(
+            not buyer_email or re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", buyer_email),
+            "구매자 이메일을 확인하세요.",
+        )
+        o["buyerEmail"] = buyer_email
         o["cutoffAt"] = cutoff_for(o["created"], cfg)
         if d.get("offer"):
             origin = self.get(c, "order", d["offer"])
@@ -691,7 +749,7 @@ class CommerceAdapter:
                 required=True,
                 marketing=d.get("marketing") is True,
                 time=now(),
-                version="demo-1",
+                version=o["policyVersion"],
             ),
         )
         for e in ["purchase", "reservation_join"] + (
@@ -736,6 +794,10 @@ class CommerceAdapter:
                 "농가 마감 발주서에서 일괄 수신해 주세요.",
             )
             require(
+                not o.get("packingHold"),
+                "포장 보류 사유를 운영 센터에서 먼저 해결해 주세요.",
+            )
+            require(
                 not o.get("hold"),
                 "회수 대상 주문입니다. 고객과 취소·환불을 처리해 주세요.",
             )
@@ -760,6 +822,16 @@ class CommerceAdapter:
                     re.fullmatch(r"[0-9]{8,18}", tr),
                     "송장 번호 8~18자리를 입력해 주세요.",
                 )
+                carrier = field(d, "carrier") or "모의 배송"
+                require(
+                    carrier in ("모의 배송", "CJ대한통운", "기타 택배"),
+                    "택배사를 확인하세요.",
+                )
+                handoff = field(d, "handoff", 200)
+                require(
+                    carrier == "모의 배송" or handoff, "택배사 인계 근거를 입력하세요."
+                )
+                o.update(carrier=carrier, handoff=handoff)
                 o["tracking"] = tr
                 o["shipped"] = now()
             if nxt == "배송완료":
@@ -1062,7 +1134,13 @@ class CommerceAdapter:
         self.put(c, "order", o["id"], o)
 
     def masked(self, o, admin=False):
-        out = {k: v for k, v in o.items() if k not in ("sid", "customer", "member")}
+        out = {
+            k: v
+            for k, v in o.items()
+            if k not in ("sid", "customer", "member", "lookupVersion", "buyerEmail")
+        }
+        if admin:
+            out["buyerContact"] = o.get("buyerEmail", "")
         out["settlement"] = settlement(o)
         if not admin:
             out.pop("costs", None)

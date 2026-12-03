@@ -32,6 +32,14 @@ def brief(line):
 def matches_offer(line, offered):
     # Pending proposals from older versions lack the photo and structured contents.
     snapshot = brief(line)
+    if "contents" in offered:
+        rows = offered["contents"]
+        current = snapshot.get("contents") or []
+        if len(rows) != len(current):
+            return False
+        snapshot["contents"] = [
+            {k: row.get(k) for k in original} for original, row in zip(rows, current)
+        ]
     return all(
         snapshot.get(key) == value
         for key, value in offered.items()
@@ -144,7 +152,7 @@ def choose_line(store, c, o, source, target, qty):
         caps[k][used] -= n * source["qty"]
         require(caps[k][used] >= 0, "기존 배정 수량을 확인해 주세요.")
     require(
-        store.stock(cfg, item, o["channel"]) >= qty,
+        store.sale_stock(c, cfg, item, o["channel"], o["brand"]) >= qty,
         "해당 배치의 대체 가능 수량이 부족하거나 판매가 중단됐습니다.",
     )
     for k, n in item["parts"].items():
@@ -440,6 +448,9 @@ def batch_receipts(store, c):
                     "delivered": o["delivered"],
                     "substituted": o.get("proposal", {}).get("state") == "accepted",
                     "hold": o.get("hold", False),
+                    "packingHold": o.get("packingHold"),
+                    "carrier": o.get("carrier"),
+                    "handoff": o.get("handoff"),
                     "approvedLines": row["lines"],
                     "lines": packable,
                     "tracking": o.get("tracking", ""),

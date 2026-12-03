@@ -1,4 +1,5 @@
 import "./press-feedback.js";
+import { policyPage, recover, showSecret, paymentRecord } from "./customer-services.js";
 import { updateReturnQuote } from "./returns.js";
 import {
   $,
@@ -179,6 +180,15 @@ async function render(refresh = false) {
       html = home();
       title = "제철 상점";
       if (changed) track("view_home");
+    } else if (["policy","agreement"].includes(page)) {
+      title = "판매자와 구매 조건";
+      html = policyPage(page === "agreement" ? await api("policy",{version:id}) : data.config.policy, page === "policy" ? id : "");
+    } else if (page === "payment") {
+      title = "모의 결제 내역"; html = paymentRecord((await api("order",{id})).order);
+    } else if (page === "recover") {
+      title = "계정·주문 복구"; html = recover(id === "member");
+    } else if (page === "favorites") {
+      title = "찜한 상품"; html = shop(true);
     } else if (page === "shop") {
       html = shop();
       title = "제철 상점";
@@ -230,7 +240,8 @@ async function render(refresh = false) {
       html = order(orderData, out.lookup, page === "complete");
       title = "주문 상세";
     } else if (page === "help") {
-      html = help();
+      if (id) await api("order",{id});
+      html = help(id);
       title = "이용 안내";
     } else if (page === "alert") {
       html = alertPage();
@@ -497,6 +508,30 @@ document.addEventListener("click", async (event) => {
         return;
       }
     }
+    if (b.dataset.retryImport) {
+      const row = adminData.checks.find(r=>r.id===b.dataset.retryImport);
+      const form = document.querySelector('form[data-op="import"]');
+      form.elements.external.value = row.id;
+      if ([...form.elements.map.options].some(option=>option.value===row.map)) form.elements.map.value=row.map;
+      form.elements.qty.value=row.qty;
+      form.elements.external.focus();
+      return;
+    }
+    if (b.hasAttribute("data-clear-query")) {
+      db.shopQuery = ""; await render(true); $("#shopSearch input").focus(); return;
+    }
+    if (b.dataset.deskTab) {
+      db.adminTab = b.dataset.deskTab;
+      await render(true);
+      const row = document.querySelector('[data-fold-key="'+CSS.escape(b.dataset.record)+'"]');
+      if (row) {
+        if (row.parentElement.matches("record-browser")) row.parentElement.select(row,true);
+        else row.open = true;
+        row.scrollIntoView({block:"center"});
+        (row.querySelector("summary") || row).focus();
+      }
+      return;
+    }
     if (b.dataset.viewOrder) {
       db.adminTab = "주문";
       db.search = b.dataset.viewOrder;
@@ -744,6 +779,7 @@ document.addEventListener("submit", async (e) => {
         cart: db.cart,
         expected: db.quote.total,
         review: db.quote.review,
+        buyerEmail:d.buyerEmail || "",
         method: d.method,
         agree: !!d.agree,
         marketing: !!d.marketing,
@@ -765,6 +801,18 @@ document.addEventListener("submit", async (e) => {
       b.textContent = "결제 승인 완료";
       paymentStatus.textContent = "주문 내역을 불러오고 있어요.";
       go("complete/" + out.id);
+    } else if (formId === "shopSearch") {
+      db.shopQuery = d.query.trim(); db.shopSort = d.sort; await render(true);
+      const results = $("#shopResults");
+      results.focus({preventScroll:true});
+      if (matchMedia("(max-width: 700px)").matches) results.scrollIntoView({block:"start"});
+    } else if (formId === "recoveryRequest") {
+      await api("recovery-request",d);
+      feedback.textContent = "접수 정보를 확인했습니다. 등록된 연락처와 일치하면 담당자가 확인 후 안내해 드려요.";
+      $("#recoveryRedeem [name=identity]").value = d.identity;
+    } else if (formId === "recoveryRedeem") {
+      await api("recovery-redeem",d);
+      go(d.kind === "member" ? "login" : "order/"+d.identity.toUpperCase());
     } else if (formId === "auth") {
       await api("auth", { ...d, mode: f.dataset.mode });
       if (f.dataset.mode === "operator" || f.dataset.mode === "farm")
@@ -866,8 +914,10 @@ document.addEventListener("submit", async (e) => {
       if (Object.keys(components).length) d.components = components;
       if ("paused" in d) d.paused = d.paused === "true";
       if (f.dataset.op === "farm-proof") d.verified = !!d.verified;
-      const r = await api("admin/" + f.dataset.op, d);
+      const r = await api("admin/" + (f.dataset.op === "import" ? "channel-try" : f.dataset.op), d);
+      if (r.retry) { feedback.textContent = r.retry+" · 입력 정보를 확인해 다시 시도하세요."; return; }
       await render(true);
+      if (r.secret) showSecret(r);
       if (refunding)
         $(`#orderlist [data-fold-key="${CSS.escape(d.id)}"] .claim-record`)?.focus();
       if (f.dataset.op === "farm-dispatch")

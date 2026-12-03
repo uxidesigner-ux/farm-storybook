@@ -1665,3 +1665,8 @@ main:focus {
     font-size: 0.76rem;
   }
 }
+
+.policy-text { white-space: pre-line; overflow-wrap: anywhere; }
+.search-tools { display:flex; align-items:end; gap:12px; flex-wrap:wrap; margin-block:24px 12px; }
+.search-tools label { flex:1 1 160px; }
+.search-tools .feedback:empty { display:none; }
