@@ -1595,6 +1595,25 @@ main:focus {
   height: 100%;
   object-fit: cover;
 }
+.return-receipt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding-block: 12px;
+  margin-bottom: 12px;
+  border-block: 1px solid var(--line);
+}
+.return-receipt strong, .return-receipt small, .item-return output span {
+  display: block;
+}
+.return-receipt small, .item-return output span {
+  font-size: .875rem;
+  font-weight: 500;
+}
+.return-receipt strong { font-size: 1.125rem; }
+.return-receipt .return-paid { flex-basis: 100%; }
 .claim-record dl {
   margin: 16px 0 0;
   display: block;

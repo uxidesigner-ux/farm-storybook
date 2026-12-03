@@ -141,12 +141,14 @@ function oneOrder(o, cfg, items) {
         pre +
           revision +
           hidden("action", "refund") +
+          hidden("expectedRefundLimit", cfg.refundLimit) +
           (exact
             ? hidden("amount", amount) +
               `<p>이번 환불액 <b>${money(amount)}</b> · 처리 후 남은 결제액 ${money(remaining - amount)}</p>`
             : manual) +
-          select("비용 부담", "burden", ["브랜드", "농가", "택배사"]),
-        "모의 환불 처리",
+          select("비용 부담", "burden", ["브랜드", "농가", "택배사"]) +
+          (a.itemReturn && a.refundedAmount ? '<label class="farm-confirm"><input type="checkbox" required> 다음 분할 환불 금액을 확인했습니다</label>' : ""),
+        a.itemReturn ? money(amount) + " 모의 환불 승인" : "모의 환불 처리",
       );
     }
     if (

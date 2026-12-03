@@ -714,12 +714,21 @@ document.addEventListener("submit", async (e) => {
   const paymentStatus = f.querySelector(".payment-status");
   const paymentHint = paymentStatus?.textContent;
   const d = Object.fromEntries(new FormData(f));
+  const returning = formId === "itemReturn";
+  const refunding = f.dataset.op === "action" && d.action === "refund";
+  const returnFields = returning || refunding
+    ? [...f.querySelectorAll("input:enabled:not([type=hidden]), select:enabled, textarea:enabled, number-stepper button:enabled")]
+    : [];
   const paymentFields = paymentStatus ? [...f.querySelectorAll("input:enabled, select:enabled, textarea:enabled")] : [];
   if (paymentStatus) {
     for (const field of paymentFields) field.disabled = true;
     b.setAttribute("aria-busy", "true");
     b.textContent = money(db.quote.total) + " 결제 승인 중…";
     paymentStatus.textContent = "승인 결과를 확인하고 있어요.";
+  } else if (returning || refunding) {
+    for (const field of returnFields) field.disabled = true;
+    b.setAttribute("aria-busy", "true");
+    b.textContent = returning ? d.quantity + saleUnit(d.sku) + " 반품 접수 중…" : "모의 환불 승인 중…";
   } else if (f.dataset.op === "farm-dispatch" || f.dataset.op === "ack-cutoff") {
     b.setAttribute("aria-busy", "true");
     b.textContent = { 농가수신: "포장 시작 중…", 포장: "출고 등록 중…", 출고: "배송 완료 반영 중…" }[d.expectedStatus] || "수신 중…";
@@ -859,11 +868,13 @@ document.addEventListener("submit", async (e) => {
       if (f.dataset.op === "farm-proof") d.verified = !!d.verified;
       const r = await api("admin/" + f.dataset.op, d);
       await render(true);
+      if (refunding)
+        $(`#orderlist [data-fold-key="${CSS.escape(d.id)}"] .claim-record`)?.focus();
       if (f.dataset.op === "farm-dispatch")
         focusFarmOrder(d.id);
       toast(
-        r.reconciliation
-          ? r.reconciliation
+        refunding ? money(d.amount) + " 모의 환불을 반영했습니다."
+          : r.reconciliation ? r.reconciliation
           : r.prepared !== undefined
             ? r.prepared + "건의 주문 안내를 준비했습니다."
             : r.countOrders !== undefined
@@ -898,11 +909,17 @@ document.addEventListener("submit", async (e) => {
     ) {
       await render(true);
       if (f.dataset.op === "farm-dispatch") focusFarmOrder(d.id);
+      if (refunding) $(`#orderlist [data-fold-key="${CSS.escape(d.id)}"] .claim-record`)?.focus();
+      if (returning) $(".purchase-record .claim-record")?.focus();
       toast(err.message);
     } else errorAt(f, err.message);
   } finally {
     lock = false;
     if (b.isConnected && f.dataset.paymentComplete !== "true") {
+      if (returning || refunding) {
+        for (const field of returnFields) field.disabled = false;
+        b.removeAttribute("aria-busy");
+      }
       if (formId === "proposalDecision") {
         f.querySelector("fieldset").disabled = false;
         b.removeAttribute("aria-busy");

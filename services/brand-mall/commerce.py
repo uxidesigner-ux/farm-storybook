@@ -849,6 +849,8 @@ class CommerceAdapter:
             if decline:
                 require(action == "refund", "대체 거절 주문은 환불을 처리해 주세요.")
             if action == "refund":
+                if "expectedRefundLimit" in d and str(d["expectedRefundLimit"]) != str(cfg["refundLimit"]):
+                    raise DispatchChanged("건당 환불 한도가 바뀌었습니다. 새 승인 금액을 확인해 주세요.")
                 paid = o["total"] - sum(r["amount"] for r in o["refunds"])
                 amount = integer(d.get("amount"), 1, min(paid, cfg["refundLimit"]))
                 full = amount == paid

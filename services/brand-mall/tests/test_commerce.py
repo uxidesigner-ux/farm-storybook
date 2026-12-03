@@ -398,6 +398,9 @@ class Flow(unittest.TestCase):
             expectedStatus=o["status"],
             expectedHistory=len(o["history"]),
         )
+        with self.assertRaisesRegex(ValueError, "409"):
+            self.action(oid, "refund", amount=15000, expectedRefundLimit=30000, **fields)
+        self.assertEqual(len(get()["refunds"]), len(o["refunds"]))
         self.action(oid, "refund", amount=15000, **fields)
         with self.assertRaises(ValueError):
             self.action(oid, "refund", amount=15000, **fields)
