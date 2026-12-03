@@ -31,7 +31,7 @@ export function proposalSummary(o) {
   if (p.state === "declined" || p.state === "cancelled") {
     const { balance, refunded } = o.settlement;
     const complete = o.status === "환불완료";
-    return `<aside class="decisionstatus" tabindex="-1"><strong>${complete ? "전체 취소 · 환불 완료" : "전체 취소 요청 접수"}</strong><p>품절 상품 ${units(p.source)}</p><small>${complete ? "누적 환불액 " + money(refunded) + " · 남은 결제액 " + money(balance) : "남은 환불 예정액 " + money(balance)} · 농가 발주 제외</small></aside>`;
+    return `<aside class="decisionstatus" tabindex="-1"><strong>${complete ? "전체 취소 · 모의 환불 완료" : "전체 취소 요청 접수"}</strong><p>기존 주문 상품 ${units(p.source)}</p><small>${complete ? "누적 환불액 " + money(refunded) + " · 남은 결제액 " + money(balance) : "남은 환불 예정액 " + money(balance)} · 농가 발주 제외</small></aside>`;
   }
   const chosen = p.state === "accepted" ? p.options[p.selection] : null;
   return `<aside class="decisionstatus" tabindex="-1"><strong>${stateName[p.state]}</strong><p>${chosen ? "대체 승인 " + units(chosen) : units(p.source)}</p>${chosen ? `<small>기존 ${units(p.source)} · ${chosen.refund ? "차액 " + money(chosen.refund) + " 모의 환불" : "차액 없음"}</small>` : ""}</aside>`;

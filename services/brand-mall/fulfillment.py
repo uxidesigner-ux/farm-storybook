@@ -242,7 +242,8 @@ def decide(store, c, o, d):
             "고객",
         )
         return {"ok": True}
-    require(not o.get("hold"), "회수 대상 주문입니다. 취소·환불을 요청해 주세요.")
+    if o.get("hold"):
+        raise ProposalChanged("회수 대상 주문입니다. 취소·환불을 요청해 주세요.")
     chosen = p["options"][integer(selection, 0, len(p["options"]) - 1)]
     source = next(l for l in o["lines"] if l["id"] == p["source"]["id"])
     line, diff, caps = choose_line(store, c, o, source, chosen["id"], chosen["qty"])

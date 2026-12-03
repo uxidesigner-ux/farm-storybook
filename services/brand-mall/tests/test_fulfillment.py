@@ -147,6 +147,17 @@ class Fulfillment(unittest.TestCase):
         self.assertEqual(self.caps()["tomato"], before["tomato"])
         self.assertEqual(self.caps()["rocket"], before["rocket"] - 3)
 
+    def test_recall_while_deciding_refreshes_choice_and_allows_decline(self):
+        oid = self.buy()
+        proposal = self.proposal(oid)
+        source = self.order(oid)["proposal"]["source"]
+        self.admin.call("admin/recall", id=source["id"], batch=source["batch"], detail="배치 확인")
+        with self.assertRaisesRegex(ValueError, "409 회수 대상"):
+            self.accept(oid, proposal)
+        self.assertEqual(self.order(oid)["proposal"]["state"], "pending")
+        self.accept(oid, proposal, decision="decline")
+        self.assertEqual(self.order(oid)["status"], "취소요청")
+
     def test_decline_blocks_dispatch_and_partial_settlement(self):
         before = self.caps()
         oid = self.buy()
