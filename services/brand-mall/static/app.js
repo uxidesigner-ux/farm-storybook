@@ -281,8 +281,20 @@ async function render(refresh = false) {
           .join("")
       : "";
     document.documentElement.dataset.page = page;
+    const waybillDrafts = new Map();
+    if (page === "farm" && refresh) {
+      for (const input of main.querySelectorAll(".farm-action [name=tracking]")) {
+        const {id, expectedHistory} = input.form.elements;
+        waybillDrafts.set(id.value, {revision: expectedHistory.value, value: input.value});
+      }
+    }
     shell(page);
     main.innerHTML = html;
+    for (const input of main.querySelectorAll(".farm-action [name=tracking]")) {
+      const {id, expectedHistory} = input.form.elements;
+      const draft = waybillDrafts.get(id.value);
+      if (draft?.revision === expectedHistory.value) input.value = draft.value;
+    }
     if (page === "admin" && data.role === "operator") {
       setupAdminNavigation(main.querySelector(".admin-layout"), (tab) => {
         db.adminTab = tab;
@@ -682,6 +694,13 @@ document.addEventListener("input", (e) => {
     sessionStorage.setItem(storageKey("harvest-form"), JSON.stringify(d));
   }
 });
+function focusFarmOrder(id) {
+  const row = $(`[data-farm-order="${CSS.escape(id)}"]`);
+  if (row) {
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "nearest" });
+  }
+}
 document.addEventListener("submit", async (e) => {
   const f = e.target;
   if (!(f instanceof HTMLFormElement)) return;
@@ -701,6 +720,10 @@ document.addEventListener("submit", async (e) => {
     b.setAttribute("aria-busy", "true");
     b.textContent = money(db.quote.total) + " 결제 승인 중…";
     paymentStatus.textContent = "승인 결과를 확인하고 있어요.";
+  } else if (f.dataset.op === "farm-dispatch" || f.dataset.op === "ack-cutoff") {
+    b.setAttribute("aria-busy", "true");
+    b.textContent = { 농가수신: "포장 시작 중…", 포장: "출고 등록 중…", 출고: "배송 완료 반영 중…" }[d.expectedStatus] || "수신 중…";
+    for (const input of f.querySelectorAll("input:not([type=hidden])")) input.disabled = true;
   } else b.textContent = "처리 중…";
   const feedback = f.querySelector(".feedback");
   if (feedback) feedback.textContent = "";
@@ -836,6 +859,8 @@ document.addEventListener("submit", async (e) => {
       if (f.dataset.op === "farm-proof") d.verified = !!d.verified;
       const r = await api("admin/" + f.dataset.op, d);
       await render(true);
+      if (f.dataset.op === "farm-dispatch")
+        focusFarmOrder(d.id);
       toast(
         r.reconciliation
           ? r.reconciliation
@@ -869,9 +894,10 @@ document.addEventListener("submit", async (e) => {
       toast(err.message);
     } else if (
       err.code === "dispatch_changed" &&
-      (route() === "admin" || formId === "itemReturn" || formId === "claim")
+      (["admin", "farm"].includes(route()) || formId === "itemReturn" || formId === "claim")
     ) {
       await render(true);
+      if (f.dataset.op === "farm-dispatch") focusFarmOrder(d.id);
       toast(err.message);
     } else errorAt(f, err.message);
   } finally {
@@ -880,6 +906,10 @@ document.addEventListener("submit", async (e) => {
       if (formId === "proposalDecision") {
         f.querySelector("fieldset").disabled = false;
         b.removeAttribute("aria-busy");
+      }
+      if (f.dataset.op === "farm-dispatch" || f.dataset.op === "ack-cutoff") {
+        b.removeAttribute("aria-busy");
+        for (const input of f.querySelectorAll("input:not([type=hidden])")) input.disabled = false;
       }
       if (paymentStatus) {
         for (const field of paymentFields) field.disabled = false;

@@ -403,3 +403,19 @@ html[data-page="farm"] :is(.farm-top > div, .farm-workbench) { width: auto; marg
 @media (min-width: 901px) { .farm-records > details > .fold { top: 16px; max-height: calc(100dvh - 32px); } }
 @media (max-width: 1100px) { .farm-order { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); } }
 @media (max-width: 600px) { .farm-order { grid-template-columns: minmax(0,1fr); } }
+
+.farm-order .farm-action {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--gap-field);
+  margin: 0;
+}
+.farm-action label { margin: 0; }
+.farm-action .farm-confirm { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.farm-confirm input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
+.farm-action .feedback:empty { display: none; }
+@media (max-width: 600px) {
+  .farm-action > label, .farm-action > .btn { width: 100%; }
+}

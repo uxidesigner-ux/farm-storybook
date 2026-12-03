@@ -273,7 +273,7 @@ def dispatch(store, c, path, d, sid):
             or (
                 role == "farm"
                 and path
-                in ("admin/farm", "admin/ack", "admin/ack-cutoff", "admin/packing-note")
+                in ("admin/farm", "admin/ack", "admin/ack-cutoff", "admin/packing-note", "admin/farm-dispatch")
             )
         )
         if path == "admin/reschedule":
@@ -285,6 +285,19 @@ def dispatch(store, c, path, d, sid):
         if path == "admin/ack-cutoff":
             allowed(role == "farm")
             return ff.acknowledge(store, c, d)
+        if path == "admin/farm-dispatch":
+            allowed(role == "farm")
+            po = field(d, "po")
+            o = store.get(c, "order", field(d, "id"))
+            doc = store.get(c, "farm-po", po)
+            allowed(o and doc and o.get("farmPo") == po
+                    and any(row["id"] == o["id"] for row in doc["rows"]))
+            require(d.get("expectedStatus") in ("농가수신", "포장", "출고")
+                    and "expectedHistory" in d, "발주서를 다시 열어 주세요.")
+            if d["expectedStatus"] == "출고":
+                require(d.get("receiptConfirmed") == "yes", "수령 완료를 확인해 주세요.")
+            store.change(c, o, "advance", d, "농가")
+            return {"status": o["status"]}
         if path == "admin/second-table":
             orders = store.all(c, "order")
             sent = [o for o in orders if o.get("offer")]

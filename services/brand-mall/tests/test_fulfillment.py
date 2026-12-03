@@ -342,6 +342,48 @@ class Fulfillment(unittest.TestCase):
             self.assertEqual(self.order(second)["status"], "농가수신")
             self.assertNotEqual(self.order(first)["status"], "농가수신")
 
+    def test_farm_dispatch_checks_receipt_revision_and_single_writer(self):
+        oid = self.buy()
+        with patch("fulfillment.now", return_value=self.order(oid)["cutoffAt"]):
+            po = self.issue(self.desk()["cutoffs"][0])["po"]
+        farm = self.farm()
+        doc = farm.call("admin/farm")["batches"][0]
+        farm.call("admin/ack-cutoff", po=po, version=doc["version"])
+        revision = farm.call("admin/farm")["batches"][0]["rows"][0]["historyLength"]
+        command = dict(id=oid, po=po, expectedStatus="농가수신", expectedHistory=revision)
+        for actor in (self.a, self.admin):
+            with self.assertRaisesRegex(ValueError, "403"):
+                actor.call("admin/farm-dispatch", **command)
+        with self.assertRaisesRegex(ValueError, "403"):
+            farm.call("admin/farm-dispatch", **dict(command, po="unknown"))
+        with self.assertRaisesRegex(ValueError, "400"):
+            farm.call("admin/farm-dispatch", id=oid, po=po, expectedStatus="농가수신")
+
+        def pack(actor):
+            try:
+                if actor is farm:
+                    actor.call("admin/farm-dispatch", **command)
+                else:
+                    actor.call("admin/action", **command, action="advance")
+                return "applied"
+            except ValueError as error:
+                self.assertIn("409", str(error))
+                return "stale"
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertCountEqual(pool.map(pack, [farm, self.admin]), ["applied", "stale"])
+        self.assertEqual(len(self.order(oid)["history"]), revision + 1)
+        shipping = dict(command, expectedStatus="포장", expectedHistory=revision + 1)
+        with self.assertRaisesRegex(ValueError, "400"):
+            farm.call("admin/farm-dispatch", **shipping, tracking="12")
+        farm.call("admin/farm-dispatch", **shipping, tracking="0012345678")
+        delivered = dict(command, expectedStatus="출고", expectedHistory=revision + 2)
+        with self.assertRaisesRegex(ValueError, "400"):
+            farm.call("admin/farm-dispatch", **delivered)
+        farm.call("admin/farm-dispatch", **delivered, receiptConfirmed="yes")
+        self.assertEqual(self.order(oid)["tracking"], "0012345678")
+        self.assertEqual(len(self.order(oid)["history"]), revision + 3)
+
     def test_partial_pack_manifest_and_concurrent_dispatch(self):
         oid = self.buy(cart={"tomato": 2})
         with patch("fulfillment.now", return_value=self.order(oid)["cutoffAt"]):

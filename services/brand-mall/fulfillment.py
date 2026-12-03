@@ -3,7 +3,7 @@
 from collections import defaultdict
 from datetime import date
 import hashlib, json, secrets
-from commerce import field, integer, now, require
+from commerce import DispatchChanged, field, integer, now, require
 
 
 def brief(line):
@@ -456,7 +456,7 @@ def batch_receipts(store, c):
             {
                 **doc,
                 "lines": original_totals(doc),
-                "rows": rows,
+                "rows": [dict(r, historyLength=len(orders[r["id"]]["history"])) for r in rows],
                 "waiting": waiting,
                 "currentLines": totals(rows),
                 "version": signature(rows),
@@ -472,10 +472,8 @@ def acknowledge(store, c, d):
     record = store.get(c, "farm-po", po)
     if any(a["version"] == d.get("version") for a in record["acknowledgments"]):
         return {"duplicate": True}
-    require(
-        receipt["version"] == d.get("version") and receipt["waiting"],
-        "주문 상태가 바뀌었습니다. 발주서를 다시 확인해 주세요.",
-    )
+    if receipt["version"] != d.get("version") or not receipt["waiting"]:
+        raise DispatchChanged("주문 상태가 바뀌었습니다. 최신 발주서를 확인해 주세요.")
     for oid in receipt["waiting"]:
         store.change(c, store.get(c, "order", oid), "advance", {}, "농가 일괄수신")
     record["acknowledgments"].append(
