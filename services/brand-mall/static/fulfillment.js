@@ -25,8 +25,14 @@ const stateName = {
   cancelled: "취소 요청으로 종료",
   replaced: "새 제안으로 교체",
 };
-export function proposalSummary(p) {
+export function proposalSummary(o) {
+  const p = o.proposal;
   if (!p) return "";
+  if (p.state === "declined" || p.state === "cancelled") {
+    const { balance, refunded } = o.settlement;
+    const complete = o.status === "환불완료";
+    return `<aside class="decisionstatus" tabindex="-1"><strong>${complete ? "전체 취소 · 환불 완료" : "전체 취소 요청 접수"}</strong><p>품절 상품 ${units(p.source)}</p><small>${complete ? "누적 환불액 " + money(refunded) + " · 남은 결제액 " + money(balance) : "남은 환불 예정액 " + money(balance)} · 농가 발주 제외</small></aside>`;
+  }
   const chosen = p.state === "accepted" ? p.options[p.selection] : null;
   return `<aside class="decisionstatus" tabindex="-1"><strong>${stateName[p.state]}</strong><p>${chosen ? "대체 승인 " + units(chosen) : units(p.source)}</p>${chosen ? `<small>기존 ${units(p.source)} · ${chosen.refund ? "차액 " + money(chosen.refund) + " 모의 환불" : "차액 없음"}</small>` : ""}</aside>`;
 }
@@ -66,7 +72,7 @@ export function proposalEditor(o, items) {
 }
 export function decisionBox(o) {
   const p = o.proposal;
-  if (!p || p.state !== "pending") return proposalSummary(p);
+  if (!p || p.state !== "pending") return proposalSummary(o);
   const options = p.options
     .map((v, i) => {
       const combined = o.lines.find((line) => line.id === v.id);
@@ -76,7 +82,7 @@ export function decisionBox(o) {
       return `<label class="decisionoption"><input type="radio" name="choice" data-confirm-label="${esc(v.name)} ${v.qty}${saleUnit(v.id) === "팩" ? "팩으로" : "상자로"} 변경 승인" value="${i}" required ${o.hold ? "disabled" : ""}>${packThumb(v, o.brand)}<span class="option-copy">${o.hold ? "<small>회수 보류로 선택 불가</small>" : ""}<b>${esc(v.name)} · ${v.qty}${saleUnit(v.id)}</b><span class="line-composition">${packDescription(v)}</span>${merged}<small>배치 ${esc(v.batch)}</small><strong>${money(v.price * v.qty)} · ${v.refund ? money(v.refund) + " 모의 환불" : "차액 없음"}</strong></span></label>`;
     })
     .join("");
-  return `<section class="decisionbox"><h2>품절 상품 대신 받을 구성을 골라 주세요</h2><p>${esc(p.reason)}</p>${o.shipReview ? '<p class="notice">기존 출고일이 지났습니다. 운영자가 새 출고일을 확인한 뒤 발주합니다.</p>' : ""}<div class="original"><b>품절된 주문 상품</b><span>${units(p.source)} · ${money(p.source.qty * p.source.price)}</span></div><form id="proposalDecision">${hidden("id", o.id)}${hidden("proposal", p.id)}<fieldset><legend>대체 구성 또는 주문 취소</legend>${options}<label class="decisionoption"><input type="radio" name="choice" data-confirm-label="주문 전체 취소 요청" value="decline" required><span class="option-copy"><b>대체 없이 주문 전체 취소 요청</b><small>운영자가 확인 후 남은 결제액을 모의 환불합니다.</small></span></label></fieldset><p>받을 상품과 수량을 고른 뒤 승인해 주세요. 승인 전에는 농가에 발주하지 않아요. 배송비는 그대로예요.</p><button type="submit" class="btn primary" disabled>구성을 먼저 선택해 주세요</button><p class="feedback" role="status"></p></form></section>`;
+  return `<section class="decisionbox"><h2>품절 상품 대신 받을 구성을 골라 주세요</h2><p>${esc(p.reason)}</p>${o.shipReview ? '<p class="notice">기존 출고일이 지났습니다. 운영자가 새 출고일을 확인한 뒤 발주합니다.</p>' : ""}<div class="original"><b>품절된 주문 상품</b><span>${units(p.source)} · ${money(p.source.qty * p.source.price)}</span></div><form id="proposalDecision">${hidden("id", o.id)}${hidden("proposal", p.id)}<fieldset><legend>대체 구성 또는 주문 취소</legend>${options}<label class="decisionoption"><input type="radio" name="choice" data-confirm-label="주문 전체 취소 요청" value="decline" required><span class="option-copy"><b>대체 없이 주문 전체 취소 요청</b><small>운영자가 취소를 확인하면 남은 결제액 ${money(o.settlement.balance)}을 모의 환불합니다.</small></span></label></fieldset><p>받을 상품과 수량을 고른 뒤 승인해 주세요. 승인 전에는 농가에 발주하지 않아요. 배송비는 그대로예요.</p><button type="submit" class="btn primary" disabled>구성을 먼저 선택해 주세요</button><p class="feedback" role="status"></p></form></section>`;
 }
 function packThumb(p, brand) {
   if (!p.photo || !brand) return "";

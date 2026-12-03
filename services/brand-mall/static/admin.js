@@ -236,7 +236,7 @@ function oneOrder(o, cfg, items) {
             "출고일 확정",
           )
         : "") +
-      proposalSummary(o.proposal) +
+      proposalSummary(o) +
       proposalEditor(o, items) +
       (dispatchActive ? "" : dispatchAction) +
       (o.reviews[0]?.share

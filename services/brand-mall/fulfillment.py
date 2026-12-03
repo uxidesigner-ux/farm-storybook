@@ -209,12 +209,14 @@ def propose(store, c, d):
     return {"proposal": proposal["id"]}
 
 
+class ProposalChanged(ValueError):
+    """The buyer needs to see the current proposal or the recorded decision."""
+
+
 def decide(store, c, o, d):
     p = o.get("proposal")
-    require(
-        p and field(d, "proposal") == p["id"],
-        "제안이 갱신되었습니다. 주문을 다시 열어 주세요.",
-    )
+    if not p or field(d, "proposal") != p["id"]:
+        raise ProposalChanged("대체 제안이 갱신됐어요. 최신 주문 내용을 확인해 주세요.")
     decision = field(d, "decision")
     require(decision in ("accept", "decline"), "승인 또는 취소 요청을 선택해 주세요.")
     selection = d.get("selection")
@@ -224,7 +226,8 @@ def decide(store, c, o, d):
             and p["state"] == "accepted"
             and p["selection"] == selection
         ) or (decision == "decline" and p["state"] == "declined")
-        require(same, "이미 처리된 제안입니다. 주문 이력을 확인해 주세요.")
+        if not same:
+            raise ProposalChanged("이미 처리된 제안이에요. 주문에 반영된 결과를 확인해 주세요.")
         return {"duplicate": True}
     require(
         o["status"] == "결제완료" and not o.get("farmPo"), "주문 상태가 바뀌었습니다."

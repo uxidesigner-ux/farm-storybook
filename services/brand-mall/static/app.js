@@ -796,6 +796,11 @@ document.addEventListener("submit", async (e) => {
         await refreshHelpHistory($("#help-history"));
       }
     } else if (formId === "proposalDecision") {
+      f.querySelector("fieldset").disabled = true;
+      b.setAttribute("aria-busy", "true");
+      const decline = d.choice === "decline";
+      b.textContent = decline ? "전체 취소 요청 중…" : label + " 중…";
+      feedback.textContent = decline ? "취소 요청을 접수하고 있어요." : "받을 품목과 수량을 반영하고 있어요.";
       await api("proposal-decision", {
         id: d.id,
         proposal: d.proposal,
@@ -856,6 +861,10 @@ document.addEventListener("submit", async (e) => {
         notice.hidden = false;
         notice.focus();
       } else toast(err.message);
+    } else if (err.code === "proposal_changed" && f.isConnected) {
+      await render(true);
+      ($(".decisionstatus") || $("#proposalDecision input[type=radio]:enabled"))?.focus();
+      toast(err.message);
     } else if (formId === "checkout" && !f.isConnected) {
       toast(err.message);
     } else if (
@@ -868,6 +877,10 @@ document.addEventListener("submit", async (e) => {
   } finally {
     lock = false;
     if (b.isConnected && f.dataset.paymentComplete !== "true") {
+      if (formId === "proposalDecision") {
+        f.querySelector("fieldset").disabled = false;
+        b.removeAttribute("aria-busy");
+      }
       if (paymentStatus) {
         for (const field of paymentFields) field.disabled = false;
         b.removeAttribute("aria-busy");

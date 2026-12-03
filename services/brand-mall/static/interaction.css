@@ -135,8 +135,14 @@ label[for]:is(:active, [data-touch-pressed]) + :is(input, textarea, select):enab
 }
 .quick-cart:disabled:has(.in-cart-count:not([hidden])) { opacity: 1; }
 .quick-cart:disabled svg { opacity: .5; }
-#checkout [type="submit"][aria-busy="true"] {
+:is(#checkout, #proposalDecision) [type="submit"][aria-busy="true"] {
   opacity: 1;
   cursor: progress;
 }
 #checkout .payment-status { margin: 8px 0 0; }
+
+#proposalDecision:has(button[aria-busy="true"]) .feedback {
+  color: var(--ink);
+  background: transparent;
+  padding: 0;
+}

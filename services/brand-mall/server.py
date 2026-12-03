@@ -887,6 +887,9 @@ class Handler(BaseHTTPRequestHandler):
         except DispatchChanged as e:
             status = 409
             out = {"error": str(e), "code": "dispatch_changed"}
+        except ff.ProposalChanged as e:
+            status = 409
+            out = {"error": str(e), "code": "proposal_changed"}
         except QuoteChanged as e:
             status = 409
             out = {"error": str(e), "code": "quote_changed"}
