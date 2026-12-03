@@ -1,0 +1,105 @@
+/* Foreground-relative tints work on light controls, dark actions and the operator rail.
+   Paint the state over the existing fill so selection and keyboard focus stay independent. */
+:root {
+  --hover-wash: color-mix(in srgb, currentColor 10%, transparent);
+  --press-wash: color-mix(in srgb, currentColor 21%, transparent);
+  --hover-edge: color-mix(in srgb, currentColor 50%, transparent);
+  --focus-ink: var(--ink);
+}
+.ribbon, .admin-sidebar, .cover-hecale .covercopy { --focus-ink: white; }
+[data-brand="ersa"] .ribbon { --focus-ink: #222; }
+
+@media (hover: hover) {
+  :is(button, summary, a.btn, a.tool, a.admin-nav-item, .purchase-order):not(:disabled, [aria-disabled="true"]):hover,
+  :is(.check, .decisionoption):has(input:enabled):hover,
+  .status-choices label:hover input:enabled + span {
+    background-image: linear-gradient(var(--hover-wash), var(--hover-wash));
+  }
+  a[href]:not([aria-disabled="true"], .btn, .admin-nav-item, .cardlink, .popular-link, .purchase-order):hover,
+  button.textlink:enabled:hover,
+  .purchase-order:hover .order-bottom span {
+    text-decoration: underline 2px;
+    text-underline-offset: .2em;
+  }
+  .mast nav a[aria-current]:hover { background-color: var(--hover-wash); }
+  .cardtext .quick-cart:enabled:hover {
+    color: white;
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  :is(a.cardlink, a.popular-link):hover .cardphoto,
+  .directorygrid a:hover .directoryphoto,
+  a.logo:hover .wordmark { outline: 2px solid var(--hover-edge); outline-offset: -2px; }
+
+  :is(input:not([type="hidden"]), textarea, select):enabled:not(:focus-visible):hover,
+  label:hover > :is(input:not([type="hidden"], [type="radio"], [type="checkbox"]), textarea, select):enabled:not(:focus-visible),
+  label[for="help-detail"]:hover ~ #help-detail:not(:focus-visible),
+  label[for]:hover + :is(input, textarea, select):enabled:not(:focus-visible),
+  .number-field:has(label:hover, input:hover) number-stepper {
+    outline: 1px solid var(--hover-edge);
+    outline-offset: -1px;
+  }
+}
+
+/* Native press and direct touch contact share the same appearance. */
+:is(button, summary, a.btn, a.tool, a.admin-nav-item, .purchase-order):not(:disabled, [aria-disabled="true"]):is(:active, [data-touch-pressed]),
+:is(.check, .decisionoption):has(input:enabled):is(:active, [data-touch-pressed]),
+.status-choices label:is(:active, [data-touch-pressed]) input:enabled + span {
+  background-image: linear-gradient(var(--press-wash), var(--press-wash));
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+a[href]:not([aria-disabled="true"], .btn, .admin-nav-item, .cardlink, .popular-link, .purchase-order):is(:active, [data-touch-pressed]),
+button.textlink:enabled:is(:active, [data-touch-pressed]) {
+  text-decoration: underline 3px;
+  text-underline-offset: .2em;
+  background-color: var(--press-wash);
+}
+.cardtext .quick-cart:enabled:is(:active, [data-touch-pressed]) {
+  background: var(--ink);
+  color: white;
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+:is(a.cardlink, a.popular-link):is(:active, [data-touch-pressed]) .cardphoto,
+.directorygrid a:is(:active, [data-touch-pressed]) .directoryphoto,
+a.logo:is(:active, [data-touch-pressed]) .wordmark { outline: 3px solid var(--ink); outline-offset: -3px; }
+
+:is(input:not([type="hidden"]), textarea, select):enabled:not(:focus-visible):is(:active, [data-touch-pressed]),
+label:is(:active, [data-touch-pressed]) > :is(input:not([type="hidden"], [type="radio"], [type="checkbox"]), textarea, select):enabled:not(:focus-visible),
+label[for="help-detail"]:is(:active, [data-touch-pressed]) ~ #help-detail:not(:focus-visible),
+label[for]:is(:active, [data-touch-pressed]) + :is(input, textarea, select):enabled:not(:focus-visible),
+.number-field:has(label:is(:active, [data-touch-pressed])) number-stepper {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.check:has(input:enabled), .status-choices label:has(input:enabled), select:enabled { cursor: pointer; }
+:where(button, a, summary)[aria-disabled="true"], .decisionoption:has(input:disabled) { cursor: not-allowed; }
+
+/* Persistent selections keep their own marks above the transient tint. */
+.chips button[aria-pressed="true"] { text-decoration: underline 2px; text-underline-offset: .22em; }
+@media (min-width: 901px) {
+  .record-layout > details[open] > summary b,
+  .record-layout > details[open] > summary:not(:has(b)) {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+}
+.favorite-item[aria-pressed="true"] { background-color: var(--ink); color: white; }
+
+:is(a[href], button, summary, input, select, textarea):focus-visible {
+  outline: 3px solid var(--focus-ink);
+  outline-offset: 2px;
+}
+.status-choices input:focus-visible + span { outline: 3px solid var(--focus-ink); outline-offset: 2px; }
+/* Keep the ring inside controls whose group clips its children. */
+.qty button:focus-visible { outline-offset: -3px; }
+.decisionoption:has(input:disabled) { border-style: dashed; }
+@media (forced-colors: active) {
+  .record-layout > details[open] > summary { outline: 2px solid Highlight; outline-offset: -2px; }
+  :is(a[href], button, summary, input, select, textarea):focus-visible,
+  .status-choices input:focus-visible + span { outline-color: Highlight; }
+  :is(button[aria-pressed="true"], [aria-current="page"], .status-choices input:checked + span) {
+    border: 2px solid Highlight;
+  }
+}

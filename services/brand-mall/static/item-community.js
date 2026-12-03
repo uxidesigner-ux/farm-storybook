@@ -121,7 +121,9 @@ export function sheetAction(button, p, add, go) {
     const next =
       Number(dialog.querySelector("output").value) +
       Number(button.dataset.sheetStep);
+    const restoreFocus = document.activeElement === button;
     updateSheet(dialog, p, Math.max(1, Math.min(remaining, next)), remaining);
+    if (restoreFocus && button.disabled) dialog.querySelector("[data-sheet-step]:enabled")?.focus();
     return true;
   }
   if (

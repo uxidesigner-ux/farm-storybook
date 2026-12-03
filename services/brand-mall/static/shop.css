@@ -61,11 +61,6 @@ button:disabled {
 a {
   text-decoration: none;
 }
-button:hover:not(:disabled),
-.plain:hover,
-.textlink:hover {
-  color: var(--ink);
-}
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -244,14 +239,10 @@ svg {
   border-radius: 4px;
   line-height: 1.4;
 }
-.btn.primary,
-.btn.primary:hover:not(:disabled) {
+.btn.primary {
   background: var(--ink);
   color: white;
   border-color: var(--ink);
-}
-.btn.primary:hover:not(:disabled) {
-  filter: brightness(1.16);
 }
 .btn.light {
   background: #fcf9ec;
@@ -259,9 +250,6 @@ svg {
   border: 0;
   min-height: 44px;
   font-size: 15px;
-}
-.btn.light:hover {
-  background: white;
 }
 .full {
   width: 100%;
@@ -426,12 +414,6 @@ svg {
   aspect-ratio: 1.32;
   background: var(--paper);
 }
-.cardlink .ph {
-  transition: transform 0.3s ease-out;
-}
-.cardlink:hover .ph {
-  transform: scale(1.025);
-}
 .duophoto {
   height: 100%;
   width: 100%;
@@ -529,7 +511,7 @@ figcaption {
   border-radius: 24px;
 }
 .chips [aria-pressed="true"] {
-  color: white !important;
+  color: white;
   background: var(--ink);
   border-color: var(--ink);
 }
