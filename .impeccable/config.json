@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "services/brand-mall/static/brands.css"
+        ],
+        "createdAt": "2026-12-02T06:30:44.674Z",
+        "reason": "Engineering review: the existing left rule groups the unavailable order line and substitution-decision status in fulfillment.js. It provides a secondary cue beside explicit status text."
+      }
+    ]
+  }
+}

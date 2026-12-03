@@ -1,0 +1,744 @@
+{
+  "date": "2026-12-03",
+  "source": "44090f0",
+  "returnFlowSource": "988d240",
+  "environment": "local test data, Chrome desktop / mobile emulation",
+  "unit": "......................................................\n----------------------------------------------------------------------\nRan 54 tests in 29.287s\n\nOK",
+  "homeAndCheckout": [
+    {
+      "brand": "gounbat",
+      "width": 390,
+      "products": 12,
+      "popular": 4,
+      "brokenImages": 0,
+      "footer": [
+        "배송·반품 안내",
+        "주문 조회",
+        "운영자",
+        "브랜드 상점 전체",
+        "사진 출처"
+      ],
+      "robots": "noindex,nofollow",
+      "overflow": [
+        false,
+        false,
+        false
+      ],
+      "cart": true,
+      "payment": [
+        "모의 카드 승인",
+        "결제 실패 시험"
+      ],
+      "loginLinks": [
+        "상점",
+        "회원 가입"
+      ],
+      "help": true,
+      "exampleBoxOriginPending": 4
+    },
+    {
+      "brand": "onari",
+      "width": 390,
+      "products": 12,
+      "popular": 4,
+      "brokenImages": 0,
+      "footer": [
+        "배송·반품 안내",
+        "주문 조회",
+        "운영자",
+        "브랜드 상점 전체",
+        "사진 출처"
+      ],
+      "robots": "noindex,nofollow",
+      "overflow": [
+        false,
+        false,
+        false
+      ],
+      "cart": true,
+      "payment": [
+        "모의 카드 승인",
+        "결제 실패 시험"
+      ],
+      "loginLinks": [
+        "상점",
+        "회원 가입"
+      ],
+      "help": true,
+      "exampleBoxOriginPending": 4
+    },
+    {
+      "brand": "hecale",
+      "width": 390,
+      "products": 12,
+      "popular": 4,
+      "brokenImages": 0,
+      "footer": [
+        "배송·반품 안내",
+        "주문 조회",
+        "운영자",
+        "브랜드 상점 전체",
+        "사진 출처"
+      ],
+      "robots": "noindex,nofollow",
+      "overflow": [
+        false,
+        false,
+        false
+      ],
+      "cart": true,
+      "payment": [
+        "모의 카드 승인",
+        "결제 실패 시험"
+      ],
+      "loginLinks": [
+        "상점",
+        "회원 가입"
+      ],
+      "help": true,
+      "exampleBoxOriginPending": 4
+    },
+    {
+      "brand": "ersa",
+      "width": 390,
+      "products": 12,
+      "popular": 4,
+      "brokenImages": 0,
+      "footer": [
+        "배송·반품 안내",
+        "주문 조회",
+        "운영자",
+        "브랜드 상점 전체",
+        "사진 출처"
+      ],
+      "robots": "noindex,nofollow",
+      "overflow": [
+        false,
+        false,
+        false
+      ],
+      "cart": true,
+      "payment": [
+        "모의 카드 승인",
+        "결제 실패 시험"
+      ],
+      "loginLinks": [
+        "상점",
+        "회원 가입"
+      ],
+      "help": true,
+      "exampleBoxOriginPending": 4
+    },
+    {
+      "brand": "gounbat",
+      "width": 1440,
+      "products": 12,
+      "popular": 4,
+      "brokenImages": 0,
+      "footer": [
+        "배송·반품 안내",
+        "주문 조회",
+        "운영자",
+        "브랜드 상점 전체",
+        "사진 출처"
+      ],
+      "robots": "noindex,nofollow",
+      "overflow": [
+        false,
+        false,
+        false
+      ],
+      "cart": true,
+      "payment": [
+        "모의 카드 승인",
+        "결제 실패 시험"
+      ],
+      "loginLinks": [
+        "상점",
+        "회원 가입"
+      ],
+      "help": true,
+      "exampleBoxOriginPending": 4
+    },
+    {
+      "brand": "onari",
+      "width": 1440,
+      "products": 12,
+      "popular": 4,
+      "brokenImages": 0,
+      "footer": [
+        "배송·반품 안내",
+        "주문 조회",
+        "운영자",
+        "브랜드 상점 전체",
+        "사진 출처"
+      ],
+      "robots": "noindex,nofollow",
+      "overflow": [
+        false,
+        false,
+        false
+      ],
+      "cart": true,
+      "payment": [
+        "모의 카드 승인",
+        "결제 실패 시험"
+      ],
+      "loginLinks": [
+        "상점",
+        "회원 가입"
+      ],
+      "help": true,
+      "exampleBoxOriginPending": 4
+    },
+    {
+      "brand": "hecale",
+      "width": 1440,
+      "products": 12,
+      "popular": 4,
+      "brokenImages": 0,
+      "footer": [
+        "배송·반품 안내",
+        "주문 조회",
+        "운영자",
+        "브랜드 상점 전체",
+        "사진 출처"
+      ],
+      "robots": "noindex,nofollow",
+      "overflow": [
+        false,
+        false,
+        false
+      ],
+      "cart": true,
+      "payment": [
+        "모의 카드 승인",
+        "결제 실패 시험"
+      ],
+      "loginLinks": [
+        "상점",
+        "회원 가입"
+      ],
+      "help": true,
+      "exampleBoxOriginPending": 4
+    },
+    {
+      "brand": "ersa",
+      "width": 1440,
+      "products": 12,
+      "popular": 4,
+      "brokenImages": 0,
+      "footer": [
+        "배송·반품 안내",
+        "주문 조회",
+        "운영자",
+        "브랜드 상점 전체",
+        "사진 출처"
+      ],
+      "robots": "noindex,nofollow",
+      "overflow": [
+        false,
+        false,
+        false
+      ],
+      "cart": true,
+      "payment": [
+        "모의 카드 승인",
+        "결제 실패 시험"
+      ],
+      "loginLinks": [
+        "상점",
+        "회원 가입"
+      ],
+      "help": true,
+      "exampleBoxOriginPending": 4
+    }
+  ],
+  "pageErrors": [],
+  "axe": [
+    {
+      "w": 390,
+      "k": "gounbat",
+      "route": "home",
+      "r": []
+    },
+    {
+      "w": 390,
+      "k": "gounbat",
+      "route": "item/tablebox",
+      "r": []
+    },
+    {
+      "w": 390,
+      "k": "onari",
+      "route": "home",
+      "r": []
+    },
+    {
+      "w": 390,
+      "k": "onari",
+      "route": "item/tablebox",
+      "r": []
+    },
+    {
+      "w": 390,
+      "k": "hecale",
+      "route": "home",
+      "r": []
+    },
+    {
+      "w": 390,
+      "k": "hecale",
+      "route": "item/tablebox",
+      "r": []
+    },
+    {
+      "w": 390,
+      "k": "ersa",
+      "route": "home",
+      "r": []
+    },
+    {
+      "w": 390,
+      "k": "ersa",
+      "route": "item/tablebox",
+      "r": []
+    },
+    {
+      "w": 1440,
+      "k": "gounbat",
+      "route": "home",
+      "r": []
+    },
+    {
+      "w": 1440,
+      "k": "gounbat",
+      "route": "item/tablebox",
+      "r": []
+    },
+    {
+      "w": 1440,
+      "k": "onari",
+      "route": "home",
+      "r": []
+    },
+    {
+      "w": 1440,
+      "k": "onari",
+      "route": "item/tablebox",
+      "r": []
+    },
+    {
+      "w": 1440,
+      "k": "hecale",
+      "route": "home",
+      "r": []
+    },
+    {
+      "w": 1440,
+      "k": "hecale",
+      "route": "item/tablebox",
+      "r": []
+    },
+    {
+      "w": 1440,
+      "k": "ersa",
+      "route": "home",
+      "r": []
+    },
+    {
+      "w": 1440,
+      "k": "ersa",
+      "route": "item/tablebox",
+      "r": []
+    }
+  ],
+  "substitutionDecisions": {
+    "accept": 8,
+    "decline": 8
+  },
+  "dispatch": {
+    "mobile": {
+      "stageComparisons": 16,
+      "rapidInputs": 13,
+      "requestsPerDoubleInput": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "desktop": {
+      "stageComparisons": 16,
+      "rapidInputs": 13,
+      "requestsPerDoubleInput": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "cancellationAndReturn": [
+    {
+      "brand": "gounbat",
+      "width": 390,
+      "scenario": "취소",
+      "paid": 35330,
+      "refund": 35330,
+      "balance": 0
+    },
+    {
+      "brand": "onari",
+      "width": 390,
+      "scenario": "취소",
+      "paid": 33630,
+      "refund": 33630,
+      "balance": 0
+    },
+    {
+      "brand": "hecale",
+      "width": 390,
+      "scenario": "취소",
+      "paid": 32830,
+      "refund": 32830,
+      "balance": 0
+    },
+    {
+      "brand": "ersa",
+      "width": 390,
+      "scenario": "취소",
+      "paid": 33330,
+      "refund": 33330,
+      "balance": 0
+    },
+    {
+      "brand": "gounbat",
+      "width": 390,
+      "scenario": "반품",
+      "paid": 35330,
+      "refund": 5480,
+      "balance": 29850
+    },
+    {
+      "brand": "onari",
+      "width": 390,
+      "scenario": "반품",
+      "paid": 33630,
+      "refund": 8960,
+      "balance": 24670
+    },
+    {
+      "brand": "hecale",
+      "width": 390,
+      "scenario": "반품",
+      "paid": 32830,
+      "refund": 3980,
+      "balance": 28850
+    },
+    {
+      "brand": "ersa",
+      "width": 390,
+      "scenario": "반품",
+      "paid": 33330,
+      "refund": 7960,
+      "balance": 25370
+    },
+    {
+      "brand": "gounbat",
+      "width": 1440,
+      "scenario": "취소",
+      "paid": 35330,
+      "refund": 35330,
+      "balance": 0
+    },
+    {
+      "brand": "onari",
+      "width": 1440,
+      "scenario": "취소",
+      "paid": 33630,
+      "refund": 33630,
+      "balance": 0
+    },
+    {
+      "brand": "hecale",
+      "width": 1440,
+      "scenario": "취소",
+      "paid": 32830,
+      "refund": 32830,
+      "balance": 0
+    },
+    {
+      "brand": "ersa",
+      "width": 1440,
+      "scenario": "취소",
+      "paid": 33330,
+      "refund": 33330,
+      "balance": 0
+    },
+    {
+      "brand": "gounbat",
+      "width": 1440,
+      "scenario": "반품",
+      "paid": 35330,
+      "refund": 5480,
+      "balance": 29850
+    },
+    {
+      "brand": "onari",
+      "width": 1440,
+      "scenario": "반품",
+      "paid": 33630,
+      "refund": 8960,
+      "balance": 24670
+    },
+    {
+      "brand": "hecale",
+      "width": 1440,
+      "scenario": "반품",
+      "paid": 32830,
+      "refund": 3980,
+      "balance": 28850
+    },
+    {
+      "brand": "ersa",
+      "width": 1440,
+      "scenario": "반품",
+      "paid": 33330,
+      "refund": 7960,
+      "balance": 25370
+    }
+  ],
+  "approvedItemReturn": [
+    {
+      "brand": "gounbat",
+      "target": "미니 로메인",
+      "price": 3980,
+      "previousRefund": 20,
+      "device": "desktop",
+      "request": 200,
+      "approve": 200,
+      "claims": 1,
+      "newRefunds": 1,
+      "quantity": 1,
+      "balance": 7480,
+      "refunded": 4000,
+      "customer": {
+        "qty": "1팩",
+        "balance": "7,480원",
+        "refunded": "4,000원"
+      },
+      "operator": {
+        "qty": "1팩",
+        "balance": "7,480원",
+        "refunded": "4,000원"
+      },
+      "displayedReturnAmount": "3,980원",
+      "matches": true
+    },
+    {
+      "brand": "onari",
+      "target": "미니 파프리카",
+      "price": 5480,
+      "previousRefund": 9360,
+      "device": "desktop",
+      "request": 200,
+      "approve": 200,
+      "claims": 1,
+      "newRefunds": 1,
+      "quantity": 1,
+      "balance": 14460,
+      "refunded": 14840,
+      "customer": {
+        "qty": "1팩",
+        "balance": "14,460원",
+        "refunded": "14,840원"
+      },
+      "operator": {
+        "qty": "1팩",
+        "balance": "14,460원",
+        "refunded": "14,840원"
+      },
+      "displayedReturnAmount": "5,480원",
+      "matches": true
+    },
+    {
+      "brand": "hecale",
+      "target": "미니 오이",
+      "price": 3980,
+      "previousRefund": 23840,
+      "device": "desktop",
+      "request": 200,
+      "approve": 200,
+      "claims": 1,
+      "newRefunds": 1,
+      "quantity": 1,
+      "balance": 11460,
+      "refunded": 27820,
+      "customer": {
+        "qty": "1팩",
+        "balance": "11,460원",
+        "refunded": "27,820원"
+      },
+      "operator": {
+        "qty": "1팩",
+        "balance": "11,460원",
+        "refunded": "27,820원"
+      },
+      "displayedReturnAmount": "3,980원",
+      "matches": true
+    },
+    {
+      "brand": "ersa",
+      "target": "스위트 바질",
+      "price": 2980,
+      "previousRefund": 4020,
+      "device": "desktop",
+      "request": 200,
+      "approve": 200,
+      "claims": 1,
+      "newRefunds": 1,
+      "quantity": 1,
+      "balance": 6480,
+      "refunded": 7000,
+      "customer": {
+        "qty": "1팩",
+        "balance": "6,480원",
+        "refunded": "7,000원"
+      },
+      "operator": {
+        "qty": "1팩",
+        "balance": "6,480원",
+        "refunded": "7,000원"
+      },
+      "displayedReturnAmount": "2,980원",
+      "matches": true
+    },
+    {
+      "brand": "gounbat",
+      "target": "미니 로메인",
+      "price": 3980,
+      "previousRefund": 20,
+      "device": "mobile",
+      "request": 200,
+      "approve": 200,
+      "claims": 1,
+      "newRefunds": 1,
+      "quantity": 1,
+      "balance": 7480,
+      "refunded": 4000,
+      "customer": {
+        "qty": "1팩",
+        "balance": "7,480원",
+        "refunded": "4,000원"
+      },
+      "operator": {
+        "qty": "1팩",
+        "balance": "7,480원",
+        "refunded": "4,000원"
+      },
+      "displayedReturnAmount": "3,980원",
+      "matches": true
+    },
+    {
+      "brand": "onari",
+      "target": "미니 파프리카",
+      "price": 5480,
+      "previousRefund": 9360,
+      "device": "mobile",
+      "request": 200,
+      "approve": 200,
+      "claims": 1,
+      "newRefunds": 1,
+      "quantity": 1,
+      "balance": 14460,
+      "refunded": 14840,
+      "customer": {
+        "qty": "1팩",
+        "balance": "14,460원",
+        "refunded": "14,840원"
+      },
+      "operator": {
+        "qty": "1팩",
+        "balance": "14,460원",
+        "refunded": "14,840원"
+      },
+      "displayedReturnAmount": "5,480원",
+      "matches": true
+    },
+    {
+      "brand": "hecale",
+      "target": "미니 오이",
+      "price": 3980,
+      "previousRefund": 23840,
+      "device": "mobile",
+      "request": 200,
+      "approve": 200,
+      "claims": 1,
+      "newRefunds": 1,
+      "quantity": 1,
+      "balance": 11460,
+      "refunded": 27820,
+      "customer": {
+        "qty": "1팩",
+        "balance": "11,460원",
+        "refunded": "27,820원"
+      },
+      "operator": {
+        "qty": "1팩",
+        "balance": "11,460원",
+        "refunded": "27,820원"
+      },
+      "displayedReturnAmount": "3,980원",
+      "matches": true
+    },
+    {
+      "brand": "ersa",
+      "target": "스위트 바질",
+      "price": 2980,
+      "previousRefund": 4020,
+      "device": "mobile",
+      "request": 200,
+      "approve": 200,
+      "claims": 1,
+      "newRefunds": 1,
+      "quantity": 1,
+      "balance": 6480,
+      "refunded": 7000,
+      "customer": {
+        "qty": "1팩",
+        "balance": "6,480원",
+        "refunded": "7,000원"
+      },
+      "operator": {
+        "qty": "1팩",
+        "balance": "6,480원",
+        "refunded": "7,000원"
+      },
+      "displayedReturnAmount": "2,980원",
+      "matches": true
+    }
+  ],
+  "metricReproduction": [
+    "firstDiscount 500 repeatDiscount 0 bothIncidentFree True combinedContribution 2000 observed 0",
+    "firstDiscount 0 repeatDiscount 0 bothIncidentFree True combinedContribution 2000 observed 1"
+  ]
+}
