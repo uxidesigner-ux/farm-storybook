@@ -584,6 +584,10 @@ figcaption {
   margin: 0;
   text-align: right;
 }
+.payment-amounts dd {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
 .pair small {
   display: inline-block;
   margin-left: 5px;

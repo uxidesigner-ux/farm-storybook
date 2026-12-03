@@ -42,11 +42,36 @@ export function policyPage(p, section) {
       link("help", "문의하기", "textlink"),
   );
 }
+export function paymentAmounts(order) {
+  const refunded = (order.refunds || []).reduce((sum, entry) => sum + entry.amount, 0);
+  const fields = [
+    ["reference", "상점 거래번호", order.paymentRef || order.id],
+    ["paid", "최초 결제", money(order.total)],
+    ["refund", "누적 환불", money(refunded)],
+    ["balance", "남은 결제액", money(order.total - refunded)],
+  ];
+  const pg = order.pgSandbox;
+  if (pg) {
+    fields.push(
+      ["paymentKey", "PG 테스트 결제번호", pg.paymentKey],
+      ["approvalKey", "PG 승인 거래번호", pg.approvalKey],
+      ["transactionKey", "PG 최근 거래번호", pg.transactionKey],
+      ["providerRefund", "PG 확인 환불액", money(order.total - pg.balance)],
+      ["providerBalance", "PG 확인 잔액", money(pg.balance)],
+    );
+  }
+  return '<dl class="payment-amounts">' + fields.map(([key, label, value]) =>
+    '<div class="pair"><dt>' + label + '</dt><dd data-payment="' + key + '">' + esc(value) + '</dd></div>'
+  ).join("") + '</dl>' + (pg && pg.balance !== order.total - refunded
+    ? '<p role="status">상점 환불 내역이 변경되어 PG 잔액을 다시 대조해야 합니다.</p>' : "");
+}
+
 export function paymentRecord(order) {
   const refunds = order.refunds || [];
   const totalRefund = refunds.reduce((sum, row) => sum + row.amount, 0);
-  const state =
-    totalRefund === order.total
+  const state = order.pgSandbox && order.pgSandbox.balance !== order.total - totalRefund
+    ? "PG 환불 확인 중"
+    : totalRefund === order.total
       ? "전액 환불"
       : totalRefund
         ? "부분 환불"
@@ -64,24 +89,12 @@ export function paymentRecord(order) {
     )
     .join("");
   return wrap(
-    "모의 결제 내역",
+    order.pgSandbox ? "테스트 결제 대조 내역" : "모의 결제 내역",
     "<p>" +
       esc(order.id) +
       " · " +
       state +
-      "</p><dl>" +
-      [
-        ["거래 참조", order.paymentRef || order.id],
-        ["최초 결제", money(order.total)],
-        ["누적 환불", money(totalRefund)],
-        ["남은 결제액", money(order.total - totalRefund)],
-      ]
-        .map(
-          ([k, v]) =>
-            '<div class="pair"><dt>' + k + "</dt><dd>" + esc(v) + "</dd></div>",
-        )
-        .join("") +
-      "</dl>" +
+      "</p>" + paymentAmounts(order) +
       (lines ? "<h2>환불 기록</h2><ul>" + lines + "</ul>" : "") +
       link("order/" + order.id, "주문 상세", "btn"),
   );

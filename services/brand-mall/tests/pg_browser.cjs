@@ -1,0 +1,226 @@
+/* A private, disposable store for two orders per brand. --toss pairs those same
+   orders with test payments authenticated in the provider's own card window. */
+const { chromium } = require(process.env.QA_PLAYWRIGHT || "playwright");
+const { chooseAdminMenu } = require("./admin-menu.cjs");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { createHash, randomUUID } = require("node:crypto");
+const { spawn, execFileSync } = require("node:child_process");
+const { once } = require("node:events");
+
+const brands = { gounbat: "pepper", onari: "celery", hecale: "romaine", ersa: "cucumber" };
+const external = process.argv.includes("--toss");
+const won = value => value.toLocaleString("ko-KR") + "원";
+function config(brand, name) {
+  return process.env["TOSS_TEST_" + name + "_" + brand.toUpperCase()] || process.env["TOSS_TEST_" + name] || "";
+}
+
+function provider(dir, id, action, body) {
+  const output = execFileSync("python3", [path.join(__dirname, "toss_sandbox.py"), dir, id, action], {
+    input: body ? JSON.stringify(body) : "", encoding: "utf8", stdio: ["pipe", "pipe", "inherit"],
+  });
+  return JSON.parse(output);
+}
+
+async function authenticate(browser, base, brand, id, amount) {
+  const page = await browser.newPage();
+  try {
+    const start = base + "/qa-pg/start";
+    const successUrl = base + "/qa-pg/success", failUrl = base + "/qa-pg/fail";
+    await page.route(base + "/qa-pg/**", route => route.fulfill({
+      contentType: "text/html; charset=utf-8", body: "<title>PG 테스트 인증</title><button>테스트 카드 결제</button>",
+    }));
+    await page.goto(start);
+    await page.addScriptTag({ url: "https://js.tosspayments.com/v2/standard" });
+    await page.evaluate(({ client, brand, id, amount, successUrl, failUrl }) => {
+      const sdk = window.TossPayments(client);
+      const payment = sdk.payment({ customerKey: window.TossPayments.ANONYMOUS });
+      document.querySelector("button").onclick = () => payment.requestPayment({
+        method: "CARD", amount: { currency: "KRW", value: amount }, orderId: id,
+        orderName: brand + " 채소 주문", successUrl, failUrl, windowTarget: "self",
+        card: { useInternationalCardOnly: true },
+      }).catch(e => { location.href = failUrl + "?code=" + encodeURIComponent(e.code || "SDK_ERROR"); });
+    }, { client: config(brand, "CLIENT_KEY"), brand, id, amount, successUrl, failUrl });
+    await page.getByRole("button").click();
+    console.log(brand, id, "열린 결제창에서 결제사가 제공한 테스트 카드로 인증하세요.");
+    await page.waitForURL(u => u.origin === base && ["/qa-pg/success", "/qa-pg/fail"].includes(u.pathname), { timeout: 300000 });
+    const url = new URL(page.url());
+    assert.equal(url.pathname, "/qa-pg/success", "결제창 인증 실패 또는 취소");
+    return { orderId: url.searchParams.get("orderId"), amount: Number(url.searchParams.get("amount")), paymentKey: url.searchParams.get("paymentKey") };
+  } finally { await page.close(); }
+}
+
+function save(file, data) {
+  const tmp = file + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", { mode: 0o600 });
+  fs.renameSync(tmp, file);
+}
+
+function databaseIdentity(dir) {
+  const stat = fs.lstatSync(path.join(dir, "store.sqlite"), { bigint: true });
+  assert(stat.isFile() && stat.nlink === 1n, "검수 DB 연결 불일치");
+  return { folder: dir, dev: String(stat.dev), ino: String(stat.ino) };
+}
+
+async function lockRun(dir) {
+  const lock = spawn("python3", ["-u", "-c",
+    'import fcntl,sys; f=open(sys.argv[1],"a"); fcntl.flock(f, fcntl.LOCK_EX|fcntl.LOCK_NB); print("ready"); sys.stdin.read()',
+    path.join(dir, "run.lock")], { stdio: ["pipe", "pipe", "ignore"] });
+  await Promise.race([once(lock.stdout, "data"), once(lock, "exit").then(() => { throw Error("이 검수 실행을 이미 사용 중입니다."); })]);
+  return lock;
+}
+
+async function verify() {
+  const ready = Object.entries(brands).filter(([brand]) => !external || (
+    config(brand, "CLIENT_KEY").startsWith("test_ck_") &&
+    config(brand, "SECRET_KEY").startsWith("test_sk_") && config(brand, "MID")
+  ));
+  if (external) {
+    const missing = Object.keys(brands).filter(brand => !ready.some(([key]) => key === brand));
+    if (missing.length) console.error("테스트 가맹점 키·MID 설정 대기", missing.join(", "));
+    if (!ready.length) throw Error("실행할 PG 테스트 가맹점이 없습니다.");
+  }
+  const runId = process.env.QA_PG_RUN_ID || "current";
+  assert(/^[a-zA-Z0-9_-]{1,64}$/.test(runId), "검수 실행 이름을 확인하세요.");
+  const home = external ? path.join(os.homedir(), ".cache", "farm-storybook-pg", runId)
+    : fs.mkdtempSync(path.join(os.tmpdir(), "brand-pg-"));
+  fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+  const dir = fs.realpathSync(home);
+  const manifest = path.join(dir, "run.json"), marker = path.join(dir, "pg-audit");
+  const lock = external ? await lockRun(dir) : null;
+  let browser, server;
+  try {
+    const state = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest)) : { nonce: randomUUID(), records: [], sessions: {} };
+    const hasDB = fs.existsSync(path.join(dir, "store.sqlite"));
+    if (external && hasDB) {
+      assert(fs.existsSync(manifest) && fs.existsSync(marker), "기존 DB의 검수 식별 정보가 없습니다.");
+      assert.deepEqual(JSON.parse(fs.readFileSync(marker)), databaseIdentity(dir));
+    }
+    if (external && !hasDB) {
+      assert(!fs.existsSync(manifest) && !fs.existsSync(marker), "검수 DB 복구가 필요합니다.");
+      save(manifest, state);
+    }
+    fs.writeFileSync(path.join(dir, "time"), "13:45");
+    if (external) console.log("테스트 거래·재개 폴더", dir);
+    server = spawn("python3", ["-u", path.join(__dirname, "clock_server.py"), dir], { stdio: ["ignore", "pipe", "inherit"] });
+    const [line] = await Promise.race([once(server.stdout, "data"), once(server, "exit").then(() => { throw Error("검수 서버 시작 실패"); })]);
+    const base = String(line).trim();
+    if (external && !hasDB) save(marker, databaseIdentity(dir));
+    browser = await chromium.launch({ channel: "chrome", headless: !external });
+    const records = state.records;
+    const errors = [];
+    async function api(page, op, data) {
+      const res = await page.request.post(base + "/api/" + op, { data });
+      assert(res.ok(), op + " " + (res.ok() ? "" : await res.text()));
+      return res.json();
+    }
+    const admin = await browser.newPage();
+    admin.on("pageerror", e => errors.push(e.message));
+    await api(admin, "auth", { mode: "operator", password: fs.readFileSync(path.join(dir, "operator.key"), "utf8").trim() });
+    for (const [brand, sku] of ready) {
+      const customer = await browser.newPage({ storageState: state.sessions[brand] });
+      customer.on("pageerror", e => errors.push(e.message));
+      for (const kind of ["full", "partial"]) {
+        const cart = { [sku]: 2 };
+        const q = await api(customer, "quote", { cart, storefront: brand });
+        if (external && !state.sessions[brand]) {
+          state.sessions[brand] = await customer.context().storageState();
+          save(manifest, state);
+        }
+        const paid = q.total;
+        const { id } = await api(customer, "checkout", {
+          cart, expected: paid, review: q.review, storefront: brand, agree: true, method: "mock",
+          attempt: state.nonce + "-" + brand + "-" + kind, name: "검수 고객", phone: "01000000000", zip: "04524", address: "시험 수령지 101",
+        });
+        const order = (await api(customer, "order", { id, storefront: brand })).order;
+        assert(order.brand === brand && order.total === paid, "주문 금액 또는 브랜드가 변경되었습니다.");
+        let pg;
+        if (external && !order.pgSandbox) {
+          const file = path.join(dir, "auth-" + id + ".json");
+          const auth = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : await authenticate(browser, base, brand, id, paid);
+          save(file, auth);
+          provider(dir, id, "confirm", auth);
+        }
+        async function checkViews(refund, stage) {
+          const expected = { reference: "LOCAL-" + id, paid: won(paid), refund: won(refund), balance: won(paid - refund) };
+          if (external) {
+            assert.deepEqual(pg.amounts, refund ? [refund] : []);
+            assert.equal(pg.balance, paid - refund);
+            Object.assign(expected, { paymentKey: pg.paymentKey, approvalKey: pg.approvalKey, transactionKey: pg.transactionKey,
+              providerRefund: won(paid - pg.balance), providerBalance: won(pg.balance) });
+          }
+          for (const width of [390, 1440]) {
+            for (const page of [customer, admin]) {
+              await page.setViewportSize({ width, height: 900 });
+              let panel;
+              if (page === customer) {
+                await page.goto(base + "/stores/" + brand + "/#order/" + id);
+                await page.getByRole("link", { name: "결제·환불 내역", exact: true }).click();
+                panel = page.locator(".payment-amounts");
+              } else {
+                await page.goto(base + "/admin");
+                await page.reload();
+                await chooseAdminMenu(page, "주문");
+                const row = page.locator('#orderlist > details[data-fold-key="' + id + '"]');
+                await row.locator(":scope > summary").click();
+                await row.getByText("결제·환불 내역", { exact: true }).click();
+                panel = row.locator(".payment-amounts");
+              }
+              await panel.waitFor();
+              const fields = await panel.locator("[data-payment]").evaluateAll(rows =>
+                Object.fromEntries(rows.map(n => [n.dataset.payment, n.textContent])));
+              assert.deepEqual(fields, expected, brand + " " + stage + " " + width);
+              assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "가로 스크롤 발생");
+            }
+          }
+          const fingerprint = value => createHash("sha256").update(value).digest("hex");
+          const providerEvidence = external ? {
+            source: "Toss test API", status: pg.status, balance: pg.balance, refunds: pg.amounts,
+            paymentKeyHash: fingerprint(pg.paymentKey), approvalKeyHash: fingerprint(pg.approvalKey),
+            transactionKeyHash: fingerprint(pg.transactionKey),
+          } : null;
+          const existing = records.findIndex(r => r.order === id && r.stage === stage);
+          if (existing >= 0) records.splice(existing, 1);
+          records.push({ brand, order: id, scenario: kind, stage, paid, refund, balance: paid - refund,
+            reference: expected.reference, provider: providerEvidence, checkedWidths: [390, 1440] });
+          if (external) save(manifest, state);
+          if (process.env.QA_PG_REPORT) {
+            fs.writeFileSync(process.env.QA_PG_REPORT, JSON.stringify(records, null, 2) + "\n", { mode: 0o600 });
+          }
+        }
+        if (!order.refunds.length) {
+          if (external) pg = provider(dir, id, "read");
+          await checkViews(0, "approved");
+        } else {
+          assert(records.some(r => r.order === id && r.stage === "approved"), "승인 시점의 화면 검수 기록이 없습니다.");
+        }
+        const amount = kind === "full" ? paid : q.lines[0].price;
+        if (!order.refunds.length) {
+          if (!order.claims.some(r => !r.resolved)) {
+            await api(customer, "customer-action", { id, storefront: brand, action: "claim", reason: "출고 전 취소" });
+          }
+          await api(admin, "admin/action", { id, action: "refund", amount, units: { [sku]: kind === "full" ? 2 : 1 } });
+        } else {
+          assert.deepEqual(order.refunds.map(r => r.amount), [amount], "검수 주문의 기존 환불 금액 불일치");
+        }
+        if (external) {
+          provider(dir, id, "refund");
+          pg = provider(dir, id, "read");
+        }
+        await checkViews(amount, kind);
+      }
+      await customer.close();
+    }
+    assert.deepEqual(errors, []);
+    assert.equal(ready.length, Object.keys(brands).length, "일부 브랜드의 PG 검수가 대기 중입니다.");
+    console.log(external ? "PASS Toss test API + customer + operator" : "PASS local customer + operator; PG not tested", records.length, "order states");
+  } finally {
+    if (browser) await browser.close();
+    if (server) server.kill();
+    if (lock) lock.stdin.end();
+    if (!external) fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+verify().catch(e => { console.error(e.message); process.exitCode = 1; });

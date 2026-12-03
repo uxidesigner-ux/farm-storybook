@@ -1,0 +1,242 @@
+[
+  {
+    "brand": "gounbat",
+    "order": "GB-22212D16E6",
+    "scenario": "full",
+    "stage": "approved",
+    "paid": 14460,
+    "refund": 0,
+    "balance": 14460,
+    "reference": "LOCAL-GB-22212D16E6",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "gounbat",
+    "order": "GB-22212D16E6",
+    "scenario": "full",
+    "stage": "full",
+    "paid": 14460,
+    "refund": 14460,
+    "balance": 0,
+    "reference": "LOCAL-GB-22212D16E6",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "gounbat",
+    "order": "GB-0420E3B890",
+    "scenario": "partial",
+    "stage": "approved",
+    "paid": 14460,
+    "refund": 0,
+    "balance": 14460,
+    "reference": "LOCAL-GB-0420E3B890",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "gounbat",
+    "order": "GB-0420E3B890",
+    "scenario": "partial",
+    "stage": "partial",
+    "paid": 14460,
+    "refund": 5480,
+    "balance": 8980,
+    "reference": "LOCAL-GB-0420E3B890",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "onari",
+    "order": "GB-C88F7BB685",
+    "scenario": "full",
+    "stage": "approved",
+    "paid": 12460,
+    "refund": 0,
+    "balance": 12460,
+    "reference": "LOCAL-GB-C88F7BB685",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "onari",
+    "order": "GB-C88F7BB685",
+    "scenario": "full",
+    "stage": "full",
+    "paid": 12460,
+    "refund": 12460,
+    "balance": 0,
+    "reference": "LOCAL-GB-C88F7BB685",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "onari",
+    "order": "GB-AAE7F21741",
+    "scenario": "partial",
+    "stage": "approved",
+    "paid": 12460,
+    "refund": 0,
+    "balance": 12460,
+    "reference": "LOCAL-GB-AAE7F21741",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "onari",
+    "order": "GB-AAE7F21741",
+    "scenario": "partial",
+    "stage": "partial",
+    "paid": 12460,
+    "refund": 4480,
+    "balance": 7980,
+    "reference": "LOCAL-GB-AAE7F21741",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "hecale",
+    "order": "GB-DFA9C821DE",
+    "scenario": "full",
+    "stage": "approved",
+    "paid": 11460,
+    "refund": 0,
+    "balance": 11460,
+    "reference": "LOCAL-GB-DFA9C821DE",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "hecale",
+    "order": "GB-DFA9C821DE",
+    "scenario": "full",
+    "stage": "full",
+    "paid": 11460,
+    "refund": 11460,
+    "balance": 0,
+    "reference": "LOCAL-GB-DFA9C821DE",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "hecale",
+    "order": "GB-DB9AEB7B63",
+    "scenario": "partial",
+    "stage": "approved",
+    "paid": 11460,
+    "refund": 0,
+    "balance": 11460,
+    "reference": "LOCAL-GB-DB9AEB7B63",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "hecale",
+    "order": "GB-DB9AEB7B63",
+    "scenario": "partial",
+    "stage": "partial",
+    "paid": 11460,
+    "refund": 3980,
+    "balance": 7480,
+    "reference": "LOCAL-GB-DB9AEB7B63",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "ersa",
+    "order": "GB-32D117F567",
+    "scenario": "full",
+    "stage": "approved",
+    "paid": 11460,
+    "refund": 0,
+    "balance": 11460,
+    "reference": "LOCAL-GB-32D117F567",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "ersa",
+    "order": "GB-32D117F567",
+    "scenario": "full",
+    "stage": "full",
+    "paid": 11460,
+    "refund": 11460,
+    "balance": 0,
+    "reference": "LOCAL-GB-32D117F567",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "ersa",
+    "order": "GB-446765B1D7",
+    "scenario": "partial",
+    "stage": "approved",
+    "paid": 11460,
+    "refund": 0,
+    "balance": 11460,
+    "reference": "LOCAL-GB-446765B1D7",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "ersa",
+    "order": "GB-446765B1D7",
+    "scenario": "partial",
+    "stage": "partial",
+    "paid": 11460,
+    "refund": 3980,
+    "balance": 7480,
+    "reference": "LOCAL-GB-446765B1D7",
+    "provider": null,
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  }
+]

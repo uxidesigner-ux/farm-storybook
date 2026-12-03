@@ -2,6 +2,7 @@ import "./record-browser.js";
 import { adminWorkspace, adminHeading } from "./admin-navigation.js";
 import {today, deliveryDesk, editablePolicies, campaignSettings, staffSettings, saleMode, reviewForm, orderWork, channelHistory} from "./desk.js";
 export { setupAdminNavigation } from "./admin-navigation.js";
+import { paymentAmounts } from "./customer-services.js";
 import { claimRecord } from "./returns.js";
 import {
   db,
@@ -193,7 +194,7 @@ function oneOrder(o, cfg, items, ledger) {
     <span class="order-identity"><span class="admin-status">${esc(customerStage(o))}</span>
       <b>${esc(o.id)}</b><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(date(o.created))}</small></span>
     <strong>${esc(amount)}</strong></summary>`;
-  const body = record + orderWork(o,ledger) +
+  const body = record + fold("결제·환불 내역", paymentAmounts(o)) + orderWork(o,ledger) +
       actions +
       dispatchPanel +
       (record
