@@ -9,6 +9,8 @@ import secrets
 import sqlite3
 import time
 
+import pg_payouts
+
 PATH = "/api/virtual-pg/webhook"
 RECOVERY_DELAY = 30
 
@@ -41,6 +43,8 @@ def issue(c, pg, gross):
     c.execute("INSERT INTO pg_statement VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
               (key, pg["order"], pg["paymentKey"], len(pg["transactions"]), gross, fee, deposit, stamp))
     c.execute("INSERT INTO pg_outbox VALUES (?, ?)", (key, stamp))
+    if deposit is not None:
+        pg_payouts.entry(c, "pg", key, pg["brand"], pg["order"], deposit)
 
 
 def signature(secret, body):
@@ -123,7 +127,7 @@ def dispatch_due(store, port, stop):
                 c.execute("UPDATE pg_outbox SET due=? WHERE event=?", (time.time() + 5, event))
 
 
-def worker(store, port, stop):
+def worker(store, port, stop, clock):
     next_scan = 0
     while not stop.wait(1):
         try:
@@ -131,6 +135,7 @@ def worker(store, port, stop):
             if time.monotonic() >= next_scan:
                 with store.tx() as c:
                     reconcile(c, time.time() - RECOVERY_DELAY)
+                    pg_payouts.process_due(c, clock())
                 next_scan = time.monotonic() + 10
         except (OSError, sqlite3.Error, RuntimeError):
             logging.exception("가상 PG 알림 처리 지연")

@@ -119,6 +119,12 @@ def ledger(store, c, data, actor):
         old.get("revision", "") == field(data, "revision"),
         "이 명세서가 변경되었습니다. 다시 확인하세요.",
     )
+    if record["deposit"] and o.get("paymentFeeBps") is not None:
+        assigned = c.execute("SELECT 1 FROM payout_entry WHERE oid=? AND cycle IS NOT NULL LIMIT 1", (o["id"],)).fetchone()
+        require(not assigned, "이미 가상 PG 회차에 마감한 주문입니다. 회차별 입금 명세에서 확인해 주세요.")
+        c.execute("INSERT OR IGNORE INTO payout_prior VALUES(?,?)", (o["id"], o["brand"]))
+    elif o.get("paymentFeeBps") is not None:
+        c.execute("DELETE FROM payout_prior WHERE oid=?", (o["id"],))
     record["statementPayment"] = field(data, "statementPayment")
     record.update(
         id=o["id"],

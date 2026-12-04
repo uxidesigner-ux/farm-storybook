@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run the private local harvest shop using only Python's standard library."""
 import pg_notifications as pg_notify
+import pg_payouts
 import argparse, gzip, hashlib, hmac, html, json, mimetypes, re, secrets, threading, time
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -385,6 +386,17 @@ def dispatch(store, c, path, d, sid):
         if path == "admin/notice-state":
             workdesk.notice_state(store, c, d, actor)
             return {"ok": True}
+        if path == "admin/payout-sync":
+            pg_payouts.import_receipts(c)
+            return {"reconciliation": "가상 PG 입금 기록을 동기화했습니다."}
+        if path in ("admin/payout-close", "admin/payout-correct"):
+            brand = field(d, "brand")
+            require(brand in THEMES, "정산할 브랜드를 선택하세요.")
+            if path == "admin/payout-close":
+                cycle = pg_payouts.close(c, brand, field(d, "revision"), now())
+                return {"reconciliation": f"{cycle}회차를 마감했습니다."}
+            pg_payouts.rectify(c, brand, integer(int(field(d, "cycle")), 1, 2**53-1), int(field(d, "gap")), field(d, "revision"), now())
+            return {"reconciliation": "가상 PG 입금 명세를 대조했습니다."}
         if path == "admin/pg-reconcile":
             oid = field(d, "id")
             require(store.get(c, "virtual-pg", oid), "가상 PG 주문을 선택해 주세요.")
@@ -649,6 +661,7 @@ def dispatch(store, c, path, d, sid):
             return dict(
                 config=cfg,
                 asOf=now(),
+                payouts=pg_payouts.report(c, THEMES, now()),
                 campaign=workdesk.campaign_budget(orders),
                 cohorts=cohorts,
                 recoveries=customer_access.pending(store, c),
@@ -1205,7 +1218,7 @@ class MallServer(ThreadingHTTPServer):
         if not self.deliver_pg:
             return super().serve_forever(poll_interval)
         stop = threading.Event()
-        sender = threading.Thread(target=pg_notify.worker, args=(self.store, self.server_port, stop), daemon=True)
+        sender = threading.Thread(target=pg_notify.worker, args=(self.store, self.server_port, stop, now), daemon=True)
         sender.start()
         try:
             super().serve_forever(poll_interval)

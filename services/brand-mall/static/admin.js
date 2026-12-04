@@ -617,6 +617,40 @@ function settings(a) {
     )
   );
 }
+function payouts(accounts) {
+  const amounts = (label, shop, pg, metric) => `<tr data-payout-metric="${metric}"><th scope="row">${label}</th><td>${money(shop)}</td><td>${money(pg)}</td></tr>`;
+  const table = rows => `<table><thead><tr><th scope="col">항목</th><th scope="col">운영 센터</th><th scope="col">가상 PG</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  const stamp = value => esc(value.slice(0, 16).replace("T", " "));
+  function cycleRow(brand, r) {
+    const discrepancy = ["과소 입금", "초과 입금", "입금 지연", "입금 누락 확인"].includes(r.status);
+    const action = discrepancy ? form("payout-correct", hidden("brand", brand) + hidden("cycle", r.id) +
+      hidden("gap", r.pgOutstanding) + hidden("revision", r.revision), r.pgOutstanding < 0 ? money(-r.pgOutstanding) + " 초과 입금 회수" :
+      money(r.pgOutstanding) + " 추가 입금 요청") : "";
+    const receipts = r.transfers.map(t => `<li>${esc(t.reason)} · ${money(t.amount)} · ${stamp(t.posted)}<br><code>${esc(t.ref)}</code></li>`).join("");
+    const disputed = r.status === "입금 거래 불일치" ? "<h5>운영 센터 수신 기록</h5><ul>" +
+      r.receipts.map(t => `<li>${esc(t.ref)} · ${money(t.amount)} · ${stamp(t.posted)}</li>`).join("") + "</ul>" : "";
+    return `<section class="payout-cycle" data-cycle="${r.id}"><h4>${r.id}회차 · <span data-cycle-status>${esc(r.status)}</span></h4>
+      <p>마감 ${stamp(r.closed)} · 입금 예정 ${stamp(r.due)}</p>${table([
+        amounts("마감액", r.shop, r.pg, "due"), amounts("입금액", r.cash, r.pgCash, "cash"),
+        amounts("미정산 잔액", r.outstanding, r.pgOutstanding, "open")])}
+      ${receipts ? "<ul>" + receipts + "</ul>" : "<p>입금 거래가 없습니다.</p>"}${disputed}${action}</section>`;
+  }
+  const brands = Object.entries(accounts).map(([brand, a]) => {
+    const n = a.next;
+    const close = n.count && n.matched ? form("payout-close", hidden("brand", brand) + hidden("revision", n.token), "현재 거래 " + n.count + "건 마감") : "";
+    const issue = n.matched ? "" : "<p>주문 거래와 PG 명세가 다릅니다. 마감 전에 거래 내역을 확인해 주세요.</p>";
+    const body = `<div class="pg-settlement">${table([amounts("마감 회차 미정산 잔액", a.outstanding, a.pgOutstanding, "outstanding"),
+      amounts("다음 회차 정산 예정액", n.shop, n.pg, "next")])}
+      <p>이번 회차 환불 조정 ${money(n.refunds)} · 이전 회차 이월 ${money(n.carryIn)}</p>
+      ${n.carryOut ? "<p>다음 매출에서 차감할 금액 " + money(-n.carryOut) + "</p>" : ""}
+      ${a.prior.length ? "<h4>별도 대조 주문</h4><ul>" + a.prior.map(i => `<li>${esc(i.order)} · 수기 입금 ${money(i.deposited)} · 잔액 ${i.outstanding === null ? "승인 시 요율 확인 필요" : money(i.outstanding)}</li>`).join("") + "</ul>" : ""}
+      ${issue}${close}<h3>마감 회차별 입금</h3>
+      ${a.cycles.map(r => cycleRow(brand, r)).join("") || "<p>아직 마감한 회차가 없습니다.</p>"}</div>`;
+    return fold(db.catalog.themes[brand][0], body, false, "payout-" + brand);
+  }).join("");
+  return '<section><h3>브랜드별 정산 입금</h3><p>마감한 금액은 다음 날 낮 12시(한국 시간)에 가상 입금됩니다. 마감 뒤 환불은 다음 회차에서 차감합니다.</p>' +
+    form("payout-sync", "", "입금 명세 동기화") + '<record-browser aria-label="정산 브랜드 목록">' + brands + '</record-browser></section>';
+}
 function kpis(a) {
   const labels = {
     raw: "원물",
@@ -725,7 +759,7 @@ export function adminSection(a) {
         )
         .join("") + "</record-browser>" :
       '<p class="notice">접수된 일반 문의가 없습니다. 주문 관련 요청은 주문 메뉴에서 확인할 수 있습니다.</p>',
-    "정산·지표": () => kpis(a)+"<p>CS 응답 지표는 평일 09–18시 기준으로 계산합니다. 고객에게 공지한 응대 시간은 운영 설정에서 확인하세요.</p>",
+    "정산·지표": () => payouts(a.payouts) + kpis(a)+"<p>CS 응답 지표는 평일 09–18시 기준으로 계산합니다. 고객에게 공지한 응대 시간은 운영 설정에서 확인하세요.</p>",
     "운영 설정": () => settings(a)+campaignSettings(a)+editablePolicies(a)+staffSettings(a),
     채널: () => channelHistory(a)+
       "<p>스마트스토어 수집 예시입니다. 동일한 외부 주문번호는 한 번만 반영합니다.</p>" +

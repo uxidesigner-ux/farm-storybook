@@ -433,3 +433,6 @@ html[data-page="farm"] :is(.farm-top > div, .farm-workbench) { width: auto; marg
 .pg-settlement caption { text-align: start; padding-block: .5rem; }
 .pg-settlement :is(th, td) { padding: .6rem .35rem; text-align: end; border-bottom: 1px solid var(--line); }
 .pg-settlement tr > :first-child { text-align: start; }
+
+.payout-cycle { margin-block: 1.5rem; }
+.payout-cycle code { overflow-wrap: anywhere; }

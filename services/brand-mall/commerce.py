@@ -7,6 +7,7 @@ from pathlib import Path
 import publication
 import virtual_pg
 import pg_notifications
+import pg_payouts
 from refunds import item_return, settlement
 from catalog import (
     CATEGORY,
@@ -144,6 +145,7 @@ class CommerceAdapter:
                     "기존 주문 저장소의 조회 정보가 누락되었습니다. 백업의 조회 정보를 복구해 주세요."
                 )
             pg_notifications.install(self, c)
+            pg_payouts.install(self, c)
             cfg = self.cfg(c)
             # Keep old order snapshots and their inventory ledger available for refunds.
             if cfg.get("assortment") not in {"greens-v1", "greens-v2"}:

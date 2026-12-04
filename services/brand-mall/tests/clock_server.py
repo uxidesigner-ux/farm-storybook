@@ -23,6 +23,19 @@ class TestDateTime(datetime):
         return value.astimezone(tz) if tz else value.replace(tzinfo=None)
 
 
+if "--payout-faults" in sys.argv[2:]:
+    import pg_payouts
+    post = pg_payouts.transfer
+
+    def simulated_post(c, cycle, amount, stamp, reason, ref):
+        mode = (folder / "payout-mode").read_text().strip()
+        if reason == "정기 입금":
+            if mode in ("delayed", "missing"):
+                return
+            amount += {"short": -100, "excess": 100, "normal": 0}[mode]
+        post(c, cycle, amount, stamp, reason, ref)
+    pg_payouts.transfer = simulated_post
+
 commerce.datetime = TestDateTime
 server = serve(0, folder, deliver_pg="--hold-webhooks" not in sys.argv[2:])
 print("http://127.0.0.1:" + str(server.server_port), flush=True)

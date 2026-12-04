@@ -3,6 +3,7 @@
 from secrets import token_hex
 
 import pg_notifications
+import pg_payouts
 
 
 def approve(store, c, order, fee_bps):
@@ -18,6 +19,7 @@ def approve(store, c, order, fee_bps):
     )
     store.put(c, "virtual-pg", oid, ledger)
     pg_notifications.issue(c, ledger, amount)
+    pg_payouts.merchant_change(c, order, approval, 0, amount)
     return dict(paymentKey=payment, approvalKey=approval, transactionKey=approval)
 
 
@@ -55,6 +57,7 @@ def refund(store, c, order, entry):
         pg_notifications.issue(c, ledger, -amount)
         if "paymentFeeBps" in order:
             remaining = order["total"] - sum(r["amount"] for r in order["refunds"]) - amount
+            pg_payouts.merchant_change(c, order, tx, remaining + amount, remaining)
             order["costs"]["fee"] = (remaining * order["paymentFeeBps"] + 5000) // 10000
         receipt["transactionKey"] = tx
         entry["transactionKey"] = tx
