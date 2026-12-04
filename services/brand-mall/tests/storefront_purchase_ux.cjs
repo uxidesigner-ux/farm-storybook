@@ -41,10 +41,21 @@ async function shot(page, name) {
     animations: "disabled",
   });
 }
-async function checkSharedStock(browser, admin, base, brand) {
+async function checkSharedStock(
+  browser,
+  admin,
+  base,
+  brand,
+  width = 390,
+  captureBoundaries = false,
+) {
   const cfg = (await api(admin, base, "admin/data")).config;
   const original = cfg.weeks[cfg.week].T;
-  const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const p = await browser.newPage({
+    ...(width === 390 ? devices["iPhone 13"] : {}),
+    viewport: { width, height: width === 390 ? 844 : 900 },
+    deviceScaleFactor: 1,
+  });
   const shop = base + "/stores/" + brand + "/#shop";
   const increase = p.locator('[data-id="tomato"][data-qty="1"]');
   try {
@@ -63,6 +74,15 @@ async function checkSharedStock(browser, admin, base, brand) {
     assert(await p.locator(".tileadd[data-add=tomato]").isDisabled());
     await p.locator('.mast a[href="#cart"]').click();
     await increase.waitFor();
+    if (captureBoundaries) {
+      await shot(p, brand + "-" + width + "-stock");
+      await p.locator("[data-go-checkout]").click();
+      const zip = p.locator("#checkout [name=zip]");
+      await zip.fill("12A45");
+      await zip.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await shot(p, brand + "-" + width + "-zip");
+      return;
+    }
     assert(await increase.isDisabled());
     assert(
       (await p.locator(".cartrow .line-limit").first().innerText()).includes(
@@ -180,7 +200,11 @@ async function run() {
   fs.writeFileSync(path.join(dir, "time"), "13:00");
   const server = spawn(
     "python3",
-    ["-u", path.join(__dirname, "clock_server.py"), dir],
+    [
+      "-u",
+      process.env.QA_FIXTURE || path.join(__dirname, "clock_server.py"),
+      dir,
+    ],
     { stdio: ["ignore", "pipe", "inherit"] },
   );
   let browser;
@@ -193,6 +217,12 @@ async function run() {
       mode: "operator",
       password: fs.readFileSync(path.join(dir, "operator.key"), "utf8").trim(),
     });
+    if (process.argv.includes("--capture-boundaries")) {
+      for (const brand of Object.keys(products))
+        for (const width of [390, 1440])
+          await checkSharedStock(browser, admin, base, brand, width, true);
+      return;
+    }
     const orders = [],
       errors = [],
       layouts = [];

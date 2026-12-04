@@ -24,6 +24,17 @@
 | 에르사 | 흰 포장을 유지하며 잎채소 카드에 실제 품종의 원물 확대 컷을 더했다. 구매 버튼은 짙은 무채색이다. | [전](screens/before-ersa-390-detail.webp) · [후](screens/after-ersa-390-detail.webp) | [전](screens/before-ersa-1440-detail.webp) · [후](screens/after-ersa-1440-detail.webp) |
 | 에르사 | 목록 확대 컷 | [전](screens/before-ersa-390-shelf.webp) · [후](screens/after-ersa-390-shelf.webp) | [전](screens/before-ersa-1440-shelf.webp) · [후](screens/after-ersa-1440-shelf.webp) |
 
+## 장바구니와 주문서 전후 화면
+
+동일한 두 상품을 담고 같은 우편번호를 입력했다. 왼쪽 링크가 수정 전, 오른쪽 링크가 수정 후 화면이다.
+
+| 브랜드 | 모바일 재고 제한 | 데스크톱 재고 제한 | 모바일 우편번호 | 데스크톱 우편번호 |
+|---|---|---|---|---|
+| 고운밭 | [전](screens/before-gounbat-390-stock.webp) · [후](screens/after-gounbat-390-stock.webp) | [전](screens/before-gounbat-1440-stock.webp) · [후](screens/after-gounbat-1440-stock.webp) | [전](screens/before-gounbat-390-zip.webp) · [후](screens/after-gounbat-390-zip.webp) | [전](screens/before-gounbat-1440-zip.webp) · [후](screens/after-gounbat-1440-zip.webp) |
+| 오나리 | [전](screens/before-onari-390-stock.webp) · [후](screens/after-onari-390-stock.webp) | [전](screens/before-onari-1440-stock.webp) · [후](screens/after-onari-1440-stock.webp) | [전](screens/before-onari-390-zip.webp) · [후](screens/after-onari-390-zip.webp) | [전](screens/before-onari-1440-zip.webp) · [후](screens/after-onari-1440-zip.webp) |
+| 헤칼레 | [전](screens/before-hecale-390-stock.webp) · [후](screens/after-hecale-390-stock.webp) | [전](screens/before-hecale-1440-stock.webp) · [후](screens/after-hecale-1440-stock.webp) | [전](screens/before-hecale-390-zip.webp) · [후](screens/after-hecale-390-zip.webp) | [전](screens/before-hecale-1440-zip.webp) · [후](screens/after-hecale-1440-zip.webp) |
+| 에르사 | [전](screens/before-ersa-390-stock.webp) · [후](screens/after-ersa-390-stock.webp) | [전](screens/before-ersa-1440-stock.webp) · [후](screens/after-ersa-1440-stock.webp) | [전](screens/before-ersa-390-zip.webp) · [후](screens/after-ersa-390-zip.webp) | [전](screens/before-ersa-1440-zip.webp) · [후](screens/after-ersa-1440-zip.webp) |
+
 ## 검수 결과
 
 - **공유 재고.** 각 브랜드에서 토마토 가용 재고를 2팩으로 설정하고 단품 1팩과 혼합 상자 1개를 담았다. 상품 카드와 장바구니에서 추가가 차단되고 원물명이 표시됐다. 상자를 삭제하면 단품 증가가 다시 가능했다. 이미 2팩을 담은 뒤 가용 재고를 1팩으로 줄여도 수량을 줄여 주문서를 다시 열 수 있었다.
