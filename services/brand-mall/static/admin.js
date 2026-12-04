@@ -68,6 +68,7 @@ function virtualLedger(o) {
   ).join("");
   const refund = o.refunds.reduce((sum, r) => sum + r.amount, 0);
   const matches = pg.order === o.id && pg.brand === o.brand && pg.currency === "KRW"
+    && pg.transactions[0]?.amount === o.total && pg.transactions[0].kind === "승인"
     && pg.paid === o.total && pg.refunded === refund && pg.balance === o.total - refund
     && pg.paymentKey === o.virtualPayment.paymentKey && pg.transactions[0]?.key === o.virtualPayment.approvalKey
     && pg.transactions.at(-1)?.key === o.virtualPayment.transactionKey && pg.transactions.length === o.refunds.length + 1
@@ -127,7 +128,7 @@ function oneOrder(o, cfg, items, ledger) {
     const a = o.claims.at(-1),
       remaining = o.total - o.refunds.reduce((n, r) => n + r.amount, 0);
     const declined = ["declined", "cancelled"].includes(o.proposal?.state);
-    const exact = a.itemReturn || declined;
+    const exact = a.itemReturn || declined || a.balanceOnly;
     const amount = Math.min(
       cfg.refundLimit,
       a.itemReturn ? a.itemReturn.amount - (a.refundedAmount || 0) : remaining,
@@ -198,7 +199,7 @@ function oneOrder(o, cfg, items, ledger) {
           num("재발송 총원가", "cost", cfg.freight),
         "재발송 등록",
       );
-    if (!declined && !a.refundedAmount)
+    if (!declined && !a.balanceOnly && !a.refundedAmount)
       actions += form(
         "action",
         pre + revision + hidden("action", "close"),

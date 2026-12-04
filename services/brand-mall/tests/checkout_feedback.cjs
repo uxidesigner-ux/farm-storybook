@@ -221,7 +221,16 @@ async function journey(browser, base, brand, device) {
         await form.locator("[name=address]").inputValue(),
         "시험 주소 101호",
       );
-      await act(pay);
+      await act(page.locator(".mast .logo"));
+      await act(page.locator('.tileadd[data-add="basil"]').first());
+      await act(page.locator('.mast a[href="#cart"]'));
+      if (!mobile) {
+        await act(page.locator('[data-remove="basil"]'));
+        await page.locator('[data-purchase-sku="basil"]').waitFor({ state: "detached" });
+      }
+      await act(page.locator("[data-go-checkout]"));
+      await page.locator(".receipt").waitFor();
+      assert.equal(submitted, 1, "retry recovers the already approved order");
     }
     const receipt = page.locator(".receipt");
     const id = await receipt.locator("h2").innerText();
@@ -252,7 +261,7 @@ async function journey(browser, base, brand, device) {
     assert.equal((await orders()).length, 1);
     assert.equal(
       await page.locator(".basket em").innerText(),
-      addWhilePending ? "1" : "0",
+      (addWhilePending || (lostConfirmation && mobile)) ? "1" : "0",
     );
     if (addWhilePending) {
       await act(page.locator('.mast a[href="#cart"]'));

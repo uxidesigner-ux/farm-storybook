@@ -598,6 +598,21 @@ class CommerceAdapter:
             hashlib.sha256,
         ).hexdigest()[:16]
 
+    def resolve_attempt(self, c, d, sid):
+        """Resolve an uncertain checkout before replacing its reviewed basket."""
+        key = field(d, "attempt")
+        brand = d.get("storefront") or self.cfg(c)["theme"]
+        require(brand in THEMES and re.fullmatch(r"[\w-]{8,90}", key), "주문서를 다시 열어 주세요.")
+        scoped = "brand:" + sid + ":" + key + ":" + brand
+        oid = self.get(c, "attempt", scoped)
+        if oid:
+            order = self.get(c, "order", oid)
+            require(order and self.owns(c, sid, order), "현재 기기에서 주문을 다시 조회해 주세요.")
+            return dict(id=oid, lookup=self.guestkey(c, order))
+        if d.get("replace") is True:
+            self.put(c, "closed-attempt", scoped, True)
+        return {}
+
     def charge(self, c, d, sid, channel="brand"):
         key = field(d, "attempt")
         require(re.fullmatch(r"[\w-]{8,90}", key), "주문서를 다시 열어 주세요.")
@@ -605,6 +620,7 @@ class CommerceAdapter:
         require(brand in THEMES, "상점 주소를 확인해 주세요.")
         legacy_key = channel + ":" + sid + ":" + key
         key = legacy_key + ":" + brand
+        require(not self.get(c, "closed-attempt", key), "다시 작성한 주문서에서 결제해 주세요.")
         prior = self.get(c, "attempt", key)
         if not prior:
             old = self.get(c, "attempt", legacy_key)
@@ -921,6 +937,8 @@ class CommerceAdapter:
             claim["burden"] = field(d, "burden") or "브랜드"
             claim["owner"] = actor
             decline = o.get("proposal", {}).get("state") in ("declined", "cancelled")
+            if claim.get("balanceOnly"):
+                require(action == "refund", "남은 취소 금액을 환불해 주세요.")
             if decline:
                 require(action == "refund", "대체 거절 주문은 환불을 처리해 주세요.")
             if action == "refund":
@@ -1018,16 +1036,17 @@ class CommerceAdapter:
                     for k in ("raw", "packCost", "labor", "freight", "fee"):
                         o["costs"][k] = 0
                 mark("환불완료" if full else claim["previous"])
-                if not full and o.get("proposal", {}).get("state") in (
-                    "declined",
-                    "cancelled",
-                ):
+                all_cancelled = not o["shipped"] and all(
+                    o["returned"].get(line["id"], 0) == line["qty"] for line in o["lines"]
+                )
+                if not full and (decline or all_cancelled):
                     nextclaim = dict(
                         claim,
                         id=token(),
                         opened=now(),
                         resolved="",
                         previous=claim["previous"],
+                        balanceOnly=all_cancelled,
                     )
                     o["claims"].append(nextclaim)
                     mark("취소요청")

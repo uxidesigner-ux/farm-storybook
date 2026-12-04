@@ -53,6 +53,31 @@ class VirtualPG(unittest.TestCase):
         self.assertEqual(self.a.call("catalog")["items"][0]["stock"], stock)
         self.assertEqual(self.a.call("order", id=oid)["order"]["refunds"], [])
 
+    def test_revised_attempt_cannot_approve_after_being_closed(self):
+        payload = self.payload()
+        result = self.a.call("checkout-outcome", attempt=payload["attempt"], replace=True)
+        self.assertEqual(result, {})
+        with self.assertRaisesRegex(ValueError, "다시 작성"):
+            self.a.call("checkout", **payload)
+        paid = self.payload()
+        receipt = self.a.call("checkout", **paid)
+        self.assertEqual(self.a.call("checkout-outcome", attempt=paid["attempt"]), receipt)
+        self.assertEqual(self.a.call("checkout", **paid), receipt)
+
+    def test_last_unit_keeps_shipping_refund_open(self):
+        oid = self.buy()["id"]
+        self.claim(oid, "출고 전 취소")
+        total = self.ledger(oid)["paid"]
+        self.action(oid, "refund", amount=12900, units={"tomato": 1})
+        o = self.a.call("order", id=oid)["order"]
+        self.assertEqual(o["status"], "취소요청")
+        self.assertTrue(o["claims"][-1]["balanceOnly"])
+        with self.assertRaisesRegex(ValueError, "남은 취소 금액"):
+            self.action(oid, "close")
+        self.action(oid, "refund", amount=total - 12900, claimId=o["claims"][-1]["id"])
+        self.assertEqual(self.ledger(oid)["balance"], 0)
+        self.assertEqual(self.a.call("order", id=oid)["order"]["status"], "환불완료")
+
     def test_missing_ledger_and_legacy_orders(self):
         oid = self.buy()["id"]
         self.claim(oid, "출고 전 취소")

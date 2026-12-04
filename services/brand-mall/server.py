@@ -186,6 +186,8 @@ def dispatch(store, c, path, d, sid):
         q.pop("need")
         q["lines"] = [store.public_sku(p) for p in q["lines"]]
         return q
+    elif path == "checkout-outcome":
+        return store.resolve_attempt(c, d, sid)
     elif path == "checkout":
         return store.charge(c, d, sid)
     elif path == "lookup":

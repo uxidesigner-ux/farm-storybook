@@ -88,8 +88,12 @@ const go = (path) => {
 const offer = () => sessionStorage.getItem(storageKey("harvest-offer")) || "";
 const getSource = () =>
   sessionStorage.getItem(storageKey("harvest-source")) || "direct";
+const snapshotKey = storageKey("harvest-submitted-checkout");
+function submittedCheckout() {
+  return JSON.parse(sessionStorage.getItem(snapshotKey) || "null");
+}
 function resetAttempt() {
-  sessionStorage.removeItem(storageKey("harvest-attempt"));
+  if (!submittedCheckout()) sessionStorage.removeItem(storageKey("harvest-attempt"));
 }
 function attempt() {
   let k = sessionStorage.getItem(storageKey("harvest-attempt"));
@@ -102,15 +106,30 @@ function attempt() {
 function saved() {
   // If the shopper removes an original unit while approval is pending,
   // a unit added later belongs to the next purchase.
-  if (pendingPayment) {
-    for (const id of Object.keys(pendingPayment.remaining)) {
-      pendingPayment.remaining[id] = Math.min(pendingPayment.remaining[id], db.cart[id] || 0);
+  const submitted = pendingPayment || submittedCheckout();
+  if (submitted) {
+    for (const id of Object.keys(submitted.remaining)) {
+      submitted.remaining[id] = Math.min(submitted.remaining[id], db.cart[id] || 0);
     }
+    sessionStorage.setItem(snapshotKey, JSON.stringify(submitted));
   }
   saveCart();
   resetAttempt();
   if (!Object.keys(db.cart).length)
     sessionStorage.removeItem(storageKey("harvest-offer"));
+}
+function finishCheckout(snapshot, id) {
+  for (const [sku, paid] of Object.entries(snapshot.remaining)) {
+    const left = (db.cart[sku] || 0) - paid;
+    if (left > 0) db.cart[sku] = left;
+    else delete db.cart[sku];
+  }
+  pendingPayment = null;
+  sessionStorage.removeItem(snapshotKey);
+  sessionStorage.removeItem(storageKey("harvest-offer"));
+  sessionStorage.removeItem(storageKey("harvest-form"));
+  saved();
+  go("complete/" + id);
 }
 function zipCheck(el) {
   if (!el) return;
@@ -217,6 +236,15 @@ async function render(refresh = false) {
       html = wrap(title, '<p class="notice" role="status">' + money(pendingPayment.total) + " 결제 승인 결과를 확인하고 있어요.</p>");
     } else if (page === "checkout") {
       try {
+        const previous = submittedCheckout();
+        if (previous) {
+          const outcome = await api("checkout-outcome", { attempt: previous.attempt });
+          if (rev !== revision) return;
+          if (outcome.id) {
+            finishCheckout(submittedCheckout() || previous, outcome.id);
+            return;
+          }
+        }
         db.quote = await api("quote", { cart: db.cart, offer: offer() });
         html = checkout(db.quote);
         title = "주문서";
@@ -631,7 +659,6 @@ document.addEventListener("click", async (event) => {
       resetAttempt();
       await render(true);
     } else if (b.hasAttribute("data-go-checkout")) {
-      await api("quote", { cart: db.cart, offer: offer() });
       go("checkout");
     } else if (b.hasAttribute("data-help-history")) {
       await refreshHelpHistory($("#help-history"));
@@ -773,8 +800,23 @@ document.addEventListener("submit", async (e) => {
   if (feedback) feedback.textContent = "";
   try {
     if (formId === "checkout") {
-      pendingPayment = { remaining: { ...db.cart }, total: db.quote.total };
-      const out = await api("checkout", {
+      const previous = submittedCheckout();
+      let out;
+      if (previous && previous.review !== db.quote.review) {
+        pendingPayment = previous;
+        const result = await api("checkout-outcome", { attempt: previous.attempt, replace: true });
+        if (result.id) out = result;
+        else {
+          sessionStorage.removeItem(snapshotKey);
+          resetAttempt();
+          pendingPayment = null;
+        }
+      } else pendingPayment = previous;
+      if (!pendingPayment) {
+        pendingPayment = { remaining: { ...db.cart }, total: db.quote.total, review: db.quote.review, attempt: attempt() };
+      }
+      sessionStorage.setItem(snapshotKey, JSON.stringify(pendingPayment));
+      if (!out) out = await api("checkout", {
         ...d,
         cart: db.cart,
         expected: db.quote.total,
@@ -785,22 +827,17 @@ document.addEventListener("submit", async (e) => {
         marketing: !!d.marketing,
         offer: offer(),
         source: getSource(),
-        attempt: attempt(),
+        attempt: pendingPayment.attempt,
       });
-      if (out.failed) throw Error(out.failed);
-      for (const [id, paid] of Object.entries(pendingPayment.remaining)) {
-        const remaining = (db.cart[id] || 0) - paid;
-        if (remaining > 0) db.cart[id] = remaining;
-        else delete db.cart[id];
+      if (out.failed) {
+        sessionStorage.removeItem(snapshotKey);
+        resetAttempt();
+        throw Error(out.failed);
       }
-      pendingPayment = null;
       f.dataset.paymentComplete = "true";
-      saved();
-      sessionStorage.removeItem(storageKey("harvest-offer"));
-      sessionStorage.removeItem(storageKey("harvest-form"));
       b.textContent = "결제 승인 완료";
       paymentStatus.textContent = "주문 내역을 불러오고 있어요.";
-      go("complete/" + out.id);
+      finishCheckout(pendingPayment, out.id);
     } else if (formId === "shopSearch") {
       db.shopQuery = d.query.trim(); db.shopSort = d.sort; await render(true);
       const results = $("#shopResults");
