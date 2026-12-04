@@ -118,7 +118,7 @@
   },
   {
    "id": "8",
-   "name": "쿠팡 확장",
+   "name": "쿠팡·컬리 입점 확장",
    "stage": "grow"
   },
   {
@@ -2830,7 +2830,8 @@
    "approver": "BIZ",
    "days": 2,
    "deps": [
-    "8.05"
+    "8.05",
+    "8.12"
    ],
    "lag": 0,
    "output": "운영 담당·계정 소유·유지보수·주간 지표 확정. 첫 실제 정산은 채널 지급일에 대조할 담당·기한 기록",
@@ -2864,7 +2865,212 @@
     }
    ],
    "origin": "xlsx",
-   "status": "todo"
+   "status": "todo",
+   "changeNote": "컬리 판매 검증(8.12) 이후 인수인계하도록 선행 추가"
+  },
+  {
+   "id": "8.07",
+   "epic": "8",
+   "title": "컬리 입점 제안서·샘플 준비",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 5,
+   "deps": [
+    "2.02",
+    "3.05"
+   ],
+   "lag": 0,
+   "output": "브랜드·농가 소개, SKU·규격·납품 가능량, 희망 납품가, 품질·선별 기준을 담은 입점 제안서와 품평용 샘플 구성",
+   "risk": "가격·포장 확정 전에는 제안하지 않음",
+   "features": [],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 2,
+     "work": "제안서 작성과 MD 연락"
+    },
+    {
+     "role": "BIZ",
+     "effort": 0.5,
+     "work": "납품가 범위와 제안 승인"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "품평용 샘플 준비"
+    }
+   ],
+   "origin": "new",
+   "status": "todo",
+   "changeNote": "컬리 입점 계획 추가(2026-12-04)"
+  },
+  {
+   "id": "8.08",
+   "epic": "8",
+   "title": "컬리 MD 품평·심사 대응",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 15,
+   "deps": [
+    "8.07"
+   ],
+   "lag": 0,
+   "output": "MD 미팅, 샘플 품평 결과, 보완 요청과 대응 기록. 입점 가부와 조건 초안",
+   "risk": "심사 기간은 컬리 일정에 따름. 불가 시 사유를 기록하고 다음 시즌 재제안",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 1.5,
+     "work": "MD 미팅과 조건 협의"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "보완 자료 제출과 일정 관리"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "추가 샘플 발송"
+    }
+   ],
+   "origin": "new",
+   "status": "todo",
+   "changeNote": "컬리 입점 계획 추가(2026-12-04)"
+  },
+  {
+   "id": "8.09",
+   "epic": "8",
+   "title": "컬리 납품가·입고 조건 계약",
+   "owner": "BIZ",
+   "approver": "BIZ",
+   "days": 5,
+   "deps": [
+    "8.08",
+    "2.07"
+   ],
+   "lag": 0,
+   "output": "납품가·수수료 구조, 발주·입고 주기, 반품·폐기·클레임 책임, 정산 주기를 담은 계약",
+   "risk": "직판 공급량을 침해하지 않도록 주간 납품 상한을 계약에 명시",
+   "features": [],
+   "roles": [
+    {
+     "role": "BIZ",
+     "effort": 2,
+     "work": "조건 협상과 계약 체결"
+    },
+    {
+     "role": "ADV",
+     "effort": 1,
+     "work": "계약·표시·책임 조항 검토"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "납품 가능량·주기 확인"
+    }
+   ],
+   "origin": "new",
+   "status": "todo",
+   "changeNote": "컬리 입점 계획 추가(2026-12-04)"
+  },
+  {
+   "id": "8.10",
+   "epic": "8",
+   "title": "컬리 입고 물류·포장 기준 맞춤",
+   "owner": "FARM",
+   "approver": "OPS",
+   "days": 5,
+   "deps": [
+    "8.09",
+    "7.04"
+   ],
+   "lag": 0,
+   "output": "냉장 입고 기준, 입고 라벨·바코드, 박스 규격, 납품 시각·운송 방법 확정과 시험 입고 1회",
+   "risk": "콜드체인 미충족 시 첫 납품 보류. 설 배송 집중 기간과 오픈 준비를 피해 오픈(7.04) 이후 진행",
+   "features": [],
+   "roles": [
+    {
+     "role": "FARM",
+     "effort": 2,
+     "work": "포장·운송 기준 맞춤과 시험 입고"
+    },
+    {
+     "role": "OPS",
+     "effort": 1,
+     "work": "입고 서류·라벨 준비"
+    }
+   ],
+   "origin": "new",
+   "status": "todo",
+   "changeNote": "컬리 입점 계획 추가(2026-12-04)"
+  },
+  {
+   "id": "8.11",
+   "epic": "8",
+   "title": "컬리 상품 등록·첫 납품",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 3,
+   "deps": [
+    "8.10",
+    "9.08"
+   ],
+   "lag": 0,
+   "output": "상품 정보·이미지 전달, 판매 개시일 확정, 첫 발주 납품",
+   "risk": "자체몰·스마트스토어 운영 안정화 판정(9.08) 이후 진행",
+   "features": [],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 1.5,
+     "work": "상품 정보 전달과 발주 대응"
+    },
+    {
+     "role": "FARM",
+     "effort": 1,
+     "work": "첫 납품 출고"
+    }
+   ],
+   "origin": "new",
+   "status": "todo",
+   "changeNote": "컬리 입점 계획 추가(2026-12-04)"
+  },
+  {
+   "id": "8.12",
+   "epic": "8",
+   "title": "컬리 판매 검증과 채널별 공급 배분",
+   "owner": "OPS",
+   "approver": "BIZ",
+   "days": 10,
+   "deps": [
+    "8.11"
+   ],
+   "lag": 0,
+   "output": "2주 판매량·클레임·폐기율, 채널별 이익률 비교, 주간 공급 배분표(자체몰·스마트스토어·쿠팡·컬리)",
+   "risk": "공급이 부족하면 자체몰 재구매 고객을 우선",
+   "features": [],
+   "roles": [
+    {
+     "role": "OPS",
+     "effort": 2,
+     "work": "판매·클레임 집계와 배분표 작성"
+    },
+    {
+     "role": "BIZ",
+     "effort": 1,
+     "work": "채널별 손익 판단과 배분 승인"
+    },
+    {
+     "role": "FARM",
+     "effort": 0.5,
+     "work": "주간 공급 가능량 갱신"
+    }
+   ],
+   "origin": "new",
+   "status": "todo",
+   "changeNote": "컬리 입점 계획 추가(2026-12-04)"
   },
   {
    "id": "9.01",
