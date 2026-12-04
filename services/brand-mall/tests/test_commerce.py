@@ -252,6 +252,44 @@ class Flow(unittest.TestCase):
         self.assertEqual(sum(bool(x) for x in out), 1)
         self.assertEqual(self.stock(), 0)
 
+    def test_last_tomato_shared_across_four_stores_and_two_skus(self):
+        self.cap(2)
+        buyers = []
+        for brand in THEMES:
+            for sku in ("tomato", "tablebox"):
+                client = Browser(self.s)
+                cart = {sku: 1}
+                quote = client.call("quote", cart=cart, storefront=brand)
+                buyers.append((client, self.payload(cart, storefront=brand, review=quote["review"])))
+        gate = threading.Barrier(len(buyers), timeout=10)
+
+        def checkout(buyer):
+            client, payload = buyer
+            gate.wait()
+            try:
+                return client.call("checkout", **payload)
+            except ValueError as error:
+                self.assertRegex(str(error), r"^409 .*대추방울토마토.*품절")
+                return None
+
+        with ThreadPoolExecutor(len(buyers)) as pool:
+            results = list(pool.map(checkout, buyers))
+        self.assertEqual(sum(r is not None for r in results), 1)
+        for (client, payload), result in zip(buyers, results):
+            if result:
+                self.assertEqual(client.call("checkout", **payload), result)
+            public = client.call("catalog", storefront=payload["storefront"])
+            self.assertEqual(public["componentStock"]["tomato"], 0)
+        admin = self.admin.call("admin/data")
+        week = admin["config"]["week"]
+        self.assertEqual(admin["inventoryRemaining"][week]["T"], 0)
+        self.assertEqual(admin["config"]["weeks"][week]["T"]["usedBrand"], 1)
+        self.assertEqual(len(admin["orders"]), 1)
+        with self.s.store.tx() as c:
+            ledgers = self.s.store.all(c, "virtual-pg")
+            self.assertEqual(len(ledgers), 1)
+            self.assertEqual(len(ledgers[0]["transactions"]), 1)
+
     def test_02_stale_cart_and_bundle(self):
         self.cap(3)
         p = self.payload({"tomato": 2})

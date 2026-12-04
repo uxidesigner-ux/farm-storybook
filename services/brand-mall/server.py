@@ -12,6 +12,7 @@ from commerce import (
     CommerceAdapter,
     StorageUnavailable,
     QuoteChanged,
+    StockShortage,
     DispatchChanged,
     review_signature,
     KST,
@@ -660,6 +661,10 @@ def dispatch(store, c, path, d, sid):
             ]
             return dict(
                 config=cfg,
+                inventoryRemaining={
+                    week: {code: store.component_remaining(cfg, week, code) for code in crops}
+                    for week, crops in cfg["weeks"].items()
+                },
                 asOf=now(),
                 payouts=pg_payouts.report(c, THEMES, now()),
                 campaign=workdesk.campaign_budget(orders),
@@ -922,7 +927,11 @@ def dispatch(store, c, path, d, sid):
                 "주차와 원물 구성을 확인해 주세요.",
             )
             cap = cfg["weeks"][week][comp]
-            for k in ("cap", "confirmed", "brand", "smart", "safety"):
+            fields = ("cap", "confirmed", "brand", "smart", "safety")
+            if "expectedAllocation" in d:
+                require(d["expectedAllocation"] == ",".join(str(cap[k]) for k in fields),
+                        "다른 운영자가 배분을 변경했습니다. 재고를 새로 조회한 뒤 저장해 주세요.")
+            for k in fields:
                 cap[k] = integer(d.get(k))
             require(
                 cap["cap"] == 0
@@ -1190,6 +1199,9 @@ class Handler(BaseHTTPRequestHandler):
         except ff.ProposalChanged as e:
             status = 409
             out = {"error": str(e), "code": "proposal_changed"}
+        except StockShortage as e:
+            status = 409
+            out = {"error": str(e), "code": "stock_shortage"}
         except QuoteChanged as e:
             status = 409
             out = {"error": str(e), "code": "quote_changed"}

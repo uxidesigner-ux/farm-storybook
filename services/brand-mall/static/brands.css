@@ -2904,3 +2904,11 @@ html[data-brand="ersa"] .popular-shelf {
 .purchase-intro .product-kicker small { color: var(--muted); font-size: 13px; }
 .item-tools { display: flex; gap: 12px; align-items: center; }
 .item-tools .textlink { min-height: 44px; }
+
+.stock-issue {
+  margin-block: 16px;
+  padding: 18px 20px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.stock-issue p { margin: 6px 0 0; }

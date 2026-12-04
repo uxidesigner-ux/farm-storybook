@@ -33,6 +33,10 @@ class DispatchChanged(ValueError):
     """The order changed since the dispatch form was displayed."""
 
 
+class StockShortage(ValueError):
+    """The requested units cannot be reserved against the current component pool."""
+
+
 class QuoteChanged(ValueError):
     """The customer's reviewed purchase terms changed before the order was placed."""
 
@@ -290,28 +294,35 @@ class CommerceAdapter:
     def cfg(self, c):
         return self.get(c, "cfg", "store")
 
-    def stock(self, cfg, sku, channel="brand"):
-        if (
-            sku.get("archived")
-            or sku["paused"]
-            or datetime.now(KST).date()
-            > date.fromisoformat(cfg["week"]) + timedelta(days=6)
-        ):
+    def component_remaining(self, cfg, week, comp, channel="brand"):
+        if datetime.now(KST).date() > date.fromisoformat(week) + timedelta(days=6):
             return 0
-        caps = cfg["weeks"][cfg["week"]]
+        v = cfg["weeks"][week][comp]
+        used = v["usedBrand"] + v["usedSmart"]
+        confirmed = min(v["cap"], v["confirmed"])
+        return max(0, min(
+            v[channel] - v["used" + channel.title()],
+            confirmed * 7 // 10 - used,
+            confirmed - v["safety"] - used,
+        ))
 
-        def remaining(comp):
-            v = caps[comp]
-            used = v["usedBrand"] + v["usedSmart"]
-            if v["confirmed"] < used:
-                return 0
-            return min(
-                v[channel] - v["used" + channel.title()],
-                min(v["cap"], v["confirmed"]) * 7 // 10 - used,
-                min(v["cap"], v["confirmed"]) - v["safety"] - used,
-            )
+    def stock(self, cfg, sku, channel="brand"):
+        if sku.get("archived") or sku["paused"]:
+            return 0
+        return min(self.component_remaining(cfg, cfg["week"], code, channel) // count
+                   for code, count in sku["parts"].items())
 
-        return max(0, min(remaining(k) // n for k, n in sku["parts"].items()))
+    def stock_notice(self, c, cfg, sku, channel):
+        week = cfg["week"]
+        if not sku["paused"] and not sku.get("archived") and datetime.now(KST).date() <= date.fromisoformat(week) + timedelta(days=6):
+            for code, count in sku["parts"].items():
+                left = self.component_remaining(cfg, week, code, channel)
+                if left < count:
+                    crop = self.get(c, "sku", COMPONENTS[code])
+                    if not left:
+                        return crop["name"] + " 품절 · 이번 주 예약 가능 수량은 0팩입니다."
+                    return f'{crop["name"]} 잔여 {left}팩 · 한 상자에 {count}팩이 필요해 예약할 수 없습니다.'
+        return sku["name"] + "의 이번 주 예약이 마감됐습니다."
 
     def sale_stock(self, c, cfg, sku, channel="brand", brand=None):
         if (
@@ -474,6 +485,15 @@ class CommerceAdapter:
                 "noteStats",
             )
         }
+        items = []
+        for p in skus:
+            available = self.sale_stock(c, cfg, p, brand=brand)
+            items.append(dict(
+                self.public_sku(self.describe(c, cfg, p)),
+                stock=available,
+                stockNotice="" if available else self.stock_notice(c, cfg, p, "brand"),
+                category=CATEGORY[p["id"]],
+            ))
         return dict(
             config={
                 **public,
@@ -489,14 +509,7 @@ class CommerceAdapter:
                 for code, source in COMPONENTS.items()
             },
             ship=self.shipdate(cfg),
-            items=[
-                dict(
-                    self.public_sku(self.describe(c, cfg, p)),
-                    stock=self.sale_stock(c, cfg, p, brand=brand),
-                    category=CATEGORY[p["id"]],
-                )
-                for p in skus
-            ],
+            items=items,
         )
 
     def public_sku(self, p):
@@ -529,17 +542,19 @@ class CommerceAdapter:
             p = self.get(c, "sku", code)
             require(p, "상품 구성을 다시 선택해 주세요.")
             integer(qty, 1, p["limit"])
-            require(
-                qty <= self.sale_stock(c, cfg, p, channel, brand),
-                p["name"] + "의 예약 가능 수량이 부족합니다. 수량을 조정해 주세요.",
-            )
+            available = self.sale_stock(c, cfg, p, channel, brand)
+            if qty > available:
+                if not available:
+                    raise StockShortage(self.stock_notice(c, cfg, p, channel))
+                unit = "팩" if p["id"] in COMPONENTS.values() else "상자"
+                raise StockShortage(f'{p["name"]}의 예약 가능 수량은 {available}{unit}입니다. 장바구니 수량을 줄여 주세요.')
             lines.append({**self.describe(c, cfg, p), "qty": qty, "week": cfg["week"]})
             for k, n in p["parts"].items():
                 need[k] = need.get(k, 0) + n * qty
         for k, n in need.items():
             if n > self.stock(cfg, {"paused": False, "parts": {k: 1}}, channel):
                 crop = self.get(c, "sku", COMPONENTS[k])
-                raise ValueError(crop["name"] + "의 남은 수량을 초과했습니다. 장바구니 수량을 줄여 주세요.")
+                raise StockShortage(crop["name"] + "의 남은 수량을 초과했습니다. 장바구니 수량을 줄여 주세요.")
         subtotal = sum(l["qty"] * l["price"] for l in lines)
         fee = cfg["shipping"] if subtotal < cfg["free"] else 0
         return dict(
@@ -641,6 +656,8 @@ class CommerceAdapter:
                 field(d, "offer"),
                 brand,
             )
+        except StockShortage:
+            raise
         except ValueError as err:
             if "review" in d:
                 raise QuoteChanged(str(err)) from err

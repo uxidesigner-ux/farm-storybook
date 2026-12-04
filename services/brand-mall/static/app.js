@@ -38,7 +38,7 @@ import {
 import { sheetAction } from "./item-community.js";
 import { experience } from "./brands.js";
 let productStory;
-let auth, orders, order, help, refreshHelpHistory, alertPage, admin, adminSection, setupAdminNavigation, farm, orderList, packingNote;
+let auth, orders, order, help, refreshHelpHistory, alertPage, admin, adminSection, updateInventoryReadouts, setupAdminNavigation, farm, orderList, packingNote;
 async function loadView(page) {
   if (page === "item" && !productStory)
     ({ productStory } = await import("./produce-detail.js"));
@@ -58,7 +58,7 @@ async function loadView(page) {
   )
     ({ auth, orders, order, help, refreshHelpHistory, alertPage } = await import("./customer.js"));
   if (!admin && ["admin", "farm", "farm-note"].includes(page))
-    ({ admin, adminSection, setupAdminNavigation, farm, orderList, packingNote } = await import("./admin.js"));
+    ({ admin, adminSection, updateInventoryReadouts, setupAdminNavigation, farm, orderList, packingNote } = await import("./admin.js"));
 }
 let revision = 0,
   current = "",
@@ -226,7 +226,7 @@ async function render(refresh = false) {
           : null;
         html = cart(quote);
       } catch (e) {
-        html = cart(null, e.message, Boolean(offer()));
+        html = cart(null, e.message, e.code !== "stock_shortage" && Boolean(offer()));
       }
       title = "장바구니";
     } else if (page === "checkout" && pendingPayment) {
@@ -248,14 +248,28 @@ async function render(refresh = false) {
         title = "주문서";
         if (changed) track("begin_checkout");
       } catch (e) {
-        html = wrap(
-          "주문서를 열 수 없습니다",
-          '<p class="notice">' +
-            esc(e.message) +
-            "</p>" +
-            link("cart", "장바구니 조정", "btn primary"),
-        );
-        title = "주문서 확인";
+        if (e.code === "stock_shortage") {
+          // The outstanding request may have committed between the outcome read and the quote.
+          const previous = submittedCheckout();
+          if (previous) {
+            const final = await api("checkout-outcome", { attempt: previous.attempt, replace: true });
+            if (rev !== revision) return;
+            if (final.id) {
+              finishCheckout(submittedCheckout() || previous, final.id);
+              return;
+            }
+            sessionStorage.removeItem(snapshotKey);
+            resetAttempt();
+          }
+          title = "예약 수량이 바뀌었어요";
+          html = wrap(title, '<div class="stock-issue" id="stockIssue" tabindex="-1"><strong>' +
+            esc(e.message) + '</strong><p>이 주문은 결제되지 않았습니다. 장바구니에서 상품과 수량을 다시 선택해 주세요.</p></div>' +
+            link("cart", "장바구니 확인", "btn primary"));
+        } else {
+          title = "주문서 확인";
+          html = wrap("주문서를 열 수 없습니다",
+            '<p class="notice">' + esc(e.message) + "</p>" + link("cart", "장바구니 조정", "btn primary"));
+        }
       }
     } else if (page === "orders") {
       html = orders((await api("orders")).orders);
@@ -533,6 +547,25 @@ document.addEventListener("click", async (event) => {
         form.querySelector("textarea").focus();
         return;
       }
+    }
+    if (b.hasAttribute("data-inventory-refresh")) {
+      if (b.getAttribute("aria-busy") === "true") return;
+      const status = b.parentElement.querySelector(".stock-refresh-status");
+      b.setAttribute("aria-busy", "true");
+      status.textContent = "조회 중…";
+      try {
+        const data = await api("admin/data");
+        if (b.isConnected) {
+          adminData = data;
+          updateInventoryReadouts(b, data);
+          status.textContent = "최신 수량을 확인했습니다.";
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        b.removeAttribute("aria-busy");
+      }
+      return;
     }
     if (b.dataset.retryImport) {
       const row = adminData.checks.find(r=>r.id===b.dataset.retryImport);
@@ -985,14 +1018,16 @@ document.addEventListener("submit", async (e) => {
   } catch (err) {
     if (formId === "checkout") pendingPayment = null;
     if (formId === "checkout" && route().split("/")[0] === "checkout" &&
-        (err.code === "quote_changed" || !f.isConnected)) {
+        (["quote_changed", "stock_shortage"].includes(err.code) || !f.isConnected)) {
       await render(true);
+      if (route().split("/")[0] !== "checkout") return;
       const notice = $("#checkout .checkout-notice");
       if (notice) {
         notice.textContent = err.message;
         notice.hidden = false;
         notice.focus();
-      } else toast(err.message);
+      } else if ($("#stockIssue")) $("#stockIssue").focus();
+      else toast(err.message);
     } else if (err.code === "proposal_changed" && f.isConnected) {
       await render(true);
       ($(".decisionstatus") || $("#proposalDecision input[type=radio]:enabled"))?.focus();

@@ -367,6 +367,48 @@ function cropRecord(key, product, title, detail, body) {
   const image = product?.photo ? productPhoto(product, { decorative: true }) : icon("box", 20);
   return `<details data-fold-key="${esc(key)}"><summary class="goods-summary crop-summary"><span class="packing-thumb" aria-hidden="true">${image}</span><span><b>${esc(title)}</b>${detail ? "<small>" + esc(detail) + "</small>" : ""}</span></summary><div class="fold">${body}</div></details>`;
 }
+const allocationFields = ["cap", "confirmed", "brand", "smart", "safety"];
+const allocationVersion = v => allocationFields.map(key => v[key]).join(",");
+function syncAllocationForm(form, cap) {
+  const conflicts = [];
+  for (const key of allocationFields) {
+    const field = form.elements[key];
+    const saved = String(cap[key]);
+    const dirty = field.value !== field.defaultValue;
+    if (!dirty || field.value === saved) {
+      field.value = saved;
+      delete field.dataset.conflict;
+    } else if (saved !== field.defaultValue || field.dataset.conflict) {
+      field.dataset.conflict = "true";
+      conflicts.push(field.labels[0].textContent + " 저장값 " + saved + " · 입력값 " + field.value);
+    }
+    field.defaultValue = saved;
+    field.closest("number-stepper").sync();
+  }
+  form.elements.expectedAllocation.value = allocationVersion(cap);
+  const warning = form.querySelector(".allocation-conflicts");
+  warning.innerHTML = conflicts.length
+    ? '<p>' + esc(conflicts.join(" / ")) + '</p><label><input type="checkbox" required> 다른 운영자의 변경을 확인했고 내 입력값으로 저장합니다.</label>' : "";
+}
+function inventorySummary(v, remaining) {
+  return "예약 가능 " + remaining + "팩 · 상한 " + v.cap + " · 확약 " + v.confirmed + " · 사용 " + (v.usedBrand + v.usedSmart);
+}
+function inventoryUsage(v) {
+  return "확정 사용량 · 브랜드몰 " + v.usedBrand + " / 스마트스토어 " + v.usedSmart;
+}
+export function updateInventoryReadouts(button, data) {
+  const week = button.dataset.inventoryRefresh;
+  for (const output of button.closest(".admin-sheet").querySelectorAll("[data-stock-comp]")) {
+    const code = output.dataset.stockComp;
+    const remaining = data.inventoryRemaining[week][code];
+    const cap = data.config.weeks[week][code];
+    const row = output.closest("details");
+    syncAllocationForm(output.closest("form"), cap);
+    output.textContent = remaining + "팩";
+    row.querySelector(".stock-usage").textContent = inventoryUsage(cap);
+    row.querySelector("summary small").textContent = inventorySummary(cap, remaining);
+  }
+}
 function inventory(a) {
   const c = a.config;
   const week = c.weeks[db.capWeek] ? db.capWeek : c.week;
@@ -381,19 +423,21 @@ function inventory(a) {
   const renderCrop = ([id, v]) => {
     const product = a.items.find((p) => p.id === current[id]);
     const name = product?.name || retired[id] || id;
-    return cropRecord("crop-" + week + "-" + id, product, name, "상한 " + v.cap + " · 확약 " + v.confirmed + " · 사용 " + (v.usedBrand + v.usedSmart),
-      form("cap", hidden("comp", id) + hidden("week", week) +
+    const remaining = a.inventoryRemaining[week][id];
+    return cropRecord("crop-" + week + "-" + id, product, name, inventorySummary(v, remaining),
+      form("cap", hidden("comp", id) + hidden("week", week) + hidden("expectedAllocation", allocationVersion(v)) +
+        `<div class="inventory-balance"><span>브랜드몰 예약 가능</span> <strong data-stock-comp="${esc(id)}">${remaining}팩</strong><p class="stock-usage">${inventoryUsage(v)}</p></div>` +
         '<div class="fields two">' +
         [["주간 상한", "cap"], ["농가 확약", "confirmed"], ["브랜드몰 배분", "brand"],
          ["스마트스토어 배분", "smart"], ["안전 여유", "safety"]]
           .map(([label, key]) => num(label, key, v[key])).join("") +
-        `</div><p>확정 사용량 · 브랜드몰 ${v.usedBrand} / 스마트스토어 ${v.usedSmart}</p>`,
+        '</div><div class="allocation-conflicts" aria-live="polite"></div>',
         "주간 배분 저장"));
   };
   const rows = Object.entries(c.weeks[week]);
   const legacy = rows.filter(([id]) => !(id in current));
-  return `<label class="week-picker">편집할 주차<select id="capWeek">${Object.keys(c.weeks).sort().map((key) =>
-    `<option value="${esc(key)}" ${key === week ? "selected" : ""}>${range(key)}</option>`).join("")}</select></label>
+  return `<div class="inventory-tools"><label class="week-picker">편집할 주차<select id="capWeek">${Object.keys(c.weeks).sort().map((key) =>
+    `<option value="${esc(key)}" ${key === week ? "selected" : ""}>${range(key)}</option>`).join("")}</select></label><button type="button" class="btn" data-inventory-refresh="${esc(week)}">재고 새로 조회</button><span class="stock-refresh-status" role="status"></span></div>
     ${fold("예약 수량 계산 기준", "<p>원물별로 한 주의 수확량을 배분합니다. 창립 예약 한도는 주간 상한과 농가 확약 중 작은 수량의 70%입니다. 채널 배분이나 안전 여유가 더 적은 수량만 허용하면 그 한도를 따릅니다. 혼합 상자는 구성 원물을 함께 차감합니다.</p><p>농가 발주는 주문별 마감 시각에 맞춰 별도로 모읍니다.</p>")}
     <record-browser aria-label="원물 목록">${rows.filter(([id]) => id in current).map(renderCrop).join("")}
     ${legacy.length ? fold("이전 판매 원물 " + legacy.length + "종", legacy.map(renderCrop).join("")) : ""}</record-browser>`;

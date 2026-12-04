@@ -436,3 +436,10 @@ html[data-page="farm"] :is(.farm-top > div, .farm-workbench) { width: auto; marg
 
 .payout-cycle { margin-block: 1.5rem; }
 .payout-cycle code { overflow-wrap: anywhere; }
+
+.inventory-tools { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+.inventory-tools .week-picker { flex: 1 1 220px; }
+.inventory-tools .stock-refresh-status { align-self: center; font-size: 14px; }
+.inventory-balance { margin-bottom: 16px; }
+.inventory-balance strong { font-size: 1.35em; }
+.inventory-balance .stock-usage { margin: 4px 0 0; }

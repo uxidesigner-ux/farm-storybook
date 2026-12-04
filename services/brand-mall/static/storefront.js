@@ -143,7 +143,8 @@ function cartAction(p) {
   const { limit, reason } = purchaseAllowance(p);
   const label = limit ? p.name + " 1" + saleUnit(p.id) + " 담기" : p.name + " · " + reason;
   const count = db.cart[p.id] || 0;
-  return { label: count ? label + " · 장바구니에 " + count + saleUnit(p.id) : label, reason, count, disabled: !limit };
+  const availability = reason || (p.stock === 1 ? "현재 예약 가능 1" + saleUnit(p.id) : "");
+  return { label: count ? label + " · 장바구니에 " + count + saleUnit(p.id) : label, reason: availability, count, disabled: !limit };
 }
 export function updateCardAvailability() {
   for (const button of document.querySelectorAll(".quick-cart")) {
@@ -515,12 +516,12 @@ function purchasePanel(p) {
   return `<section class="detailgrid buybox" id="buy" aria-labelledby="buyTitle"><div class="purchase-intro">
     <div class="product-kicker"><span>${esc(p.category)}</span><small>수확 예약</small></div>
     <div class="product-title"><h1 id="buyTitle">${esc(p.name)} <span>${esc(p.weight)}</span></h1></div>
-    <p class="itemreason">${esc(shelfLine(p, c.theme))}</p><div class="bigprice">${money(p.price)}</div>${contents}</div>
+    <p class="itemreason">${esc(shelfLine(p, c.theme))}</p><div class="bigprice">${money(p.price)}</div>${contents}${p.stock === 0 ? `<p class="stock-issue">${esc(p.stockNotice || reason)}</p>` : p.stock === 1 ? `<p>현재 예약 가능 1${unit} · 결제 시 확정</p>` : ""}</div>
     <div class="gallery">${gallery(p)}</div><div class="purchase-details"><div class="item-tools"><button type="button" class="textlink" data-jump="feedbackBlock">구매 후기</button><button class="share-item" type="button" aria-label="상품 링크 공유" data-share-item>${icon("share")}</button></div><p class="item-origin">원산지 · ${esc(origin)} <button type="button" class="textlink" data-jump="farmSource">생산자 정보</button></p>
     <button class="delivery-benefit" type="button" data-shipping-info>${icon("truck", 19)}<span>${money(c.free)} 이상 구매 시 <b>무료배송</b></span>${icon("next", 15)}</button>
     <dl class="sale-facts">${rows.map(([k, v]) => pair(k, v)).join("")}${themeDetails(p)}</dl>
     <div class="purchase-option"><span>상품 선택</span><div class="choice"><div class="option-caption"><b>${label}</b><small>${limit ? "이번 주문에 추가 가능 " + limit + unit : esc(reason)}</small></div><div class="option-controls"><span>${money(p.price)}</span>${qty(db.qty, limit)}</div></div></div>
-    <div class="buyactions"><div class="buy-total"><span>총 상품금액</span><strong aria-live="polite">${money(p.price * db.qty)}</strong></div><div class="purchase-buttons"><button class="favorite-item" type="button" data-favorite aria-label="상품 찜" aria-pressed="${localStorage.getItem(favoriteKey) === "1"}">${icon("heart")}</button><button class="btn primary" data-detail="1" ${limit ? `data-add="${esc(p.id)}"` : p.stock ? "data-sheet-cart" : "disabled"}>${limit ? "장바구니 담기" : p.stock ? "장바구니 보기" : "예약 마감"}</button></div></div>
+    <div class="buyactions">${limit ? `<div class="buy-total"><span>총 상품금액</span><strong aria-live="polite">${money(p.price * db.qty)}</strong></div>` : ""}<div class="purchase-buttons"><button class="favorite-item" type="button" data-favorite aria-label="상품 찜" aria-pressed="${localStorage.getItem(favoriteKey) === "1"}">${icon("heart")}</button><button class="btn primary" data-detail="1" ${limit ? `data-add="${esc(p.id)}"` : p.stock ? "data-sheet-cart" : "disabled"}>${limit ? "장바구니 담기" : p.stock ? "장바구니 보기" : "예약 마감"}</button></div></div>
 
   </div></section>`;
 }
@@ -584,7 +585,8 @@ export function updateDetailQuantity(p, delta) {
   $(".mobilebuy").outerHTML = mobileBuy(p, p.stock > 0);
 }
 function mobileBuy(p, available) {
-  return `<div class="mobilebuy"><span><small>${esc(p.weight)} × ${db.qty}</small><b>${money(p.price * db.qty)}</b></span><button class="btn primary" data-detail="1" data-open-sheet ${available ? "" : "disabled"}>${available ? (db.qty ? "장바구니에 담기" : "장바구니 확인") : "예약 마감"}</button></div>`;
+  const quantity = db.qty > 0 && available ? esc(p.weight) + " × " + db.qty : "1" + saleUnit(p.id) + " 가격";
+  return `<div class="mobilebuy"><span><small>${quantity}</small><b>${money(p.price * (db.qty || 1))}</b></span><button class="btn primary" data-detail="1" data-open-sheet ${available ? "" : "disabled"}>${available ? (db.qty ? "장바구니에 담기" : "장바구니 확인") : "예약 마감"}</button></div>`;
 }
 export function cart(quote, quoteError = "", removableOffer = false) {
   const c = db.catalog.config,

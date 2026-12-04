@@ -1,0 +1,351 @@
+{
+  "before": [
+    {
+      "round": 1,
+      "initial": 1,
+      "remaining": 0,
+      "used": 1,
+      "approvals": 1,
+      "order": "GB-497CB2095E",
+      "total": 21390,
+      "buyers": [
+        {
+          "brand": "gounbat",
+          "device": "mobile",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "gounbat",
+          "device": "desktop",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "onari",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "onari",
+          "device": "desktop",
+          "item": "tablebox",
+          "status": 200,
+          "result": "승인",
+          "orders": 1
+        },
+        {
+          "brand": "hecale",
+          "device": "mobile",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "hecale",
+          "device": "desktop",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "ersa",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "ersa",
+          "device": "desktop",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "initial": 1,
+      "remaining": 0,
+      "used": 1,
+      "approvals": 1,
+      "order": "GB-8218742E56",
+      "total": 21390,
+      "buyers": [
+        {
+          "brand": "gounbat",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "gounbat",
+          "device": "desktop",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "onari",
+          "device": "mobile",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "onari",
+          "device": "desktop",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "hecale",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "hecale",
+          "device": "desktop",
+          "item": "tablebox",
+          "status": 200,
+          "result": "승인",
+          "orders": 1
+        },
+        {
+          "brand": "ersa",
+          "device": "mobile",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "ersa",
+          "device": "desktop",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "round": 1,
+      "initial": 1,
+      "remaining": 0,
+      "used": 1,
+      "approvals": 1,
+      "order": "GB-79202F821A",
+      "total": 21390,
+      "buyers": [
+        {
+          "brand": "gounbat",
+          "device": "mobile",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "gounbat",
+          "device": "desktop",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "onari",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "onari",
+          "device": "desktop",
+          "item": "tablebox",
+          "status": 200,
+          "result": "승인",
+          "orders": 1
+        },
+        {
+          "brand": "hecale",
+          "device": "mobile",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "hecale",
+          "device": "desktop",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "ersa",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "ersa",
+          "device": "desktop",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "initial": 1,
+      "remaining": 0,
+      "used": 1,
+      "approvals": 1,
+      "order": "GB-3081A356D2",
+      "total": 21390,
+      "buyers": [
+        {
+          "brand": "gounbat",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "gounbat",
+          "device": "desktop",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "onari",
+          "device": "mobile",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "onari",
+          "device": "desktop",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "hecale",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "hecale",
+          "device": "desktop",
+          "item": "tablebox",
+          "status": 200,
+          "result": "승인",
+          "orders": 1
+        },
+        {
+          "brand": "ersa",
+          "device": "mobile",
+          "item": "tablebox",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "ersa",
+          "device": "desktop",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        }
+      ]
+    }
+  ],
+  "mobileControl": [
+    {
+      "round": 3,
+      "initial": 1,
+      "remaining": 0,
+      "used": 1,
+      "approvals": 1,
+      "order": "GB-3C1F9AB347",
+      "total": 16400,
+      "buyers": [
+        {
+          "brand": "gounbat",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "onari",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        },
+        {
+          "brand": "hecale",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 200,
+          "result": "승인",
+          "orders": 1
+        },
+        {
+          "brand": "ersa",
+          "device": "mobile",
+          "item": "tomato",
+          "status": 409,
+          "result": "거절",
+          "orders": 0
+        }
+      ]
+    }
+  ]
+}

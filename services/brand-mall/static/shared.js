@@ -301,7 +301,7 @@ export const saleUnit = (id) =>
 export function purchaseAllowance(p) {
   const inCart = db.cart[p.id] || 0;
   let maximum = Math.min(p.stock, p.limit);
-  let reason = p.stock ? "이 상품의 예약 가능 수량을 모두 담았습니다." : "이번 예약이 마감되었습니다.";
+  let reason = p.stock ? "이 상품의 예약 가능 수량을 모두 담았습니다." : p.stockNotice || "이번 예약이 마감되었습니다.";
   const stock = db.catalog.componentStock;
   if (stock) {
     for (const part of p.contents || []) {
@@ -359,7 +359,10 @@ export function purchaseLine(
   const controls = editable
     ? `<div class="line-controls">${qty(p.qty, max, p.id)}<span>${unit}</span></div>`
     : `<span class="line-quantity">주문 수량 ${p.qty}${unit}</span>`;
-  return `<div class="purchase-line ${variant}" data-purchase-sku="${esc(p.id)}"><div class="thumb">${productPhoto(p, { brand, decorative: true })}</div><div class="line-info"><strong>${title}</strong><span class="line-composition">${composition}</span>${controls}${returned > 0 ? `<span class="line-quantity">환불 수량 ${returned}${unit} · 남은 수량 ${Math.max(0, p.qty - returned)}${unit}</span>` : ""}${editable && p.qty >= max && reason ? `<p class="line-limit">${esc(reason)}</p>` : ""}${editable && p.qty > max ? '<p class="warn">예약 수량을 줄이거나 삭제해 주세요.</p>' : ""}</div><div class="line-end">${editable ? `<button type="button" data-remove="${esc(p.id)}" aria-label="${esc(p.name)} 삭제">${icon("close", 16)}</button>` : ""}<b>${amount}</b></div></div>`;
+  const adjust = editable && p.qty > max
+    ? max ? "예약 가능한 수량에 맞춰 " + max + unit + " 이하로 줄여 주세요." : p.stock ? "같은 원물을 사용하는 상품 중 남길 상품을 선택해 주세요." : "계속 주문하려면 이 상품을 삭제해 주세요."
+    : "";
+  return `<div class="purchase-line ${variant}" data-purchase-sku="${esc(p.id)}"><div class="thumb">${productPhoto(p, { brand, decorative: true })}</div><div class="line-info"><strong>${title}</strong><span class="line-composition">${composition}</span>${controls}${returned > 0 ? `<span class="line-quantity">환불 수량 ${returned}${unit} · 남은 수량 ${Math.max(0, p.qty - returned)}${unit}</span>` : ""}${editable && p.qty >= max && reason ? `<p class="line-limit">${esc(reason)}</p>` : ""}${adjust ? '<p class="warn">' + esc(adjust) + "</p>" : ""}</div><div class="line-end">${editable ? `<button type="button" data-remove="${esc(p.id)}" aria-label="${esc(p.name)} 삭제">${icon("close", 16)}</button>` : ""}<b>${amount}</b></div></div>`;
 }
 export function clearToast() {
   clearTimeout(toast.timer);
