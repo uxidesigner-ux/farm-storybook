@@ -1,0 +1,370 @@
+[
+  {
+    "brand": "gounbat",
+    "order": "GB-D8042F861A",
+    "scenario": "full",
+    "stage": "approved",
+    "paid": 14460,
+    "refund": 0,
+    "balance": 14460,
+    "reference": "LOCAL-GB-D8042F861A",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-85AECF5EE721081D5761",
+      "approvalKey": "VT-AA2AE87376AE50DA7B25",
+      "transactionKey": "VT-AA2AE87376AE50DA7B25",
+      "status": "DONE",
+      "balance": 14460,
+      "refunded": 0
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "gounbat",
+    "order": "GB-D8042F861A",
+    "scenario": "full",
+    "stage": "full",
+    "paid": 14460,
+    "refund": 14460,
+    "balance": 0,
+    "reference": "LOCAL-GB-D8042F861A",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-85AECF5EE721081D5761",
+      "approvalKey": "VT-AA2AE87376AE50DA7B25",
+      "transactionKey": "VT-A6611A22C6E2D60627B3",
+      "status": "CANCELED",
+      "balance": 0,
+      "refunded": 14460
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "gounbat",
+    "order": "GB-DAFC822D83",
+    "scenario": "partial",
+    "stage": "approved",
+    "paid": 14460,
+    "refund": 0,
+    "balance": 14460,
+    "reference": "LOCAL-GB-DAFC822D83",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-95CB10C2984B88DCCF97",
+      "approvalKey": "VT-62D546F88E9A0D060340",
+      "transactionKey": "VT-62D546F88E9A0D060340",
+      "status": "DONE",
+      "balance": 14460,
+      "refunded": 0
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "gounbat",
+    "order": "GB-DAFC822D83",
+    "scenario": "partial",
+    "stage": "partial",
+    "paid": 14460,
+    "refund": 5480,
+    "balance": 8980,
+    "reference": "LOCAL-GB-DAFC822D83",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-95CB10C2984B88DCCF97",
+      "approvalKey": "VT-62D546F88E9A0D060340",
+      "transactionKey": "VT-BBF038EA3D0287EE107A",
+      "status": "PARTIAL_CANCELED",
+      "balance": 8980,
+      "refunded": 5480
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "onari",
+    "order": "GB-3F40FE3778",
+    "scenario": "full",
+    "stage": "approved",
+    "paid": 12460,
+    "refund": 0,
+    "balance": 12460,
+    "reference": "LOCAL-GB-3F40FE3778",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-B3CB132C5149AB909414",
+      "approvalKey": "VT-F71CF0CFA6E2983B0614",
+      "transactionKey": "VT-F71CF0CFA6E2983B0614",
+      "status": "DONE",
+      "balance": 12460,
+      "refunded": 0
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "onari",
+    "order": "GB-3F40FE3778",
+    "scenario": "full",
+    "stage": "full",
+    "paid": 12460,
+    "refund": 12460,
+    "balance": 0,
+    "reference": "LOCAL-GB-3F40FE3778",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-B3CB132C5149AB909414",
+      "approvalKey": "VT-F71CF0CFA6E2983B0614",
+      "transactionKey": "VT-4F1D15E5CD603626BD63",
+      "status": "CANCELED",
+      "balance": 0,
+      "refunded": 12460
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "onari",
+    "order": "GB-F71170E3BC",
+    "scenario": "partial",
+    "stage": "approved",
+    "paid": 12460,
+    "refund": 0,
+    "balance": 12460,
+    "reference": "LOCAL-GB-F71170E3BC",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-9118598A3C10F479E829",
+      "approvalKey": "VT-B24BFC538F235287AD1C",
+      "transactionKey": "VT-B24BFC538F235287AD1C",
+      "status": "DONE",
+      "balance": 12460,
+      "refunded": 0
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "onari",
+    "order": "GB-F71170E3BC",
+    "scenario": "partial",
+    "stage": "partial",
+    "paid": 12460,
+    "refund": 4480,
+    "balance": 7980,
+    "reference": "LOCAL-GB-F71170E3BC",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-9118598A3C10F479E829",
+      "approvalKey": "VT-B24BFC538F235287AD1C",
+      "transactionKey": "VT-9C884EDC77879AE2322F",
+      "status": "PARTIAL_CANCELED",
+      "balance": 7980,
+      "refunded": 4480
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "hecale",
+    "order": "GB-945479F672",
+    "scenario": "full",
+    "stage": "approved",
+    "paid": 11460,
+    "refund": 0,
+    "balance": 11460,
+    "reference": "LOCAL-GB-945479F672",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-A889EB4EA8A41D84A04A",
+      "approvalKey": "VT-BE6CBD0E202B7AFA13AB",
+      "transactionKey": "VT-BE6CBD0E202B7AFA13AB",
+      "status": "DONE",
+      "balance": 11460,
+      "refunded": 0
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "hecale",
+    "order": "GB-945479F672",
+    "scenario": "full",
+    "stage": "full",
+    "paid": 11460,
+    "refund": 11460,
+    "balance": 0,
+    "reference": "LOCAL-GB-945479F672",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-A889EB4EA8A41D84A04A",
+      "approvalKey": "VT-BE6CBD0E202B7AFA13AB",
+      "transactionKey": "VT-0552A28BFB2BD1BFA17B",
+      "status": "CANCELED",
+      "balance": 0,
+      "refunded": 11460
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "hecale",
+    "order": "GB-DC21B89034",
+    "scenario": "partial",
+    "stage": "approved",
+    "paid": 11460,
+    "refund": 0,
+    "balance": 11460,
+    "reference": "LOCAL-GB-DC21B89034",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-98D0C1E6DF896EFC841C",
+      "approvalKey": "VT-C9610BF1F636D03F7D35",
+      "transactionKey": "VT-C9610BF1F636D03F7D35",
+      "status": "DONE",
+      "balance": 11460,
+      "refunded": 0
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "hecale",
+    "order": "GB-DC21B89034",
+    "scenario": "partial",
+    "stage": "partial",
+    "paid": 11460,
+    "refund": 3980,
+    "balance": 7480,
+    "reference": "LOCAL-GB-DC21B89034",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-98D0C1E6DF896EFC841C",
+      "approvalKey": "VT-C9610BF1F636D03F7D35",
+      "transactionKey": "VT-6C8F1E66E6B217D93AD2",
+      "status": "PARTIAL_CANCELED",
+      "balance": 7480,
+      "refunded": 3980
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "ersa",
+    "order": "GB-E03D356446",
+    "scenario": "full",
+    "stage": "approved",
+    "paid": 11460,
+    "refund": 0,
+    "balance": 11460,
+    "reference": "LOCAL-GB-E03D356446",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-B91C5EAC38BA08153208",
+      "approvalKey": "VT-70D9C9913CCD876F7390",
+      "transactionKey": "VT-70D9C9913CCD876F7390",
+      "status": "DONE",
+      "balance": 11460,
+      "refunded": 0
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "ersa",
+    "order": "GB-E03D356446",
+    "scenario": "full",
+    "stage": "full",
+    "paid": 11460,
+    "refund": 11460,
+    "balance": 0,
+    "reference": "LOCAL-GB-E03D356446",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-B91C5EAC38BA08153208",
+      "approvalKey": "VT-70D9C9913CCD876F7390",
+      "transactionKey": "VT-D2383FEA37ED4965B096",
+      "status": "CANCELED",
+      "balance": 0,
+      "refunded": 11460
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "ersa",
+    "order": "GB-166B67CE7F",
+    "scenario": "partial",
+    "stage": "approved",
+    "paid": 11460,
+    "refund": 0,
+    "balance": 11460,
+    "reference": "LOCAL-GB-166B67CE7F",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-B2FB0727ED392AC0AEBD",
+      "approvalKey": "VT-148529028B5D603EA789",
+      "transactionKey": "VT-148529028B5D603EA789",
+      "status": "DONE",
+      "balance": 11460,
+      "refunded": 0
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  },
+  {
+    "brand": "ersa",
+    "order": "GB-166B67CE7F",
+    "scenario": "partial",
+    "stage": "partial",
+    "paid": 11460,
+    "refund": 3980,
+    "balance": 7480,
+    "reference": "LOCAL-GB-166B67CE7F",
+    "provider": {
+      "source": "가상 PG",
+      "paymentKey": "VP-B2FB0727ED392AC0AEBD",
+      "approvalKey": "VT-148529028B5D603EA789",
+      "transactionKey": "VT-A2A0C93E137BFE1AAF6C",
+      "status": "PARTIAL_CANCELED",
+      "balance": 7480,
+      "refunded": 3980
+    },
+    "checkedWidths": [
+      390,
+      1440
+    ]
+  }
+]

@@ -3,6 +3,7 @@
 from collections import defaultdict
 from datetime import date
 import hashlib, json, secrets
+import virtual_pg
 from commerce import DispatchChanged, field, integer, now, require
 
 
@@ -277,7 +278,7 @@ def decide(store, c, o, d):
             need[k] += l["qty"] * n
     o["need"] = dict(need)
     if diff:
-        o["refunds"].append(
+        virtual_pg.refund(store, c, o,
             dict(
                 kind="대체 차액", amount=diff, time=now(), proposal=p["id"], restored={}
             )

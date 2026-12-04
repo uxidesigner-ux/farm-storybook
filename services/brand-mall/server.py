@@ -614,6 +614,7 @@ def dispatch(store, c, path, d, sid):
                 "id": oid,
             }
         if path == "admin/data":
+            virtual_ledgers = {row["order"]: row for row in store.all(c, "virtual-pg")}
             orders = store.all(c, "order")
             cohorts = [
                 {
@@ -678,6 +679,7 @@ def dispatch(store, c, path, d, sid):
                 orders=[
                     {
                         **store.masked(o, True),
+                        "virtualLedger": virtual_ledgers.get(o["id"]),
                         "shipReview": ff.needs_ship_date(o),
                         "profit": store.profit(o),
                     }

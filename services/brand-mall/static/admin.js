@@ -51,6 +51,29 @@ const fieldGroup = (heading, fields) =>
   `<fieldset class="admin-field-group"><legend>${esc(heading)}</legend><div class="fields two">${fields.join("")}</div></fieldset>`;
 const hidden = (k, v) =>
   '<input type="hidden" name="' + k + '" value="' + esc(v) + '">';
+function virtualLedger(o) {
+  const pg = o.virtualLedger;
+  if (!o.virtualPayment && !pg) return "";
+  if (!o.virtualPayment || !pg?.transactions?.length)
+    return fold("가상 PG 원장", "<p>승인 기록이 누락되어 주문과 가상 PG 원장을 대조할 수 없습니다.</p>");
+  const rows = pg.transactions.map(tx =>
+    `<li><b>${esc(tx.kind)} · ${money(tx.amount)}</b><br><span>${esc(tx.key)}</span></li>`
+  ).join("");
+  const summary = [
+    ["order", "주문번호", pg.order], ["paymentKey", "결제번호", pg.paymentKey],
+    ["paid", "승인액", money(pg.paid)], ["refund", "누적 환불", money(pg.refunded)],
+    ["balance", "잔액", money(pg.balance)],
+  ].map(([key, label, value]) =>
+    `<div class="pair"><dt>${label}</dt><dd data-ledger="${key}">${esc(value)}</dd></div>`
+  ).join("");
+  const refund = o.refunds.reduce((sum, r) => sum + r.amount, 0);
+  const matches = pg.order === o.id && pg.brand === o.brand && pg.currency === "KRW"
+    && pg.paid === o.total && pg.refunded === refund && pg.balance === o.total - refund
+    && pg.paymentKey === o.virtualPayment.paymentKey && pg.transactions[0]?.key === o.virtualPayment.approvalKey
+    && pg.transactions.at(-1)?.key === o.virtualPayment.transactionKey && pg.transactions.length === o.refunds.length + 1
+    && o.refunds.every((r, i) => pg.transactions[i + 1].key === r.transactionKey && pg.transactions[i + 1].amount === r.amount);
+  return fold("가상 PG 원장", `<p data-ledger-match>${matches ? "주문과 원장의 거래번호·금액이 일치합니다." : "거래 내역이 다릅니다. 주문과 원장을 확인해 주세요."}</p><dl class="payment-amounts pg-ledger">${summary}</dl><ol class="pg-transactions">${rows}</ol>`);
+}
 function oneOrder(o, cfg, items, ledger) {
   const record = claimRecord(o);
   const row = o.lines
@@ -194,7 +217,7 @@ function oneOrder(o, cfg, items, ledger) {
     <span class="order-identity"><span class="admin-status">${esc(customerStage(o))}</span>
       <b>${esc(o.id)}</b><small>${esc(db.catalog.themes[o.brand]?.[0] || "브랜드몰")} · ${esc(date(o.created))}</small></span>
     <strong>${esc(amount)}</strong></summary>`;
-  const body = record + fold("결제·환불 내역", paymentAmounts(o)) + orderWork(o,ledger) +
+  const body = record + fold("결제·환불 내역", paymentAmounts(o)) + virtualLedger(o) + orderWork(o,ledger) +
       actions +
       dispatchPanel +
       (record

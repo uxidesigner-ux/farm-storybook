@@ -97,6 +97,10 @@ class Fulfillment(unittest.TestCase):
         self.assertEqual(sum(bool(r.get("duplicate")) for r in answers), 1)
         o = self.order(oid)
         self.assertEqual([r["amount"] for r in o["refunds"]], [7910])
+        pg = self.desk()["orders"][0]["virtualLedger"]
+        self.assertEqual(pg["balance"], o["total"] - 7910)
+        self.assertEqual([tx["key"] for tx in pg["transactions"]],
+                         [o["virtualPayment"]["approvalKey"], o["refunds"][0]["transactionKey"]])
         self.assertEqual(o["lines"][0]["id"], "rocket")
         self.assertEqual(self.caps()["tomato"], before["tomato"])
         self.assertEqual(self.caps()["rocket"], before["rocket"] - 1)

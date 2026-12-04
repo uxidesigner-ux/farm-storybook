@@ -60,6 +60,13 @@ export function paymentAmounts(order) {
       ["providerBalance", "PG 확인 잔액", money(pg.balance)],
     );
   }
+  if (order.virtualPayment && !pg) {
+    fields.push(
+      ["paymentKey", "가상 PG 결제번호", order.virtualPayment.paymentKey],
+      ["approvalKey", "가상 PG 승인 거래번호", order.virtualPayment.approvalKey],
+      ["transactionKey", "가상 PG 최근 거래번호", order.virtualPayment.transactionKey],
+    );
+  }
   return '<dl class="payment-amounts">' + fields.map(([key, label, value]) =>
     '<div class="pair"><dt>' + label + '</dt><dd data-payment="' + key + '">' + esc(value) + '</dd></div>'
   ).join("") + '</dl>' + (pg && pg.balance !== order.total - refunded

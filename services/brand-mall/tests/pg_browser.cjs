@@ -72,6 +72,42 @@ async function lockRun(dir) {
   return lock;
 }
 
+async function checkoutInStore(page, root, sku, expected) {
+  await page.goto(root + "#shop");
+  const add = page.locator('.tileadd[data-add="' + sku + '"]').first();
+  await add.click();
+  await add.click();
+  await page.locator('.mast a[href="#cart"]').click();
+  await page.locator("[data-go-checkout]").click();
+  const form = page.locator("#checkout");
+  for (const [key, value] of Object.entries({
+    zip: "04524", name: "검수 고객", phone: "01000000000", address: "시험 수령지 101",
+  })) await form.locator('[name="' + key + '"]').fill(value);
+  await form.locator("[name=agree]").check();
+  const pay = form.locator("[type=submit]");
+  assert((await pay.innerText()).includes(won(expected)), "결제 버튼 금액");
+  if (page.viewportSize().width < 600) await pay.tap();
+  else await pay.click();
+  return page.locator(".receipt h2").innerText();
+}
+
+async function operatorOrder(page, base, id) {
+  await page.goto(base + "/admin");
+  await page.reload();
+  await chooseAdminMenu(page, "주문");
+  const row = page.locator('#orderlist > details[data-fold-key="' + id + '"]');
+  await row.locator(":scope > summary").click();
+  return row;
+}
+
+async function submitAndCheck(form, path) {
+  const [res] = await Promise.all([
+    form.page().waitForResponse(r => r.url().endsWith("/api/" + path)),
+    form.locator("[type=submit]").click(),
+  ]);
+  assert(res.ok(), path + " " + (res.ok() ? "" : await res.text()));
+}
+
 async function verify() {
   const ready = Object.entries(brands).filter(([brand]) => !external || (
     config(brand, "CLIENT_KEY").startsWith("test_ck_") &&
@@ -120,9 +156,10 @@ async function verify() {
     admin.on("pageerror", e => errors.push(e.message));
     await api(admin, "auth", { mode: "operator", password: fs.readFileSync(path.join(dir, "operator.key"), "utf8").trim() });
     for (const [brand, sku] of ready) {
-      const customer = await browser.newPage({ storageState: state.sessions[brand] });
+      const customer = await browser.newPage({ storageState: state.sessions[brand], hasTouch: true });
       customer.on("pageerror", e => errors.push(e.message));
       for (const kind of ["full", "partial"]) {
+        await customer.setViewportSize({ width: kind === "full" ? 390 : 1440, height: 900 });
         const cart = { [sku]: 2 };
         const q = await api(customer, "quote", { cart, storefront: brand });
         if (external && !state.sessions[brand]) {
@@ -130,10 +167,11 @@ async function verify() {
           save(manifest, state);
         }
         const paid = q.total;
-        const { id } = await api(customer, "checkout", {
+        const root = base + "/stores/" + brand + "/";
+        const id = !external ? await checkoutInStore(customer, root, sku, paid) : (await api(customer, "checkout", {
           cart, expected: paid, review: q.review, storefront: brand, agree: true, method: "mock",
           attempt: state.nonce + "-" + brand + "-" + kind, name: "검수 고객", phone: "01000000000", zip: "04524", address: "시험 수령지 101",
-        });
+        })).id;
         const order = (await api(customer, "order", { id, storefront: brand })).order;
         assert(order.brand === brand && order.total === paid, "주문 금액 또는 브랜드가 변경되었습니다.");
         let pg;
@@ -151,6 +189,28 @@ async function verify() {
             Object.assign(expected, { paymentKey: pg.paymentKey, approvalKey: pg.approvalKey, transactionKey: pg.transactionKey,
               providerRefund: won(paid - pg.balance), providerBalance: won(pg.balance) });
           }
+          let ledger;
+          if (!external) {
+            const response = await api(admin, "admin/data", {});
+            ledger = response.orders.find(o => o.id === id).virtualLedger;
+            assert.equal(ledger.order, id);
+            assert.equal(ledger.brand, brand);
+            assert.equal(ledger.currency, "KRW");
+            assert.equal(ledger.paid, paid);
+            assert.equal(ledger.refunded, refund);
+            assert.equal(ledger.balance, paid - refund);
+            assert.equal(ledger.status, refund === 0 ? "DONE" : refund === paid ? "CANCELED" : "PARTIAL_CANCELED");
+            assert.deepEqual(ledger.transactions.map(t => [t.kind, t.amount]),
+              refund ? [["승인", paid], ["환불", refund]] : [["승인", paid]]);
+            assert.equal(new Set(ledger.transactions.map(tx => tx.key)).size, ledger.transactions.length);
+            Object.assign(expected, { paymentKey: ledger.paymentKey, approvalKey: ledger.transactions[0].key,
+              transactionKey: ledger.transactions.at(-1).key });
+            if (refund) {
+              const approved = records.find(r => r.order === id && r.stage === "approved").provider;
+              assert.equal(approved.paymentKey, ledger.paymentKey);
+              assert.equal(approved.approvalKey, ledger.transactions[0].key);
+            }
+          }
           for (const width of [390, 1440]) {
             for (const page of [customer, admin]) {
               await page.setViewportSize({ width, height: 900 });
@@ -160,13 +220,19 @@ async function verify() {
                 await page.getByRole("link", { name: "결제·환불 내역", exact: true }).click();
                 panel = page.locator(".payment-amounts");
               } else {
-                await page.goto(base + "/admin");
-                await page.reload();
-                await chooseAdminMenu(page, "주문");
-                const row = page.locator('#orderlist > details[data-fold-key="' + id + '"]');
-                await row.locator(":scope > summary").click();
+                const row = await operatorOrder(page, base, id);
+                if (!external) {
+                  await row.getByText("가상 PG 원장", { exact: true }).click();
+                  assert.match(await row.locator("[data-ledger-match]").innerText(), /일치합니다/);
+                  const pgPanel = row.locator(".pg-ledger");
+                  for (const [key, value] of Object.entries({ order: id, paymentKey: ledger.paymentKey,
+                    paid: won(paid), refund: won(refund), balance: won(paid - refund) })) {
+                    assert.equal(await pgPanel.locator('[data-ledger="' + key + '"]').innerText(), value);
+                  }
+                  assert.deepEqual(await row.locator(".pg-transactions li span").allTextContents(), ledger.transactions.map(t => t.key));
+                }
                 await row.getByText("결제·환불 내역", { exact: true }).click();
-                panel = row.locator(".payment-amounts");
+                panel = row.locator(".payment-amounts:not(.pg-ledger)");
               }
               await panel.waitFor();
               const fields = await panel.locator("[data-payment]").evaluateAll(rows =>
@@ -180,7 +246,9 @@ async function verify() {
             source: "Toss test API", status: pg.status, balance: pg.balance, refunds: pg.amounts,
             paymentKeyHash: fingerprint(pg.paymentKey), approvalKeyHash: fingerprint(pg.approvalKey),
             transactionKeyHash: fingerprint(pg.transactionKey),
-          } : null;
+          } : { source: "가상 PG", paymentKey: ledger.paymentKey, approvalKey: ledger.transactions[0].key,
+            transactionKey: ledger.transactions.at(-1).key, status: ledger.status, balance: ledger.balance,
+            refunded: ledger.refunded };
           const existing = records.findIndex(r => r.order === id && r.stage === stage);
           if (existing >= 0) records.splice(existing, 1);
           records.push({ brand, order: id, scenario: kind, stage, paid, refund, balance: paid - refund,
@@ -199,9 +267,15 @@ async function verify() {
         const amount = kind === "full" ? paid : q.lines[0].price;
         if (!order.refunds.length) {
           if (!order.claims.some(r => !r.resolved)) {
-            await api(customer, "customer-action", { id, storefront: brand, action: "claim", reason: "출고 전 취소" });
+            await customer.goto(root + "#order/" + id);
+            await customer.getByText("출고 전 주문 취소 요청", { exact: true }).click();
+            await submitAndCheck(customer.locator("#claim"), "customer-action");
           }
-          await api(admin, "admin/action", { id, action: "refund", amount, units: { [sku]: kind === "full" ? 2 : 1 } });
+          const row = await operatorOrder(admin, base, id);
+          const form = row.locator('form[data-op="action"]').filter({ has: admin.locator('input[value="refund"]') });
+          await form.locator("[name=amount]").fill(String(amount));
+          await form.locator('[name="unit_' + sku + '"]').fill(kind === "full" ? "2" : "1");
+          await submitAndCheck(form, "admin/action");
         } else {
           assert.deepEqual(order.refunds.map(r => r.amount), [amount], "검수 주문의 기존 환불 금액 불일치");
         }
@@ -215,7 +289,7 @@ async function verify() {
     }
     assert.deepEqual(errors, []);
     assert.equal(ready.length, Object.keys(brands).length, "일부 브랜드의 PG 검수가 대기 중입니다.");
-    console.log(external ? "PASS Toss test API + customer + operator" : "PASS local customer + operator; PG not tested", records.length, "order states");
+    console.log(external ? "PASS Toss test API + customer + operator" : "PASS virtual PG + customer + operator", records.length, "order states");
   } finally {
     if (browser) await browser.close();
     if (server) server.kill();

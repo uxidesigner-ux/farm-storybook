@@ -680,7 +680,7 @@ export function checkout(q) {
       "</dl>" +
       '<p><a class="textlink" target="_blank" rel="noopener" href="#agreement/'+esc(q.policyVersion)+'">판매자·구매 조건 및 개인정보 처리방침 (새 창)</a></p>' +
       select("결제수단", "method", [
-        ["mock", "모의 카드 승인"],
+        ["mock", "가상 PG 카드 승인"],
         ["fail", "결제 실패 시험"],
       ]) +
       fold(

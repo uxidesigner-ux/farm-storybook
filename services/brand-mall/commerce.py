@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
 import publication
+import virtual_pg
 from refunds import item_return, settlement
 from catalog import (
     CATEGORY,
@@ -663,7 +664,7 @@ class CommerceAdapter:
         if d.get("method") == "fail":
             self.log(c, "payment_failed", sid)
             return {
-                "failed": "모의 결제 승인이 거절됐습니다. 입력 내용은 보관했습니다. 모의 카드 승인을 선택해 다시 시도하세요."
+                "failed": "모의 결제 승인이 거절됐습니다. 입력 내용은 보관했습니다. 가상 PG 카드 승인을 선택해 다시 시도하세요."
             }
         require(d.get("method") in ("mock", "channel"), "결제수단을 확인해 주세요.")
         oid = "GB-" + secrets.token_hex(5).upper()
@@ -737,6 +738,8 @@ class CommerceAdapter:
             origin = self.get(c, "order", d["offer"])
             origin["offer"]["redeemed"] = oid
             self.put(c, "order", origin["id"], origin)
+        if channel == "brand":
+            o["virtualPayment"] = virtual_pg.approve(self, c, o)
         self.put(c, "order", oid, o)
         self.put(c, "cfg", "store", cfg)
         self.put(c, "attempt", key, oid)
@@ -995,7 +998,7 @@ class CommerceAdapter:
                     kind = "반품 분할 환불" if installment else "상품 반품"
                 else:
                     kind = "출고 전 취소" if applied else "금액 보상"
-                o["refunds"].append(
+                virtual_pg.refund(self, c, o,
                     dict(
                         kind=kind,
                         amount=amount,
