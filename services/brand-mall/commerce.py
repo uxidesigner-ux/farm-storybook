@@ -537,10 +537,9 @@ class CommerceAdapter:
             for k, n in p["parts"].items():
                 need[k] = need.get(k, 0) + n * qty
         for k, n in need.items():
-            require(
-                n <= self.stock(cfg, {"paused": False, "parts": {k: 1}}, channel),
-                "같은 구성품의 남은 수량을 초과했습니다. 장바구니 수량을 줄여 주세요.",
-            )
+            if n > self.stock(cfg, {"paused": False, "parts": {k: 1}}, channel):
+                crop = self.get(c, "sku", COMPONENTS[k])
+                raise ValueError(crop["name"] + "의 남은 수량을 초과했습니다. 장바구니 수량을 줄여 주세요.")
         subtotal = sum(l["qty"] * l["price"] for l in lines)
         fee = cfg["shipping"] if subtotal < cfg["free"] else 0
         return dict(
@@ -671,7 +670,7 @@ class CommerceAdapter:
             "수령인 이름과 연락처를 확인해 주세요.",
         )
         require(
-            re.fullmatch(r"\d{5}", z) and len(addr) >= 5,
+            re.fullmatch(r"[0-9]{5}", z) and len(addr) >= 5,
             "우편번호 5자리와 도로명 주소를 확인해 주세요.",
         )
         require(

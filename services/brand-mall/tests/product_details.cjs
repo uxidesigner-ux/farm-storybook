@@ -481,7 +481,7 @@ let browser;
   );
   await p.locator("[data-shipping-info]").click();
   assert(await p.locator("#shippingFacts details[open]").isVisible());
-  await p.locator(".product-kicker [data-jump]").click();
+  await p.getByRole("button", { name: "구매 후기", exact: true }).click();
   await p.getByText("아직 공개된 사용 기록이 없습니다.", { exact: true }).waitFor();
   await p.locator("#farmSource [data-inquiry-open]").click();
   assert.equal(await p.locator(":focus").getAttribute("name"), "detail");

@@ -1,0 +1,62 @@
+[
+  {
+    "brand": "gounbat",
+    "width": 360,
+    "products": 12
+  },
+  {
+    "brand": "gounbat",
+    "width": 390,
+    "products": 12
+  },
+  {
+    "brand": "gounbat",
+    "width": 1440,
+    "products": 12
+  },
+  {
+    "brand": "onari",
+    "width": 360,
+    "products": 12
+  },
+  {
+    "brand": "onari",
+    "width": 390,
+    "products": 12
+  },
+  {
+    "brand": "onari",
+    "width": 1440,
+    "products": 12
+  },
+  {
+    "brand": "hecale",
+    "width": 360,
+    "products": 12
+  },
+  {
+    "brand": "hecale",
+    "width": 390,
+    "products": 12
+  },
+  {
+    "brand": "hecale",
+    "width": 1440,
+    "products": 12
+  },
+  {
+    "brand": "ersa",
+    "width": 360,
+    "products": 12
+  },
+  {
+    "brand": "ersa",
+    "width": 390,
+    "products": 12
+  },
+  {
+    "brand": "ersa",
+    "width": 1440,
+    "products": 12
+  }
+]

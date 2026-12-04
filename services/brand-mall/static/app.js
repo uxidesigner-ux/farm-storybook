@@ -15,6 +15,7 @@ import {
   storeSlug,
   storageKey,
   toast,
+  clearToast,
   track,
   wrap,
   theme,
@@ -131,23 +132,19 @@ function finishCheckout(snapshot, id) {
   saved();
   go("complete/" + id);
 }
-function zipCheck(el) {
+function zipCheck(el, finished = false) {
   if (!el) return;
-  const v = el.value,
-    denied =
-      v.length === 5 && db.catalog.config.blocked.some((s) => v.startsWith(s));
-  el.setCustomValidity(
-    denied ? "이 우편번호로는 배송할 수 없습니다." : "",
-  );
+  const value = el.value;
+  const complete = /^[0-9]{5}$/.test(value);
+  const blocked = complete && db.catalog.config.blocked.some(prefix => value.startsWith(prefix));
+  const error = blocked ? "배송 제외 지역입니다. 다른 수령지를 입력해 주세요."
+    : value && !complete ? "우편번호는 숫자 5자리로 입력해 주세요." : "";
+  el.setCustomValidity(error);
   const hint = $("#zipcheck");
   if (hint) {
-    hint.classList.toggle("warn", denied);
-    hint.textContent =
-      v.length !== 5
-        ? ""
-        : denied
-          ? "배송 제외 지역입니다. 다른 수령지를 입력해 주세요."
-          : "배송 가능한 우편번호입니다.";
+    const typing = !finished && /^[0-9]{1,4}$/.test(value);
+    hint.classList.toggle("warn", !typing && Boolean(error));
+    hint.textContent = typing ? "" : error || (complete ? "배송 가능한 우편번호입니다." : "");
   }
 }
 function errorAt(el, msg) {
@@ -169,6 +166,7 @@ async function render(refresh = false) {
     [page, id] = route().split("/");
   const main = $("#main");
   const changed = current !== route();
+  if (changed && $("#toast").dataset.context === "cart-add") clearToast();
   const openDescription =
     !current &&
     page === "item" &&
@@ -446,7 +444,7 @@ async function readReviews(button) {
   try {
     const data = await api("reviews", { sku: button.dataset.reviews });
     output.innerHTML = data.rows.length
-      ? data.rows.map((review) => "<p>" + esc(review.body) + "</p>").join("")
+      ? "<strong>구매 후기 " + data.rows.length + "건</strong>" + data.rows.map((review) => "<p>" + esc(review.body) + "</p>").join("")
       : "아직 공개된 사용 기록이 없습니다.";
     button.hidden = true;
   } catch {
@@ -615,6 +613,9 @@ document.addEventListener("click", async (event) => {
       $(".gallery").innerHTML = gallery(sku(route().split("/")[1]), i);
       $('.gallery [data-photo="' + i + '"]').focus({ preventScroll: true });
     } else if (b.dataset.filter) {
+      const search = $("#shopSearch");
+      db.shopQuery = search.elements.query.value.trim();
+      db.shopSort = search.elements.sort.value;
       db.filter = b.dataset.filter;
       $("#main").innerHTML = shop();
       $('#main [data-filter="' + db.filter + '"]').focus();
@@ -624,8 +625,7 @@ document.addEventListener("click", async (event) => {
       if (id) {
         const currentQuantity = db.cart[id];
         if (!currentQuantity) return;
-        const max = Math.min(sku(id).stock, sku(id).limit);
-        if (n > 0 && currentQuantity >= max) return;
+        if (n > 0 && !purchaseAllowance(sku(id)).limit) return;
         db.cart[id] = Math.max(1, currentQuantity + n);
         saved();
         await render(true);
@@ -648,12 +648,18 @@ document.addEventListener("click", async (event) => {
             " 담았어요. 이 상품은 총 " +
             db.cart[b.dataset.add] +
             saleUnit(b.dataset.add) +
-            " 담겨 있어요.",
+            " 담겨 있어요.", "cart-add",
         );
     } else if (b.dataset.remove) {
+      const rows = [...document.querySelectorAll(".cartrow [data-remove]")];
+      const index = rows.indexOf(b);
       delete db.cart[b.dataset.remove];
       saved();
-      render(true);
+      await render(true);
+      if (route() === "cart" && index >= 0) {
+        const remaining = document.querySelectorAll(".cartrow [data-remove]");
+        (remaining[Math.min(index, remaining.length - 1)] || $('.empty a[href="#shop"]'))?.focus();
+      }
     } else if (b.hasAttribute("data-clear-offer")) {
       sessionStorage.removeItem(storageKey("harvest-offer"));
       resetAttempt();
@@ -735,6 +741,9 @@ document.addEventListener("change", (e) => {
     $(".admin-section").innerHTML = adminSection(adminData);
     $("#capWeek").focus({ preventScroll: true });
   }
+});
+document.addEventListener("focusout", (e) => {
+  if (e.target.matches("#checkout [name=zip]")) zipCheck(e.target, true);
 });
 document.addEventListener("input", (e) => {
   if (e.target.matches("#itemReturn [name=quantity]"))

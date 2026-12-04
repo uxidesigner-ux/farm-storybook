@@ -258,7 +258,7 @@ class Flow(unittest.TestCase):
         self.buy({"tablebox": 1})
         with self.assertRaisesRegex(ValueError, "수량"):
             self.a.call("checkout", **p)
-        with self.assertRaisesRegex(ValueError, "구성품"):
+        with self.assertRaisesRegex(ValueError, "대추방울토마토.*남은 수량"):
             self.a.call("quote", cart={"tomato": 1, "tablebox": 1})
 
     def test_03_payment_failure_retry_idempotent(self):
@@ -306,7 +306,7 @@ class Flow(unittest.TestCase):
 
     def test_07_address_invalid_and_excluded(self):
         p = self.payload()
-        for z in ["12", "63000"]:
+        for z in ["12", "12A45", "１２３４５", "63000"]:
             with self.assertRaises(ValueError):
                 self.a.call("checkout", **dict(p, zip=z))
         self.assertEqual(self.a.call("orders")["orders"], [])

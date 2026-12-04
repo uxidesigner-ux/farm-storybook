@@ -129,6 +129,7 @@ export function recover(member) {
       field() +
       submit("확인 코드 요청") +
       "</form>" +
+      (!member ? '<p>구매자 이메일을 남기지 않았다면 주문한 상점과 주문 날짜를 적어 문의해 주세요. ' + link("help", "주문 조회 문의하기", "textlink") + "</p>" : "") +
       fold(
         "확인 코드 입력",
         '<form id="recoveryRedeem">' +
@@ -151,8 +152,7 @@ export function recover(member) {
             : "") +
           submit(member ? "비밀번호 변경" : "내 주문 열기") +
           "</form>",
-      ) +
-      link("help", "구매자 이메일을 남기지 않으셨나요? 문의하기", "textlink"),
+      ) + (member ? link("help", "계정 복구 문의하기", "textlink") : ""),
   );
 }
 export function showSecret(result) {

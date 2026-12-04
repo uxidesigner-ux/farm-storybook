@@ -2847,3 +2847,60 @@ html[data-brand="ersa"] .popular-shelf {
 .pd-source dl, .pd-source p { overflow-wrap: anywhere; }
 .pd-source .producer-story { white-space: pre-line; }
 .pd-source .textlink, .item-origin .textlink { min-height: 44px; }
+
+/* Keep identity and price together before the gallery in the mobile reading order. */
+.detail .detailgrid.buybox {
+  display: grid;
+  grid-template-areas: "gallery intro" "gallery facts";
+  grid-template-rows: auto 1fr;
+  gap: 0 clamp(26px, 4.5vw, 60px);
+  padding: 0;
+  align-items: start;
+}
+.detailgrid > .gallery { grid-area: gallery; min-width: 0; }
+.purchase-intro { grid-area: intro; min-width: 0; }
+.purchase-details { grid-area: facts; min-width: 0; }
+.merch-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 14px 0;
+  padding: 12px 16px;
+  background: var(--paper);
+}
+.buybox .merch-facts .pair { display: grid; gap: 2px; padding: 0; border: 0; }
+.merch-facts dt { font-size: 13px; color: var(--muted); }
+.merch-facts dd { margin: 0; font-weight: 700; text-align: left; }
+.detail .producthero.leaf-frame { aspect-ratio: 1; }
+.detail .producthero.leaf-study img { object-fit: contain; }
+.gallery-note { margin: 0; padding: 12px 16px; background: var(--paper); font-size: 14px; }
+.gallery-note p { margin: 4px 0 0; }
+.cardphoto.with-leaf { position: relative; background: white; }
+.cardphoto.with-leaf > img { width: 80%; object-fit: contain; }
+.cardphoto .leaf-crop {
+  position: absolute;
+  inset: auto 3% 5% auto;
+  width: 34%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #fff;
+}
+.leaf-crop img { width: 100%; height: 100%; object-fit: cover; scale: 1.35; }
+[data-brand="ersa"] :is(.mobilebuy, .purchase-buttons, .cart-action, #itemDialog, #checkout) .btn.primary {
+  color: #fff;
+  background: #242424;
+}
+[data-brand="ersa"] :is(.mobilebuy, .purchase-buttons, .cart-action, #itemDialog, #checkout) .btn.primary:enabled:is(:hover, :focus-visible) { background: #444; }
+@media (max-width: 700px) {
+  .detail .detailgrid.buybox { display: block; }
+  .purchase-intro, .purchase-details { padding-inline: 16px; }
+  .purchase-intro { padding-block: 8px 10px; }
+  .purchase-intro .product-kicker { min-height: 32px; }
+  .purchase-intro .merch-facts { margin: 8px 0 0; }
+}
+.purchase-intro .product-kicker { justify-content: flex-start; margin-bottom: 6px; }
+.purchase-intro .product-kicker small { color: var(--muted); font-size: 13px; }
+.item-tools { display: flex; gap: 12px; align-items: center; }
+.item-tools .textlink { min-height: 44px; }

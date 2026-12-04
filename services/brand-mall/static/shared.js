@@ -299,33 +299,27 @@ export function purchaseHeading(title, lines, brand = db.catalog.config.theme) {
 export const saleUnit = (id) =>
   Object.values(db.catalog.components).includes(id) ? "팩" : "상자";
 export function purchaseAllowance(p) {
-  let limit = Math.max(0, Math.min(p.stock, p.limit) - (db.cart[p.id] || 0));
-  let reason = limit
-    ? ""
-    : p.stock
-      ? "이 상품의 예약 가능 수량을 모두 담았습니다."
-      : "이번 예약이 마감되었습니다.";
+  const inCart = db.cart[p.id] || 0;
+  let maximum = Math.min(p.stock, p.limit);
+  let reason = p.stock ? "이 상품의 예약 가능 수량을 모두 담았습니다." : "이번 예약이 마감되었습니다.";
   const stock = db.catalog.componentStock;
-  if (!stock) return { limit, reason };
-  const used = {};
-  for (const [id, quantity] of Object.entries(db.cart)) {
-    for (const part of sku(id)?.contents || []) {
-      used[part.id] = (used[part.id] || 0) + quantity * part.count;
+  if (stock) {
+    for (const part of p.contents || []) {
+      if (!Number.isFinite(stock[part.id])) continue;
+      let remaining = stock[part.id];
+      for (const [id, count] of Object.entries(db.cart)) {
+        if (id === p.id) continue;
+        const shared = sku(id)?.contents?.find(row => row.id === part.id);
+        if (shared) remaining -= shared.count * count;
+      }
+      const capacity = Math.max(0, Math.floor(remaining / part.count));
+      if (capacity < maximum) {
+        maximum = capacity;
+        reason = (part.name || sku(part.id)?.name || "구성품") + "의 예약 수량을 다른 상품과 함께 모두 담았습니다.";
+      }
     }
   }
-  for (const part of p.contents || []) {
-    const capacity = Math.max(
-      0,
-      Math.floor((stock[part.id] - (used[part.id] || 0)) / part.count),
-    );
-    if (capacity < limit) {
-      limit = capacity;
-      reason = limit
-        ? ""
-        : part.name + "의 예약 수량을 장바구니에 모두 담았습니다.";
-    }
-  }
-  return { limit, reason };
+  return { maximum, limit: Math.max(0, maximum - inCart), reason: inCart >= maximum ? reason : "" };
 }
 export function packDescription(p) {
   const unit = saleUnit(p.id);
@@ -357,7 +351,7 @@ export function purchaseLine(
 ) {
   const unit = saleUnit(p.id);
   const composition = packDescription(p);
-  const max = editable ? Math.min(p.stock, p.limit) : 0;
+  const { maximum: max, reason } = editable ? purchaseAllowance(sku(p.id)) : {};
   const title = editable
     ? link("item/" + p.id, esc(p.name), "plain")
     : esc(p.name);
@@ -365,10 +359,17 @@ export function purchaseLine(
   const controls = editable
     ? `<div class="line-controls">${qty(p.qty, max, p.id)}<span>${unit}</span></div>`
     : `<span class="line-quantity">주문 수량 ${p.qty}${unit}</span>`;
-  return `<div class="purchase-line ${variant}" data-purchase-sku="${esc(p.id)}"><div class="thumb">${productPhoto(p, { brand, decorative: true })}</div><div class="line-info"><strong>${title}</strong><span class="line-composition">${composition}</span>${controls}${returned > 0 ? `<span class="line-quantity">환불 수량 ${returned}${unit} · 남은 수량 ${Math.max(0, p.qty - returned)}${unit}</span>` : ""}${editable && p.qty > max ? '<p class="warn">예약 수량을 줄이거나 삭제해 주세요.</p>' : ""}</div><div class="line-end">${editable ? `<button type="button" data-remove="${esc(p.id)}" aria-label="${esc(p.name)} 삭제">${icon("close", 16)}</button>` : ""}<b>${amount}</b></div></div>`;
+  return `<div class="purchase-line ${variant}" data-purchase-sku="${esc(p.id)}"><div class="thumb">${productPhoto(p, { brand, decorative: true })}</div><div class="line-info"><strong>${title}</strong><span class="line-composition">${composition}</span>${controls}${returned > 0 ? `<span class="line-quantity">환불 수량 ${returned}${unit} · 남은 수량 ${Math.max(0, p.qty - returned)}${unit}</span>` : ""}${editable && p.qty >= max && reason ? `<p class="line-limit">${esc(reason)}</p>` : ""}${editable && p.qty > max ? '<p class="warn">예약 수량을 줄이거나 삭제해 주세요.</p>' : ""}</div><div class="line-end">${editable ? `<button type="button" data-remove="${esc(p.id)}" aria-label="${esc(p.name)} 삭제">${icon("close", 16)}</button>` : ""}<b>${amount}</b></div></div>`;
 }
-export function toast(msg) {
+export function clearToast() {
+  clearTimeout(toast.timer);
   const el = $("#toast");
+  el.classList.remove("show");
+  el.textContent = "";
+}
+export function toast(msg, context = "") {
+  const el = $("#toast");
+  el.dataset.context = context;
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toast.timer);

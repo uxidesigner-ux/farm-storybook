@@ -162,17 +162,19 @@ export function updateCardAvailability() {
 }
 function card(p, popular = false) {
   const target = "#item/" + p.id;
-  const description = shelfLine(p, db.catalog.config.theme);
+  const brand = db.catalog.config.theme;
+  const description = brand === "onari" && p.id === "tomato" ? "간식으로 " + p.portion : shelfLine(p, brand);
+  const leaf = brand === "ersa" && ["rocket","butterhead","romaine","spinach","kale","pakchoi","basil"].includes(p.id);
   const { label, reason, count, disabled } = cartAction(p);
   return `<article class="${popular ? "product popular-product" : "product"}">
-    <a class="${popular ? "popular-link" : "cardlink"}" href="${target}" aria-label="${esc(p.name)} 상품 보기"><div class="cardphoto">${productPhoto(p, { decorative: true })}</div></a>
+    <a class="${popular ? "popular-link" : "cardlink"}" href="${target}" aria-label="${esc(p.name)} 상품 보기"><div class="cardphoto${leaf ? " with-leaf" : ""}">${productPhoto(p, { decorative: true })}${leaf ? `<span class="leaf-crop" aria-hidden="true">${storyPhoto(p, "raw", "", false)}</span>` : ""}</div></a>
     <div class="cardtext"><div class="card-heading"><h3><a href="${target}">${esc(p.name)}</a></h3><button type="button" class="quick-cart ${popular ? "popular-add" : "tileadd"}" data-add="${p.id}" title="${esc(label)}" aria-label="${esc(label)}" ${disabled ? "disabled" : ""}>${icon("cart", 19)}<span class="in-cart-count" aria-hidden="true" ${count ? "" : "hidden"}>${count || ""}</span></button></div>
     <div class="cardprice"><b>${money(p.price)}</b><span>${esc(p.weight)}</span></div>
     <div class="card-description">${p.id === "tablebox" && description === p.composition ? "" : `<p class="cardmeta">${esc(description)}</p>`}${p.id === "tablebox" ? `<small class="card-parts">${esc(p.composition)}</small>` : ""}<small class="card-availability" ${reason ? "" : "hidden"}>${esc(reason)}</small></div></div></article>`;
 }
 const cards = (items, popular = false) =>
   '<div class="grid-products">' + items.map(p => card(p, popular)).join("") + "</div>";
-function popularShelf() {
+function homeSelection() {
   const history = db.catalog.popularByBrand?.[db.catalog.config.theme] || [];
   const ranked = history.map(sku).filter(p => p?.stock);
   const rankedIds = new Set(ranked.map(p => p.id));
@@ -182,7 +184,11 @@ function popularShelf() {
     : ranked.length ? `최근 30일 주문 상위 ${ranked.length}종 · 브랜드 추천 ${items.length - ranked.length}종`
       : history.length ? "인기 상품 품절로 준비한 브랜드 추천 채소"
       : "브랜드가 고른 추천 채소 4종";
-  return `<section class="shelf popular-shelf" aria-labelledby="popular-title"><div class="sectitle"><div><h2 id="popular-title">지금 가장 인기 있는 상품</h2><p>${basis}</p></div></div>${cards(items, true)}</section>`;
+  const title = ranked.length >= 4 ? "지금 가장 인기 있는 상품" : ranked.length ? "주문 상위와 추천 상품" : theme()[0] + " 추천 상품";
+  return {items, basis, title};
+}
+function popularShelf({items, basis, title}) {
+  return `<section class="shelf popular-shelf" aria-labelledby="popular-title"><div class="sectitle"><div><h2 id="popular-title">${esc(title)}</h2><p>${basis}</p></div></div>${cards(items, true)}</section>`;
 }
 function orderedProducts() {
   const lead = experience().order;
@@ -193,6 +199,8 @@ function orderedProducts() {
 }
 export function home() {
   const s = experience();
+  const selection = homeSelection();
+  const catalog = orderedProducts();
   const subject = sku(s.editorialProduct || s.lead);
   const matchesPhoto =
     subject.id !== "tablebox" || (subject.contents?.length && !customPack(subject));
@@ -209,7 +217,7 @@ export function home() {
   return (
     '<section id="heroarea" aria-label="이번 계절의 상품">' +
     hero() +
-    '</section><span id="campaign-status" class="campaign-status" role="status"></span><div class="wide">' + popularShelf() + '<section class="shelf catalog-shelf"><div class="sectitle"><div><h2>' +
+    '</section><span id="campaign-status" class="campaign-status" role="status"></span><div class="wide">' + popularShelf(selection) + '<section class="shelf catalog-shelf"><div class="sectitle"><div><h2>' +
     s.shelf +
     "</h2><p>" +
     s.caption +
@@ -220,7 +228,7 @@ export function home() {
       "more",
     ) +
     "</div>" +
-    cards(orderedProducts()) +
+    cards([...catalog.filter(p => !selection.items.includes(p)), ...selection.items]) +
     '</section><section class="editorial unboxing">' +
     editorialPhoto +
     "<div><h2>" +
@@ -385,7 +393,7 @@ function conditions(p) {
           esc(originSummary(p)) + ' <button type="button" class="textlink" data-jump="farmSource">품목별 생산자 보기</button>',
         ) +
         pair("판매 상점", esc(theme()[0])) +
-        pair("허용 중량 편차", esc(p.tolerance)) +
+        (p.tolerance && !/예시|샘플/.test(p.tolerance) ? pair("허용 중량 편차", esc(p.tolerance)) : "") +
         pair(
           "크기·수량 기준",
           "원물 크기에 따라 달라지며 표시 중량으로 구성합니다.",
@@ -443,23 +451,22 @@ function conditions(p) {
   );
 }
 export function gallery(p, selected = 0) {
-  const choices = [
-    ["pack", "상품 구성"],
-    ...(customPack(p)
-      ? [["raw", "구성 원물"]]
-      : [
-          ["dish", "식탁에서"],
-          ["pack", "포장 보기"],
-          ["raw", "원물 보기"],
-        ]),
-  ];
+  const leafStudy = db.catalog.config.theme === "gounbat" && p.id === "butterhead";
+  const choices = customPack(p)
+    ? [["pack", "상품 구성"], ["raw", "구성 원물"]]
+    : [["pack", "포장 보기"], ["dish", "식탁에서"], ["raw", leafStudy ? "겉잎과 속잎" : "원물 보기"]];
   if (!choices[selected]) selected = 0;
   const render = ([role, label], thumb = false) =>
     role === "pack"
       ? productPhoto(p, { big: !thumb, priority: !thumb, decorative: thumb })
       : storyPhoto(p, role, thumb ? "" : p.name + " · " + label, !thumb, !thumb);
-  return `<figure class="producthero">${render(choices[selected])}</figure>
-    <div class="gallerytabs" aria-label="상품 사진">${choices.map((choice, i) => `<button data-photo="${i}" aria-pressed="${i === selected}"><span aria-hidden="true">${render(choice, true)}</span>${choice[1]}</button>`).join("")}</div>`;
+  const role = choices[selected][0];
+  const study = leafStudy && role === "raw";
+  const note = study ? `<div class="gallery-note" id="gallery-note"><strong>배치 ${esc(p.batch)} · 선별 기준</strong><p>${esc(p.criterion)}</p>${p.note && !p.note.sample ? `<p>${esc(p.note.checked)}개 중 ${esc(p.note.selected)}개 선별</p>` : ""}</div>`
+    : db.catalog.config.theme === "hecale" && p.id === "tablebox" && role === "dish"
+      ? '<p class="gallery-note" id="gallery-note">상자에는 아래 표시된 채소만 담깁니다. 소스와 곁들임은 별도로 준비해 주세요.</p>' : "";
+  return `<figure class="producthero${leafStudy ? " leaf-frame" : ""}${study ? " leaf-study" : ""}">${render(choices[selected])}</figure>
+    <div class="gallerytabs" aria-label="상품 사진">${choices.map((choice, i) => `<button data-photo="${i}" aria-pressed="${i === selected}"${i === selected && note ? ' aria-describedby="gallery-note"' : ""}><span aria-hidden="true">${render(choice, true)}</span>${choice[1]}</button>`).join("")}</div>${note}`;
 }
 function detailNavigation(variant) {
   const sections = [
@@ -489,7 +496,7 @@ function purchasePanel(p) {
     ["판매 단위", "1" + unit],
     ["중량·용량", esc(p.weight)],
     ["보관 안내", esc(p.storage)],
-    ["중량 편차", esc(p.tolerance)],
+    ...(p.tolerance && !/예시|샘플/.test(p.tolerance) ? [["중량 편차", esc(p.tolerance)]] : []),
   ];
   if (c.blocked.length)
     rows.push([
@@ -499,18 +506,23 @@ function purchasePanel(p) {
   const { limit, reason } = purchaseAllowance(p);
   const favoriteKey = storageKey("favorite-" + p.id);
   const origin = originSummary(p);
-  return `<section class="buybox" id="buy" aria-labelledby="buyTitle">
-    <div class="product-kicker"><span>${esc(p.category)}</span><button type="button" class="textlink" data-jump="feedbackBlock">구매 후기</button></div>
-    <p class="sale-method">수확 예약</p>
-    <div class="product-title"><h1 id="buyTitle">${esc(p.name)} <span>${esc(p.weight)}</span></h1><button class="share-item" type="button" aria-label="상품 링크 공유" data-share-item>${icon("share")}</button></div>
-    <p class="itemreason">${esc(shelfLine(p, db.catalog.config.theme))}</p><p class="item-origin">원산지 · ${esc(origin)} <button type="button" class="textlink" data-jump="farmSource">생산자 정보</button></p>
-    <div class="bigprice">${money(p.price)}</div>
+  let contents = "";
+  if (c.theme === "hecale" && p.id === "tablebox" && p.contents?.length) {
+    contents = `<dl class="merch-facts">${p.contents.map(row => pair(row.name, esc(row.weight) + (row.count > 1 ? " × " + row.count + "팩" : ""))).join("")}</dl>`;
+  } else if (c.theme === "onari" && p.id === "tomato") {
+    contents = `<dl class="merch-facts">${pair("한 팩 전체", esc(p.weight))}${pair("간식으로 나누면", esc(p.portion))}</dl>`;
+  }
+  return `<section class="detailgrid buybox" id="buy" aria-labelledby="buyTitle"><div class="purchase-intro">
+    <div class="product-kicker"><span>${esc(p.category)}</span><small>수확 예약</small></div>
+    <div class="product-title"><h1 id="buyTitle">${esc(p.name)} <span>${esc(p.weight)}</span></h1></div>
+    <p class="itemreason">${esc(shelfLine(p, c.theme))}</p><div class="bigprice">${money(p.price)}</div>${contents}</div>
+    <div class="gallery">${gallery(p)}</div><div class="purchase-details"><div class="item-tools"><button type="button" class="textlink" data-jump="feedbackBlock">구매 후기</button><button class="share-item" type="button" aria-label="상품 링크 공유" data-share-item>${icon("share")}</button></div><p class="item-origin">원산지 · ${esc(origin)} <button type="button" class="textlink" data-jump="farmSource">생산자 정보</button></p>
     <button class="delivery-benefit" type="button" data-shipping-info>${icon("truck", 19)}<span>${money(c.free)} 이상 구매 시 <b>무료배송</b></span>${icon("next", 15)}</button>
     <dl class="sale-facts">${rows.map(([k, v]) => pair(k, v)).join("")}${themeDetails(p)}</dl>
     <div class="purchase-option"><span>상품 선택</span><div class="choice"><div class="option-caption"><b>${label}</b><small>${limit ? "이번 주문에 추가 가능 " + limit + unit : esc(reason)}</small></div><div class="option-controls"><span>${money(p.price)}</span>${qty(db.qty, limit)}</div></div></div>
     <div class="buyactions"><div class="buy-total"><span>총 상품금액</span><strong aria-live="polite">${money(p.price * db.qty)}</strong></div><div class="purchase-buttons"><button class="favorite-item" type="button" data-favorite aria-label="상품 찜" aria-pressed="${localStorage.getItem(favoriteKey) === "1"}">${icon("heart")}</button><button class="btn primary" data-detail="1" ${limit ? `data-add="${esc(p.id)}"` : p.stock ? "data-sheet-cart" : "disabled"}>${limit ? "장바구니 담기" : p.stock ? "장바구니 보기" : "예약 마감"}</button></div></div>
 
-  </section>`;
+  </div></section>`;
 }
 
 export function item(p, productStory) {
@@ -520,11 +532,8 @@ export function item(p, productStory) {
     '<div class="wide detail">' +
     crumb(p.name, "shop", "제철 상점") +
     detailNavigation("mobilenav") +
-    '<div class="detailgrid"><div class="gallery">' +
-    gallery(p) +
-    "</div>" +
     purchasePanel(p) +
-    '</div><div class="detailbody">' +
+    '<div class="detailbody">' +
     detailNavigation("desktopnav") +
     '<div id="record">' +
     productStory(p, notebook(p, p.note?.sample ? null : p.note)) +
