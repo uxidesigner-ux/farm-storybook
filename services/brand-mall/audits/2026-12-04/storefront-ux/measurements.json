@@ -1,0 +1,160 @@
+{
+  "gounbat": {
+    "homeCatalogSize": 12,
+    "product": "butterhead",
+    "productHeadingY": 780.4,
+    "buyBarY": 773.8,
+    "toastInputOverlap": 32.9,
+    "afterDeleteFocus": "BODY",
+    "queryAfterCategory": "",
+    "firstFourRepeated": true,
+    "galleryPhotosSameSource": true,
+    "addButtonSize": [
+      44,
+      44
+    ],
+    "horizontalOverflow": {
+      "390": {
+        "home": 0,
+        "cards": 0,
+        "detail": 0,
+        "rocket": 0,
+        "cart": 0,
+        "checkout": 0
+      },
+      "1440": {
+        "home": 0,
+        "cards": 0,
+        "detail": 0,
+        "rocket": 0,
+        "cart": 0,
+        "checkout": 0
+      }
+    }
+  },
+  "onari": {
+    "homeCatalogSize": 12,
+    "product": "tomato",
+    "productHeadingY": 793.2,
+    "buyBarY": 773.8,
+    "toastInputOverlap": 46,
+    "afterDeleteFocus": "BODY",
+    "queryAfterCategory": "",
+    "firstFourRepeated": true,
+    "galleryPhotosSameSource": true,
+    "addButtonSize": [
+      44,
+      44
+    ],
+    "horizontalOverflow": {
+      "390": {
+        "home": 0,
+        "cards": 0,
+        "detail": 0,
+        "rocket": 0,
+        "cart": 0,
+        "checkout": 0
+      },
+      "1440": {
+        "home": 0,
+        "cards": 0,
+        "detail": 0,
+        "rocket": 0,
+        "cart": 0,
+        "checkout": 0
+      }
+    }
+  },
+  "hecale": {
+    "homeCatalogSize": 12,
+    "product": "tablebox",
+    "productHeadingY": 774.2,
+    "buyBarY": 773.8,
+    "toastInputOverlap": 6.8,
+    "afterDeleteFocus": "BODY",
+    "queryAfterCategory": "",
+    "firstFourRepeated": true,
+    "galleryPhotosSameSource": true,
+    "addButtonSize": [
+      44,
+      44
+    ],
+    "horizontalOverflow": {
+      "390": {
+        "home": 0,
+        "cards": 0,
+        "detail": 0,
+        "rocket": 0,
+        "cart": 0,
+        "checkout": 0
+      },
+      "1440": {
+        "home": 0,
+        "cards": 0,
+        "detail": 0,
+        "rocket": 0,
+        "cart": 0,
+        "checkout": 0
+      }
+    }
+  },
+  "ersa": {
+    "homeCatalogSize": 12,
+    "product": "rocket",
+    "productHeadingY": 789.1,
+    "buyBarY": 773.8,
+    "toastInputOverlap": 15.9,
+    "afterDeleteFocus": "BODY",
+    "queryAfterCategory": "",
+    "firstFourRepeated": true,
+    "galleryPhotosSameSource": true,
+    "addButtonSize": [
+      44,
+      44
+    ],
+    "horizontalOverflow": {
+      "390": {
+        "home": 0,
+        "cards": 0,
+        "detail": 0,
+        "rocket": 0,
+        "cart": 0,
+        "checkout": 0
+      },
+      "1440": {
+        "home": 0,
+        "cards": 0,
+        "detail": 0,
+        "rocket": 0,
+        "cart": 0,
+        "checkout": 0
+      }
+    }
+  },
+  "reference": {
+    "desktop": [
+      [
+        "H1",
+        287
+      ]
+    ],
+    "mobile": [
+      [
+        "H1",
+        69
+      ],
+      [
+        "H2",
+        617
+      ]
+    ],
+    "product": "https://www.kurly.com/goods/5069376",
+    "home": "https://www.kurly.com/main"
+  },
+  "limitedStock": {
+    "increaseEnabled": true,
+    "checkoutBlockedAfterIncrease": true,
+    "invalidZipReportedAvailable": true,
+    "nativeZipValid": false
+  }
+}
