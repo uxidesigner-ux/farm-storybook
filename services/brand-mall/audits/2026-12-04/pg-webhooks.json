@@ -1,0 +1,768 @@
+{
+  "provider": "virtual",
+  "currency": "KRW",
+  "viewports": [
+    390,
+    1440
+  ],
+  "totals": {
+    "orders": 24,
+    "paid": 299040,
+    "refund": 203280,
+    "balance": 95760,
+    "fee": 2775,
+    "deposit": 92985
+  },
+  "scenarios": {
+    "duplicate": [
+      {
+        "brand": "gounbat",
+        "order": "GB-247C81B3ED",
+        "scenario": "full",
+        "payment": "VP-1D250DF8AB49230122B0",
+        "paid": 14460,
+        "approved": {
+          "transaction": "VT-C91466FCD0A9A8F9CB35",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 14460,
+          "fee": 419,
+          "deposit": 14041,
+          "received": 1,
+          "recovered": 0,
+          "duplicates": 1,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-AC4BF6748730A359945C",
+          "status": "CANCELED",
+          "refunded": 14460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 3,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "gounbat",
+        "order": "GB-C47FF682B2",
+        "scenario": "partial",
+        "payment": "VP-7B0C98DAC4EF8A24C1F5",
+        "paid": 14460,
+        "approved": {
+          "transaction": "VT-298C7D792D12695E23AE",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 14460,
+          "fee": 419,
+          "deposit": 14041,
+          "received": 1,
+          "recovered": 0,
+          "duplicates": 1,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-E7C1C21DD0DEB661C930",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 5480,
+          "balance": 8980,
+          "fee": 260,
+          "deposit": 8720,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 3,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "onari",
+        "order": "GB-3F7D04A923",
+        "scenario": "full",
+        "payment": "VP-8BB67376AF4694773981",
+        "paid": 12460,
+        "approved": {
+          "transaction": "VT-D58E498C9CA4E111358A",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 12460,
+          "fee": 361,
+          "deposit": 12099,
+          "received": 1,
+          "recovered": 0,
+          "duplicates": 1,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-5957784972533DE696F3",
+          "status": "CANCELED",
+          "refunded": 12460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 3,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "onari",
+        "order": "GB-2B19E8A4C5",
+        "scenario": "partial",
+        "payment": "VP-6445415235EB2D18B09C",
+        "paid": 12460,
+        "approved": {
+          "transaction": "VT-48B761FF51AEFF71B4E1",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 12460,
+          "fee": 361,
+          "deposit": 12099,
+          "received": 1,
+          "recovered": 0,
+          "duplicates": 1,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-089712C30216BC220DE8",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 4480,
+          "balance": 7980,
+          "fee": 231,
+          "deposit": 7749,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 3,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "hecale",
+        "order": "GB-CDB619DF3B",
+        "scenario": "full",
+        "payment": "VP-A07B6C130AB2C02C09A0",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-0C11559A473A2A6BF8CF",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 1,
+          "recovered": 0,
+          "duplicates": 1,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-AC4D176DE4BC7068D254",
+          "status": "CANCELED",
+          "refunded": 11460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 3,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "hecale",
+        "order": "GB-029F64746D",
+        "scenario": "partial",
+        "payment": "VP-7309176B701F0138B70C",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-D037D1269FCA565CF3B6",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 1,
+          "recovered": 0,
+          "duplicates": 1,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-1469F5C4288A6F4F116F",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 3980,
+          "balance": 7480,
+          "fee": 217,
+          "deposit": 7263,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 3,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "ersa",
+        "order": "GB-465316A426",
+        "scenario": "full",
+        "payment": "VP-D6C27692B664FCB5B213",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-5CAFCB1678F748E844F8",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 1,
+          "recovered": 0,
+          "duplicates": 1,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-D6311E938D5634418153",
+          "status": "CANCELED",
+          "refunded": 11460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 3,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "ersa",
+        "order": "GB-828A92B3B5",
+        "scenario": "partial",
+        "payment": "VP-460243A1C5F6C9E30B2C",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-422DBD3E371F44E91962",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 1,
+          "recovered": 0,
+          "duplicates": 1,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-8E122697CE3C52EC42F0",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 3980,
+          "balance": 7480,
+          "fee": 217,
+          "deposit": 7263,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 3,
+          "entries": 2
+        }
+      }
+    ],
+    "delayed": [
+      {
+        "brand": "gounbat",
+        "order": "GB-0E2F274F29",
+        "scenario": "full",
+        "payment": "VP-E0C4627544C51D947762",
+        "paid": 14460,
+        "approved": {
+          "transaction": "VT-6F9938DF1783CCDD1430",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 14460,
+          "fee": 419,
+          "deposit": 14041,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-8F6B27F09F1ED6D0BD61",
+          "status": "CANCELED",
+          "refunded": 14460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "gounbat",
+        "order": "GB-17335BA9EB",
+        "scenario": "partial",
+        "payment": "VP-4573CDD69B234D78DA2A",
+        "paid": 14460,
+        "approved": {
+          "transaction": "VT-5C3EE0E8C5EBEE8BD789",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 14460,
+          "fee": 419,
+          "deposit": 14041,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-6E5F2A72D50396421745",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 5480,
+          "balance": 8980,
+          "fee": 260,
+          "deposit": 8720,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "onari",
+        "order": "GB-F973C3516C",
+        "scenario": "full",
+        "payment": "VP-0A990EE346A0580F5068",
+        "paid": 12460,
+        "approved": {
+          "transaction": "VT-E59A0CF36CD60058FD4E",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 12460,
+          "fee": 361,
+          "deposit": 12099,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-EF25619D601C0BD1A3FE",
+          "status": "CANCELED",
+          "refunded": 12460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "onari",
+        "order": "GB-F12D2AB0DB",
+        "scenario": "partial",
+        "payment": "VP-6F756D71ACDE616AA183",
+        "paid": 12460,
+        "approved": {
+          "transaction": "VT-C93A00F3B2A2816E73FE",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 12460,
+          "fee": 361,
+          "deposit": 12099,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-454A392F49B32E2F1E63",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 4480,
+          "balance": 7980,
+          "fee": 231,
+          "deposit": 7749,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "hecale",
+        "order": "GB-76BF91C266",
+        "scenario": "full",
+        "payment": "VP-8029256749535BC73EC6",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-0BB7CF93DAECF5F4F548",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-1C89C99A50F557B1EBAF",
+          "status": "CANCELED",
+          "refunded": 11460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "hecale",
+        "order": "GB-AC99F48B17",
+        "scenario": "partial",
+        "payment": "VP-5CBCB16CB12BD3807AA7",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-2DF5A30471274E8F2649",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-AE7BC1C3D54007F32C45",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 3980,
+          "balance": 7480,
+          "fee": 217,
+          "deposit": 7263,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "ersa",
+        "order": "GB-4B813D5FA1",
+        "scenario": "full",
+        "payment": "VP-0615A0D57F8A29A239B3",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-744EF614E77054E2FFEA",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-DDA2D636BFDE65B3870F",
+          "status": "CANCELED",
+          "refunded": 11460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "ersa",
+        "order": "GB-CEAACE9D67",
+        "scenario": "partial",
+        "payment": "VP-D74FF566964BFF492793",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-199C8372D8F8FACB5B2F",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-ECA00C6B0FB244C073CF",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 3980,
+          "balance": 7480,
+          "fee": 217,
+          "deposit": 7263,
+          "received": 2,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 2
+        }
+      }
+    ],
+    "missing": [
+      {
+        "brand": "gounbat",
+        "order": "GB-B2619CB754",
+        "scenario": "full",
+        "payment": "VP-D8DF1A033410C50A8B3B",
+        "paid": 14460,
+        "approved": {
+          "transaction": "VT-308537B9AD3FD6D0F49D",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 14460,
+          "fee": 419,
+          "deposit": 14041,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-D660ECF240ABFC1A642E",
+          "status": "CANCELED",
+          "refunded": 14460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 2,
+          "duplicates": 1,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "gounbat",
+        "order": "GB-03FF6F87AA",
+        "scenario": "partial",
+        "payment": "VP-951BB29A0538A1A75E07",
+        "paid": 14460,
+        "approved": {
+          "transaction": "VT-F4B435A17D442D294590",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 14460,
+          "fee": 419,
+          "deposit": 14041,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-B81E00240581BF9F3258",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 5480,
+          "balance": 8980,
+          "fee": 260,
+          "deposit": 8720,
+          "received": 2,
+          "recovered": 2,
+          "duplicates": 1,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "onari",
+        "order": "GB-0E9910AF8E",
+        "scenario": "full",
+        "payment": "VP-1C7098E59334CC8D5B9D",
+        "paid": 12460,
+        "approved": {
+          "transaction": "VT-C6FAD78C15351AAB631D",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 12460,
+          "fee": 361,
+          "deposit": 12099,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-2DA3C1104B96AD6BE970",
+          "status": "CANCELED",
+          "refunded": 12460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 2,
+          "duplicates": 1,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "onari",
+        "order": "GB-9BC3DCBBDB",
+        "scenario": "partial",
+        "payment": "VP-1193136AA509E3AEEFAE",
+        "paid": 12460,
+        "approved": {
+          "transaction": "VT-E9410D085822189F460D",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 12460,
+          "fee": 361,
+          "deposit": 12099,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-7BA2B06756444C5A088B",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 4480,
+          "balance": 7980,
+          "fee": 231,
+          "deposit": 7749,
+          "received": 2,
+          "recovered": 2,
+          "duplicates": 1,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "hecale",
+        "order": "GB-C280494854",
+        "scenario": "full",
+        "payment": "VP-EF0ACA1CF6460F99F83C",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-2F5ACA79627B06E103B6",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-B56DA5B50E84E285C3F2",
+          "status": "CANCELED",
+          "refunded": 11460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 2,
+          "duplicates": 1,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "hecale",
+        "order": "GB-0F64FD655B",
+        "scenario": "partial",
+        "payment": "VP-1D1F36E4761C1F7B1FD6",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-D78D53966233EA3BCDC8",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-89E8FB92684C3212DFD2",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 3980,
+          "balance": 7480,
+          "fee": 217,
+          "deposit": 7263,
+          "received": 2,
+          "recovered": 2,
+          "duplicates": 1,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "ersa",
+        "order": "GB-3EFE2572B6",
+        "scenario": "full",
+        "payment": "VP-6C53862CF09A81015A2E",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-65956806C240F1C1ECA2",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-D9A1F17CCEAD85382550",
+          "status": "CANCELED",
+          "refunded": 11460,
+          "balance": 0,
+          "fee": 0,
+          "deposit": 0,
+          "received": 2,
+          "recovered": 2,
+          "duplicates": 1,
+          "entries": 2
+        }
+      },
+      {
+        "brand": "ersa",
+        "order": "GB-D3FF7E5697",
+        "scenario": "partial",
+        "payment": "VP-776592B658203BEB6807",
+        "paid": 11460,
+        "approved": {
+          "transaction": "VT-45FDBDFC2326329837C0",
+          "status": "DONE",
+          "refunded": 0,
+          "balance": 11460,
+          "fee": 332,
+          "deposit": 11128,
+          "received": 0,
+          "recovered": 0,
+          "duplicates": 0,
+          "entries": 1
+        },
+        "afterRefund": {
+          "transaction": "VT-D9C245FC3EB5433499EC",
+          "status": "PARTIAL_CANCELED",
+          "refunded": 3980,
+          "balance": 7480,
+          "fee": 217,
+          "deposit": 7263,
+          "received": 2,
+          "recovered": 2,
+          "duplicates": 1,
+          "entries": 2
+        }
+      }
+    ]
+  }
+}

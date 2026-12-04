@@ -428,3 +428,8 @@ html[data-page="farm"] :is(.farm-top > div, .farm-workbench) { width: auto; marg
 @media (max-width:480px) {
   .work-queue li { align-items:start; flex-direction:column; }
 }
+
+.pg-settlement table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pg-settlement caption { text-align: start; padding-block: .5rem; }
+.pg-settlement :is(th, td) { padding: .6rem .35rem; text-align: end; border-bottom: 1px solid var(--line); }
+.pg-settlement tr > :first-child { text-align: start; }

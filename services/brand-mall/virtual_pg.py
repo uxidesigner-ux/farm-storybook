@@ -2,18 +2,22 @@
 
 from secrets import token_hex
 
+import pg_notifications
 
-def approve(store, c, order):
+
+def approve(store, c, order, fee_bps):
     oid, amount = order["id"], order["total"]
     if type(amount) is not int or amount <= 0 or store.get(c, "virtual-pg", oid):
         raise ValueError("가상 PG 승인 요청을 확인해 주세요.")
     payment = "VP-" + token_hex(10).upper()
     approval = "VT-" + token_hex(10).upper()
-    store.put(c, "virtual-pg", oid, dict(
+    ledger = dict(feeBps=fee_bps,
         order=oid, brand=order["brand"], currency="KRW", paymentKey=payment,
         paid=amount, refunded=0, balance=amount, status="DONE",
         transactions=[dict(key=approval, kind="승인", amount=amount, time=order["created"])],
-    ))
+    )
+    store.put(c, "virtual-pg", oid, ledger)
+    pg_notifications.issue(c, ledger, amount)
     return dict(paymentKey=payment, approvalKey=approval, transactionKey=approval)
 
 
@@ -48,6 +52,10 @@ def refund(store, c, order, entry):
         ledger["status"] = "PARTIAL_CANCELED" if ledger["balance"] else "CANCELED"
         ledger["transactions"].append(dict(key=tx, kind="환불", amount=amount, time=entry["time"]))
         store.put(c, "virtual-pg", order["id"], ledger)
+        pg_notifications.issue(c, ledger, -amount)
+        if "paymentFeeBps" in order:
+            remaining = order["total"] - sum(r["amount"] for r in order["refunds"]) - amount
+            order["costs"]["fee"] = (remaining * order["paymentFeeBps"] + 5000) // 10000
         receipt["transactionKey"] = tx
         entry["transactionKey"] = tx
     order["refunds"].append(entry)

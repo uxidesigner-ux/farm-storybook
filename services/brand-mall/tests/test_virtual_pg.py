@@ -50,6 +50,11 @@ class VirtualPG(unittest.TestCase):
         with patch.object(self.s.store, "put", fail_order), self.assertRaisesRegex(ValueError, "주문 저장 실패"):
             self.action(oid, "refund", amount=ledger["paid"])
         self.assertEqual(self.ledger(oid), ledger)
+        with self.s.store.tx() as c:
+            txkeys = c.execute("SELECT event FROM pg_statement WHERE oid=?", (oid,)).fetchall()
+            self.assertEqual(txkeys, [(ledger["transactions"][0]["key"],)])
+            unknown = c.execute("SELECT event FROM pg_outbox EXCEPT SELECT event FROM pg_statement").fetchall()
+            self.assertEqual(unknown, [])
         self.assertEqual(self.a.call("catalog")["items"][0]["stock"], stock)
         self.assertEqual(self.a.call("order", id=oid)["order"]["refunds"], [])
 

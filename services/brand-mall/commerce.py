@@ -6,6 +6,7 @@ from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
 import publication
 import virtual_pg
+import pg_notifications
 from refunds import item_return, settlement
 from catalog import (
     CATEGORY,
@@ -142,6 +143,7 @@ class CommerceAdapter:
                 raise StorageUnavailable(
                     "기존 주문 저장소의 조회 정보가 누락되었습니다. 백업의 조회 정보를 복구해 주세요."
                 )
+            pg_notifications.install(self, c)
             cfg = self.cfg(c)
             # Keep old order snapshots and their inventory ledger available for refunds.
             if cfg.get("assortment") not in {"greens-v1", "greens-v2"}:
@@ -755,7 +757,8 @@ class CommerceAdapter:
             origin["offer"]["redeemed"] = oid
             self.put(c, "order", origin["id"], origin)
         if channel == "brand":
-            o["virtualPayment"] = virtual_pg.approve(self, c, o)
+            o["paymentFeeBps"] = cfg["feeBps"]
+            o["virtualPayment"] = virtual_pg.approve(self, c, o, cfg["feeBps"])
         self.put(c, "order", oid, o)
         self.put(c, "cfg", "store", cfg)
         self.put(c, "attempt", key, oid)
@@ -1165,6 +1168,7 @@ class CommerceAdapter:
             out["buyerContact"] = o.get("buyerEmail", "")
         out["settlement"] = settlement(o)
         if not admin:
+            out.pop("paymentFeeBps", None)
             out.pop("costs", None)
             out.pop("need", None)
             out["lines"] = [self.public_sku(p) for p in o["lines"]]

@@ -51,6 +51,52 @@ const fieldGroup = (heading, fields) =>
   `<fieldset class="admin-field-group"><legend>${esc(heading)}</legend><div class="fields two">${fields.join("")}</div></fieldset>`;
 const hidden = (k, v) =>
   '<input type="hidden" name="' + k + '" value="' + esc(v) + '">';
+function pgSettlement(o) {
+  if (!o.virtualPayment) return "";
+  const entries = o.pgStatement || [];
+  const received = entries.filter(row => row.source).length;
+  const recovered = entries.filter(row => row.source === "statement").length;
+  const repeats = entries.reduce((sum, row) => sum + row.duplicates, 0);
+  const pending = entries.length - received;
+  const notices = `<p data-webhook-count>거래 알림 ${received}/${entries.length}건 확인 · 명세로 복구 ${recovered}건 · 중복 수신 ${repeats}건</p>`;
+  const retry = pending ? form("pg-reconcile", hidden("id", o.id), "누락 알림 명세로 확인") : "";
+  if (o.paymentFeeBps == null)
+    return "<h3>가상 PG 입금 명세</h3><p>승인 당시 수수료율이 기록되기 전의 주문입니다. 수수료는 기존 명세에서 확인하세요.</p>" + notices + retry;
+
+  const gross = o.total - o.refunds.reduce((sum, row) => sum + row.amount, 0);
+  const expected = [o.costs.fee, gross - o.costs.fee];
+  const pg = o.virtualLedger;
+  const keys = [o.virtualPayment.approvalKey, ...o.refunds.map(row => row.transactionKey)];
+  const amounts = [o.total, ...o.refunds.map(row => -row.amount)];
+  const feeAt = balance => Math.round(balance * o.paymentFeeBps / 10000);
+  let balance = 0;
+  const statementMatches = entries.length === keys.length && entries.every((entry, i) => {
+    const previous = balance;
+    balance += amounts[i];
+    return entry.sequence === i + 1 && entry.paymentKey === o.virtualPayment.paymentKey
+      && entry.event === keys[i] && entry.gross === amounts[i]
+      && entry.fee === feeAt(balance) - feeAt(previous) && entry.deposit === entry.gross - entry.fee;
+  });
+  const complete = pg && pg.currency === "KRW" && o.virtualPayment.transactionKey === keys.at(-1)
+    && pg.order === o.id && pg.brand === o.brand && pg.paymentKey === o.virtualPayment.paymentKey
+    && pg.paid === o.total && pg.refunded === o.total - gross && pg.balance === gross
+    && pg.status === (gross === o.total ? "DONE" : gross ? "PARTIAL_CANCELED" : "CANCELED")
+    && pg.transactions?.length === keys.length && pg.transactions.every((tx, i) =>
+      tx.key === keys[i] && tx.amount === Math.abs(amounts[i]) && tx.kind === (i ? "환불" : "승인"))
+    && pg.feeBps === o.paymentFeeBps && statementMatches;
+  const present = entries.length > 0 && entries.every(row => Number.isInteger(row.fee) && Number.isInteger(row.deposit));
+  const actual = present ? [entries.reduce((sum, row) => sum + row.fee, 0), entries.reduce((sum, row) => sum + row.deposit, 0)] : [null, null];
+  const matches = complete && actual.every((value, i) => value === expected[i]);
+  const display = value => value === null ? "미확인" : money(value);
+  const line = (label, values, source) => `<tr><th scope="row">${label}</th><td data-fee="${source}">${display(values[0])}</td><td data-payout="${source}">${display(values[1])}</td></tr>`;
+  const result = !matches ? "주문과 명세 확인 필요" : pending ? "금액 일치 · 알림 수신 대기" : "거래·정산 일치";
+  return `<section class="pg-settlement"><h3>가상 PG 입금 명세</h3><p data-pg-result>${result}</p>
+    <table><caption>승인 시 수수료율 ${esc(String(o.paymentFeeBps / 100))}% · 원 단위 반올림</caption>
+    <thead><tr><th scope="col">구분</th><th scope="col">수수료</th><th scope="col">정산 예정액</th></tr></thead>
+    <tbody>${line("운영 센터", expected, "order")}${line("PG 입금 명세", actual, "statement")}</tbody></table>
+    ${notices}${retry}</section>`;
+}
+
 function virtualLedger(o) {
   const pg = o.virtualLedger;
   if (!o.virtualPayment && !pg) return "";
@@ -73,7 +119,7 @@ function virtualLedger(o) {
     && pg.paymentKey === o.virtualPayment.paymentKey && pg.transactions[0]?.key === o.virtualPayment.approvalKey
     && pg.transactions.at(-1)?.key === o.virtualPayment.transactionKey && pg.transactions.length === o.refunds.length + 1
     && o.refunds.every((r, i) => pg.transactions[i + 1].key === r.transactionKey && pg.transactions[i + 1].amount === r.amount);
-  return fold("가상 PG 원장", `<p data-ledger-match>${matches ? "주문과 원장의 거래번호·금액이 일치합니다." : "거래 내역이 다릅니다. 주문과 원장을 확인해 주세요."}</p><dl class="payment-amounts pg-ledger">${summary}</dl><ol class="pg-transactions">${rows}</ol>`);
+  return fold("가상 PG 원장", `<p data-ledger-match>${matches ? "주문과 원장의 거래번호·금액이 일치합니다." : "거래 내역이 다릅니다. 주문과 원장을 확인해 주세요."}</p><dl class="payment-amounts pg-ledger">${summary}</dl><ol class="pg-transactions">${rows}</ol>` + pgSettlement(o));
 }
 function oneOrder(o, cfg, items, ledger) {
   const record = claimRecord(o);
@@ -612,12 +658,12 @@ function kpis(a) {
               money(o.subtotal) + " / " + money(o.shipping),
             ) +
             pair("환불", money(o.refunds.reduce((v, r) => v + r.amount, 0))) +
-            "</dl>" +
+            "</dl>" + pgSettlement(o) +
             form(
               "costs",
               hidden("id", o.id) +
                 '<div class="fields two">' +
-                Object.entries(o.costs)
+                Object.entries(o.costs).filter(([k]) => k !== "fee" || o.paymentFeeBps == null)
                   .map(([k, v]) => num(labels[k], k, v))
                   .join("") +
                 "</div>",

@@ -12,6 +12,8 @@ const { once } = require("node:events");
 
 const brands = { gounbat: "pepper", onari: "celery", hecale: "romaine", ersa: "cucumber" };
 const external = process.argv.includes("--toss");
+const fault = process.argv.find(arg => arg.startsWith("--webhooks="))?.split("=")[1];
+assert(!fault || (!external && ["duplicate", "delayed", "missing"].includes(fault)), "웹훅 검수 모드를 확인하세요.");
 const won = value => value.toLocaleString("ko-KR") + "원";
 function config(brand, name) {
   return process.env["TOSS_TEST_" + name + "_" + brand.toUpperCase()] || process.env["TOSS_TEST_" + name] || "";
@@ -140,9 +142,13 @@ async function verify() {
     }
     fs.writeFileSync(path.join(dir, "time"), "13:45");
     if (external) console.log("테스트 거래·재개 폴더", dir);
-    server = spawn("python3", ["-u", path.join(__dirname, "clock_server.py"), dir], { stdio: ["ignore", "pipe", "inherit"] });
+    server = spawn("python3", ["-u", path.join(__dirname, "clock_server.py"), dir, ...(fault ? ["--hold-webhooks"] : [])], { stdio: ["ignore", "pipe", "inherit"] });
     const [line] = await Promise.race([once(server.stdout, "data"), once(server, "exit").then(() => { throw Error("검수 서버 시작 실패"); })]);
     const base = String(line).trim();
+    if (fault) fs.writeFileSync(path.join(dir, "webhook-qa"), base);
+    function deliver(id, ...sequence) {
+      execFileSync("python3", [path.join(__dirname, "webhook_delivery.py"), dir, base, id, ...sequence.map(String)]);
+    }
     if (external && !hasDB) save(marker, databaseIdentity(dir));
     browser = await chromium.launch({ channel: "chrome", headless: !external });
     const records = state.records;
@@ -189,10 +195,28 @@ async function verify() {
             Object.assign(expected, { paymentKey: pg.paymentKey, approvalKey: pg.approvalKey, transactionKey: pg.transactionKey,
               providerRefund: won(paid - pg.balance), providerBalance: won(pg.balance) });
           }
-          let ledger;
+          let ledger, settlement;
           if (!external) {
             const response = await api(admin, "admin/data", {});
-            ledger = response.orders.find(o => o.id === id).virtualLedger;
+            const merchant = response.orders.find(o => o.id === id);
+            ledger = merchant.virtualLedger;
+            if (fault) {
+              const entries = merchant.pgStatement;
+              const fee = Math.round((paid - refund) * 29 / 1000);
+              const deposit = paid - refund - fee;
+              const received = refund ? 2 : fault === "duplicate" ? 1 : 0;
+              const recovered = fault === "missing" && refund ? 2 : 0;
+              const duplicates = fault === "duplicate" ? (refund ? 3 : 1) : fault === "missing" && refund ? 1 : 0;
+              assert.equal(merchant.costs.fee, fee);
+              assert.equal(merchant.refunds.length, refund ? 1 : 0);
+              assert.deepEqual(entries.map(e => e.event), ledger.transactions.map(tx => tx.key));
+              assert.equal(entries.filter(e => e.source).length, received);
+              assert.equal(entries.filter(e => e.source === "statement").length, recovered);
+              assert.equal(entries.reduce((a, e) => a + e.duplicates, 0), duplicates);
+              assert.equal(entries.reduce((a, e) => a + e.fee, 0), fee);
+              assert.equal(entries.reduce((a, e) => a + e.deposit, 0), deposit);
+              settlement = { fee, deposit, received, recovered, duplicates, entries: entries.length };
+            }
             assert.equal(ledger.order, id);
             assert.equal(ledger.brand, brand);
             assert.equal(ledger.currency, "KRW");
@@ -211,6 +235,15 @@ async function verify() {
               assert.equal(approved.approvalKey, ledger.transactions[0].key);
             }
           }
+          async function checkSettlement(row) {
+            for (const source of ["order", "statement"]) {
+              assert.equal(await row.locator('[data-fee="' + source + '"]').innerText(), won(settlement.fee));
+              assert.equal(await row.locator('[data-payout="' + source + '"]').innerText(), won(settlement.deposit));
+            }
+            const { entries, received, recovered, duplicates } = settlement;
+            assert.equal(await row.locator("[data-pg-result]").innerText(), received < entries ? "금액 일치 · 알림 수신 대기" : "거래·정산 일치");
+            assert.equal(await row.locator("[data-webhook-count]").innerText(), `거래 알림 ${received}/${entries}건 확인 · 명세로 복구 ${recovered}건 · 중복 수신 ${duplicates}건`);
+          }
           for (const width of [390, 1440]) {
             for (const page of [customer, admin]) {
               await page.setViewportSize({ width, height: 900 });
@@ -224,6 +257,7 @@ async function verify() {
                 if (!external) {
                   await row.getByText("가상 PG 원장", { exact: true }).click();
                   assert.match(await row.locator("[data-ledger-match]").innerText(), /일치합니다/);
+                  if (fault) await checkSettlement(row);
                   const pgPanel = row.locator(".pg-ledger");
                   for (const [key, value] of Object.entries({ order: id, paymentKey: ledger.paymentKey,
                     paid: won(paid), refund: won(refund), balance: won(paid - refund) })) {
@@ -240,6 +274,13 @@ async function verify() {
               assert.deepEqual(fields, expected, brand + " " + stage + " " + width);
               assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "가로 스크롤 발생");
             }
+            if (fault) {
+              await chooseAdminMenu(admin, "정산·지표");
+              const row = admin.locator('details[data-fold-key="cost-' + id + '"]');
+              if (!(await row.locator(".pg-settlement").isVisible())) await row.locator(":scope > summary").click();
+              await checkSettlement(row);
+              assert(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            }
           }
           const fingerprint = value => createHash("sha256").update(value).digest("hex");
           const providerEvidence = external ? {
@@ -252,7 +293,7 @@ async function verify() {
           const existing = records.findIndex(r => r.order === id && r.stage === stage);
           if (existing >= 0) records.splice(existing, 1);
           records.push({ brand, order: id, scenario: kind, stage, paid, refund, balance: paid - refund,
-            reference: expected.reference, provider: providerEvidence, checkedWidths: [390, 1440] });
+            reference: expected.reference, provider: providerEvidence, ...(fault ? { fault, settlement } : {}), checkedWidths: [390, 1440] });
           if (external) save(manifest, state);
           if (process.env.QA_PG_REPORT) {
             fs.writeFileSync(process.env.QA_PG_REPORT, JSON.stringify(records, null, 2) + "\n", { mode: 0o600 });
@@ -260,6 +301,8 @@ async function verify() {
         }
         if (!order.refunds.length) {
           if (external) pg = provider(dir, id, "read");
+          if (fault === "duplicate") deliver(id, 1, 1);
+          if (fault === "missing") deliver(id, "drop");
           await checkViews(0, "approved");
         } else {
           assert(records.some(r => r.order === id && r.stage === "approved"), "승인 시점의 화면 검수 기록이 없습니다.");
@@ -283,7 +326,51 @@ async function verify() {
           provider(dir, id, "refund");
           pg = provider(dir, id, "read");
         }
+        if (fault === "duplicate") deliver(id, 2, 2, 1);
+        if (fault === "delayed") {
+          deliver(id, 2);
+          const saved = (await api(admin, "admin/data", {})).orders.find(o => o.id === id);
+          assert.deepEqual(saved.pgStatement.map(e => e.source), [null, "webhook"]);
+          assert.equal(saved.virtualLedger.balance, paid - amount);
+          deliver(id, 1);
+        }
+        if (fault === "missing") {
+          deliver(id, "drop");
+          const row = await operatorOrder(admin, base, id);
+          await row.getByText("가상 PG 원장", { exact: true }).click();
+          assert.match(await row.locator("[data-webhook-count]").innerText(), /0\/2건/);
+          await submitAndCheck(row.locator('form[data-op="pg-reconcile"]'), "admin/pg-reconcile");
+          const repeat = await api(admin, "admin/pg-reconcile", { id });
+          assert.match(repeat.reconciliation, /누락 알림 0건/);
+          deliver(id, 1);
+        }
         await checkViews(amount, kind);
+        if (fault === "missing" && brand === "gounbat" && kind === "partial") {
+          for (const issue of ["offsetting fees", "currency", "latest reference"]) {
+            const endpoint = "**/api/admin/data";
+            await admin.route(endpoint, async route => {
+              const response = await route.fetch();
+              const data = await response.json();
+              const o = data.orders.find(order => order.id === id);
+              if (issue === "currency") o.virtualLedger.currency = "USD";
+              else if (issue === "latest reference") o.virtualPayment.transactionKey = o.virtualPayment.approvalKey;
+              else {
+                for (const [i, delta] of [100, -100].entries()) {
+                  o.pgStatement[i].fee += delta;
+                  o.pgStatement[i].deposit -= delta;
+                }
+              }
+              await route.fulfill({ response, json: data });
+            });
+            try {
+              const row = await operatorOrder(admin, base, id);
+              await row.getByText("가상 PG 원장", { exact: true }).click();
+              assert.equal(await row.locator("[data-pg-result]").innerText(), "주문과 명세 확인 필요", issue);
+            } finally {
+              await admin.unroute(endpoint);
+            }
+          }
+        }
       }
       await customer.close();
     }

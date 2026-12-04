@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run the private local harvest shop using only Python's standard library."""
+import pg_notifications as pg_notify
 import argparse, gzip, hashlib, hmac, html, json, mimetypes, re, secrets, threading, time
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -384,6 +385,11 @@ def dispatch(store, c, path, d, sid):
         if path == "admin/notice-state":
             workdesk.notice_state(store, c, d, actor)
             return {"ok": True}
+        if path == "admin/pg-reconcile":
+            oid = field(d, "id")
+            require(store.get(c, "virtual-pg", oid), "가상 PG 주문을 선택해 주세요.")
+            count = pg_notify.reconcile(c, time.time(), oid)
+            return {"reconciliation": f"입금 명세를 대조했습니다. 누락 알림 {count}건을 복구했습니다."}
         if path == "admin/ledger":
             workdesk.ledger(store, c, d, actor)
             return {"ok": True}
@@ -616,6 +622,7 @@ def dispatch(store, c, path, d, sid):
                 "id": oid,
             }
         if path == "admin/data":
+            statements = pg_notify.notifications(c)
             virtual_ledgers = {row["order"]: row for row in store.all(c, "virtual-pg")}
             orders = store.all(c, "order")
             cohorts = [
@@ -682,6 +689,7 @@ def dispatch(store, c, path, d, sid):
                     {
                         **store.masked(o, True),
                         "virtualLedger": virtual_ledgers.get(o["id"]),
+                        "pgStatement": statements.get(o["id"], []),
                         "shipReview": ff.needs_ship_date(o),
                         "profit": store.profit(o),
                     }
@@ -834,7 +842,9 @@ def dispatch(store, c, path, d, sid):
             require(o, "주문을 확인해 주세요.")
             for k in o["costs"]:
                 if k in d:
-                    o["costs"][k] = integer(d[k])
+                    value = integer(d[k])
+                    require(k != "fee" or "paymentFeeBps" not in o or value == o["costs"][k], "가상 PG 수수료는 환불 후 잔액으로 계산합니다.")
+                    o["costs"][k] = value
             o["history"].append(["비용 대조", now(), "운영자"])
             store.put(c, "order", o["id"], o)
         elif path == "admin/reply":
@@ -1129,8 +1139,17 @@ class Handler(BaseHTTPRequestHandler):
             )
             length = int(self.headers.get("Content-Length", 0))
             require(0 < length <= 64000, "요청 크기를 확인해 주세요.")
-            d = json.loads(self.rfile.read(length))
+            body = self.rfile.read(length)
+            d = json.loads(body)
             require(isinstance(d, dict), "요청 형식을 확인해 주세요.")
+            if self.path == pg_notify.PATH:
+                with self.server.store.tx() as c:
+                    secret = self.server.store.get(c, "secret", "pg-webhook")
+                    supplied = self.headers.get("X-Virtual-PG-Signature", "")
+                    allowed(hmac.compare_digest(pg_notify.signature(secret, body), supplied))
+                    out = pg_notify.receive(c, d)
+                self.response(200, json.dumps(out).encode(), "application/json")
+                return
             cookies = SimpleCookie()
             cookies.load(self.headers.get("Cookie", ""))
             raw = cookies["harvest"].value if "harvest" in cookies else ""
@@ -1181,14 +1200,29 @@ class Handler(BaseHTTPRequestHandler):
         )
 
 
-def serve(port, folder):
-    app = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+class MallServer(ThreadingHTTPServer):
+    def serve_forever(self, poll_interval=0.5):
+        if not self.deliver_pg:
+            return super().serve_forever(poll_interval)
+        stop = threading.Event()
+        sender = threading.Thread(target=pg_notify.worker, args=(self.store, self.server_port, stop), daemon=True)
+        sender.start()
+        try:
+            super().serve_forever(poll_interval)
+        finally:
+            stop.set()
+            sender.join()
+
+
+def serve(port, folder, *, deliver_pg=True):
+    app = MallServer(("127.0.0.1", port), Handler)
     try:
         app.store = CommerceAdapter(folder)
     except BaseException:
         app.server_close()
         raise
     p = app.server_address[1]
+    app.deliver_pg = deliver_pg
     app.hosts = {"127.0.0.1:" + str(p), "localhost:" + str(p)}
     return app
 

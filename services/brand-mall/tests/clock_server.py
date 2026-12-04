@@ -24,6 +24,6 @@ class TestDateTime(datetime):
 
 
 commerce.datetime = TestDateTime
-server = serve(0, folder)
+server = serve(0, folder, deliver_pg="--hold-webhooks" not in sys.argv[2:])
 print("http://127.0.0.1:" + str(server.server_port), flush=True)
 server.serve_forever()
